@@ -8,6 +8,19 @@
       document.documentElement.setAttribute('data-staff-loading', '');
     }
   </script>
+  <style>
+    /* Keep the public menu from flashing under a staff route before brand.css loads. */
+    #staff-loading { display: none; }
+    html[data-staff-loading] :is(.role-view, .staff-alerts) { display: none !important; }
+    html[data-staff-loading] #staff-loading {
+      display: grid;
+      justify-items: center;
+      gap: 1rem;
+      padding: 12vh 1rem 2rem;
+      text-align: center;
+      font: 600 1rem/1.5 system-ui, sans-serif;
+    }
+  </style>
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="canonical" href="https://theburgersbrother.com/" />
   <title>The Burgers Brother</title>
@@ -6811,8 +6824,17 @@
         const routeGeneration = staffRouteGeneration;
         const read = ++staffRead;
         const headers = staffReady && staffETag && !needsStaffRefresh ? { 'If-None-Match': staffETag } : {};
-        let response = await fetch(staffArea === 'chef' ? '/api/kitchen' : '/api/state', { headers });
-        if (response.status === 403 && !staffArea) response = await fetch('/api/kitchen');
+        const fetchWithTimeout = async (url, options = {}) => {
+          const controller = new AbortController();
+          const timeout = window.setTimeout(() => controller.abort(), 15000);
+          try {
+            return await fetch(url, { ...options, signal: controller.signal });
+          } finally {
+            window.clearTimeout(timeout);
+          }
+        };
+        let response = await fetchWithTimeout(staffArea === 'chef' ? '/api/kitchen' : '/api/state', { headers });
+        if (response.status === 403 && !staffArea) response = await fetchWithTimeout('/api/kitchen');
         const superseded = () => writesPending || generation !== writeGeneration || read !== staffRead;
         if (superseded()) return false;
         if (response.status === 401) {
