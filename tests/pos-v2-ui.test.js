@@ -184,6 +184,8 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../public/brand.css', import.meta.url), 'utf8');
   const publicCss = readFileSync(new URL('../public/carta-publica.css', import.meta.url), 'utf8');
+  const buildAssets = readFileSync(new URL('../scripts/build-assets.mjs', import.meta.url), 'utf8');
+  const gsapBundle = readFileSync(new URL('../public/vendor/gsap.min.js', import.meta.url), 'utf8');
   assert.match(html, /<body data-public-menu/);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
@@ -191,6 +193,13 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /id="client-tracker-modal"/);
   assert.match(html, /id="carta-mobile-nav"/);
   assert.match(html, /id="modal-confirm"/);
+  assert.match(html, /vendor\/gsap\.min\.js\?v=/);
+  assert.match(html, /brand\.css\?v=20261128-gsap-3\.15\.1/);
+  assert.match(html, /gsap\.timeline\(\{ onComplete: finishBookFlip \}\)/);
+  assert.match(html, /bookFlipTimeline\.fromTo\(animatedLeaf/);
+  assert.match(buildAssets, /node_modules\/gsap\/dist\/gsap\.min\.js/);
+  assert.match(gsapBundle.slice(0, 180), /GSAP 3\.15\.1/);
+  assert.match(css, /\.carta-book-flip\.is-gsap[\s\S]*?animation:\s*none/);
 });
 
 test('order elapsed timers parse es-PE 12h/24h Lima timestamps accurately and emit live timer attributes', () => {

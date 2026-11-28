@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./vendor/tailwind.css?v=20261127j">
   <script defer src="./vendor/lucide.min.js"></script>
   <script defer src="./vendor/qrcode.js"></script>
+  <script defer src="./vendor/gsap.min.js?v=20261128-gsap-3.15.1"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -64,7 +65,7 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
-<link rel="stylesheet" href="./brand.css?v=20261127j">
+<link rel="stylesheet" href="./brand.css?v=20261128-gsap-3.15.1">
 <link rel="stylesheet" href="./carta-publica.css?v=20261128-pan-x">
 <link rel="stylesheet" href="./carta-publica-pedido.css?v=20261127-black-gold">
 </head>
@@ -4209,6 +4210,7 @@
       let currentCartaPage = 0;
       let lastBookView = { showTwoPages: false, left: null, right: null };
       let bookFlipTimer = null;
+      let bookFlipTimeline = null;
       let suppressSpotClickUntil = 0;
 
       document.getElementById('carta-brand-icon').innerHTML = burgerIconSvg(24);
@@ -4321,13 +4323,34 @@
         return img;
       }
 
-      function triggerBookFlip(prev, next) {
+      function clearBookFlip() {
         clearTimeout(bookFlipTimer);
+        bookFlipTimer = null;
+        bookFlipTimeline?.kill();
+        bookFlipTimeline = null;
+        cartaBookFlip.classList.remove('is-gsap');
         cartaBookFlip.replaceChildren();
+      }
+
+      function finishBookFlip() {
+        clearTimeout(bookFlipTimer);
+        bookFlipTimer = null;
+        bookFlipTimeline = null;
+        cartaBookFlip.classList.remove('is-gsap');
+        cartaBookFlip.replaceChildren();
+      }
+
+      function triggerBookFlip(prev, next) {
+        clearBookFlip();
         if (reducedMotionQuery.matches || prev.left === null || prev.showTwoPages !== next.showTwoPages || prev.left === next.left) return;
 
         const dir = next.left > prev.left ? 'next' : 'prev';
+        const gsap = window.gsap;
+        const useGsap = typeof gsap?.timeline === 'function';
+        if (useGsap) cartaBookFlip.classList.add('is-gsap');
         cartaBookFlip.dataset.bookMode = next.showTwoPages ? 'spread' : 'single';
+        let animatedLeaf;
+        let underlay;
 
         if (!next.showTwoPages) {
           const sheet = document.createElement('div');
@@ -4339,9 +4362,10 @@
           back.className = 'carta-flip-face carta-flip-face--back carta-flip-cardstock';
           sheet.append(front, back);
           cartaBookFlip.append(sheet);
-          sheet.addEventListener('animationend', () => cartaBookFlip.replaceChildren(), { once: true });
+          animatedLeaf = sheet;
+          if (!useGsap) sheet.addEventListener('animationend', finishBookFlip, { once: true });
         } else {
-          const underlay = document.createElement('div');
+          underlay = document.createElement('div');
           underlay.className = `carta-flip-underlay carta-flip-underlay--${dir === 'next' ? 'left' : 'right'}`;
           underlay.append(createFlipFaceContent(dir === 'next' ? prev.left : prev.right));
 
@@ -4356,10 +4380,35 @@
 
           leaf.append(front, back);
           cartaBookFlip.append(underlay, leaf);
-          leaf.addEventListener('animationend', () => cartaBookFlip.replaceChildren(), { once: true });
+          animatedLeaf = leaf;
+          if (!useGsap) leaf.addEventListener('animationend', finishBookFlip, { once: true });
         }
 
-        bookFlipTimer = setTimeout(() => cartaBookFlip.replaceChildren(), 460);
+        if (useGsap) {
+          const duration = next.showTwoPages ? 0.48 : dir === 'next' ? 0.42 : 0.4;
+          bookFlipTimeline = gsap.timeline({ onComplete: finishBookFlip });
+          if (next.showTwoPages) {
+            bookFlipTimeline.fromTo(animatedLeaf,
+              { rotationY: 0 },
+              { rotationY: dir === 'next' ? -180 : 180, duration, ease: 'power2.inOut' },
+              0
+            );
+            bookFlipTimeline.to(underlay, { opacity: 0, duration: duration / 2, ease: 'none' }, duration / 2);
+          } else if (dir === 'next') {
+            bookFlipTimeline.fromTo(animatedLeaf,
+              { rotationY: 0, opacity: 1 },
+              { rotationY: -150, opacity: 0, duration, ease: 'power2.inOut' }
+            );
+          } else {
+            bookFlipTimeline.fromTo(animatedLeaf,
+              { rotationY: -115, opacity: 0.25 },
+              { rotationY: 0, opacity: 1, duration, ease: 'power2.out' }
+            );
+          }
+          return;
+        }
+
+        bookFlipTimer = setTimeout(finishBookFlip, 520);
       }
 
       function showCartaPage(index, { animate = false, announce = false } = {}) {
@@ -4419,10 +4468,7 @@
         }
 
         if (animate) triggerBookFlip(prev, lastBookView);
-        else {
-          clearTimeout(bookFlipTimer);
-          cartaBookFlip.replaceChildren();
-        }
+        else clearBookFlip();
 
         if (announce) {
           const titleText = showTwoPages ? `${menuPages[left].title} · ${menuPages[right].title}` : menuPages[left].title;

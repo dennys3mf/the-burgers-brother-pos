@@ -19,6 +19,10 @@ copyFileSync(path('node_modules/lucide/LICENSE'), path('public/vendor/lucide-LIC
 copyFileSync(path('node_modules/tailwindcss/LICENSE'), path('public/vendor/tailwind-LICENSE.txt'));
 copyFileSync(path('node_modules/qrcode-generator/qrcode.js'), path('public/vendor/qrcode.js'));
 copyFileSync(path('node_modules/@phosphor-icons/core/LICENSE'), path('public/vendor/phosphor-LICENSE.txt'));
+const gsapBundle = readFileSync(path('node_modules/gsap/dist/gsap.min.js'), 'utf8')
+  .replace(/[\t ]+$/gm, '')
+  .trimEnd() + '\n';
+writeFileSync(path('public/vendor/gsap.min.js'), gsapBundle);
 
 // Extract the official SVG definitions used by each surface.
 const loginIcons = [

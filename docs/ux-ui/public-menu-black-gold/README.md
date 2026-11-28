@@ -8,6 +8,7 @@ Validación local en Chromium sobre la rama `codex/carta-black-gold`, con `d6a84
 - `public/carta-publica-pedido.css` aplica los mismos tokens a personalización, pedido, checkout, cierre y seguimiento.
 - `public/index.html` conecta la categoría con Carta o Explorar según la vista activa. También unifica los accesos al pedido, permite editar los productos agregados y restaura el foco al cerrar los paneles.
 - `public/carta-iconos-publicos.js` aplica Phosphor al cliente. `public/carta-icons.js` se genera desde el paquete oficial con `scripts/build-assets.mjs`.
+- GSAP 3.15.1 se empaqueta localmente en `public/vendor/gsap.min.js` y anima el volteo 3D de página y pliego. Respeta `prefers-reduced-motion`; la animación CSS se conserva como respaldo.
 - Los 11 archivos de la carta en `public/carta/` coinciden con la revisión de referencia. La prueba de navegador comprobó las proporciones de las imágenes y la alineación de las áreas de selección.
 
 ## Tokens y contraste
