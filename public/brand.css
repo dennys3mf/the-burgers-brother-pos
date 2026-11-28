@@ -6075,3 +6075,44 @@ body[data-staff-shell] #view-nuevo-pedido {
     padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Admin Carta is a catalog maintenance workspace, separate from the customer cart flow. */
+body[data-admin-catalog] #view-cliente .client-workspace-grid { display: block; width: 100%; max-width: none; }
+body[data-admin-catalog] #view-cliente .menu-catalog-col,
+body[data-admin-catalog] #view-cliente .menu-browser { width: 100%; max-width: none; }
+body[data-admin-catalog] #view-cliente .carta-desktop-shell { display: block; }
+body[data-admin-catalog] #view-cliente .carta-main-stage { min-width: 0; }
+body[data-admin-catalog] #view-cliente #carta-sidebar { display: none; }
+body[data-admin-catalog] #view-cliente #carta-list { display: block; }
+body[data-admin-catalog] #view-cliente #carta-list[hidden] { display: none; }
+body[data-admin-catalog] #view-cliente #client-cart,
+body[data-admin-catalog] #view-cliente #carta-mobile-nav,
+body[data-admin-catalog] #view-cliente #carta-cart-link,
+body[data-admin-catalog] #view-cliente #btn-open-tracker { display: none !important; }
+.admin-catalog-toolbar[hidden] { display: none !important; }
+
+.admin-catalog-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--pos-border, #e3d2be); border-radius: 1rem; background: var(--pos-surface, #fffaf0); }
+.admin-catalog-toolbar strong { color: var(--pos-text, #251a14); font-size: 1rem; }
+.admin-catalog-toolbar p { margin: .25rem 0 0; color: var(--pos-text-muted, #74675f); font-size: .875rem; }
+.catalog-product-dialog { width: min(34rem, calc(100vw - 1.5rem)); padding: 0; border: 1px solid var(--pos-border, #e3d2be); border-radius: 1.1rem; background: var(--pos-surface, #fffaf0); color: var(--pos-text, #251a14); }
+.catalog-product-dialog::backdrop { background: rgb(24 17 13 / 62%); backdrop-filter: blur(2px); }
+.catalog-product-form { display: grid; gap: 1rem; padding: 1.2rem; }
+.catalog-product-dialog-head, .catalog-product-dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.catalog-product-dialog-head h2 { margin: 0; font-size: 1.3rem; }
+.catalog-eyebrow { margin: 0 0 .2rem; color: var(--pos-text-muted, #74675f); font-size: .7rem; font-weight: 800; letter-spacing: .09em; }
+.catalog-product-fields { display: grid; gap: .8rem; }
+.catalog-product-fields > label, .catalog-product-field-pair > label { display: grid; gap: .35rem; font-size: .85rem; font-weight: 700; }
+.catalog-field-hint { color: var(--pos-text-muted, #74675f); font-size: .75rem; font-weight: 400; }
+.catalog-product-fields input:not([type="checkbox"]), .catalog-product-fields select, .catalog-product-fields textarea { width: 100%; min-height: 2.75rem; padding: .65rem .75rem; border: 1px solid var(--pos-border, #d9c4aa); border-radius: .65rem; background: #fff; color: #211812; font: inherit; }
+.catalog-product-fields textarea { resize: vertical; }
+.catalog-recipe-help { margin: -.35rem 0 0; color: var(--pos-text-muted, #74675f); font-size: .8rem; line-height: 1.45; }
+.catalog-product-field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.catalog-product-availability { display: flex !important; align-items: flex-start; gap: .65rem !important; padding: .8rem; border: 1px solid var(--pos-border, #e3d2be); border-radius: .75rem; }
+.catalog-product-availability input { width: 1.25rem; height: 1.25rem; margin-top: .15rem; accent-color: #e8ab43; }
+.catalog-product-availability small { display: block; margin-top: .2rem; color: var(--pos-text-muted, #74675f); font-weight: 400; line-height: 1.45; }
+.catalog-product-error { min-height: 1.25rem; margin: 0; color: var(--pos-error, #ad4d3a); font-size: .85rem; }
+@media (max-width: 520px) {
+  .admin-catalog-toolbar { align-items: stretch; flex-direction: column; }
+  .admin-catalog-toolbar .pos-btn { width: 100%; min-height: 2.75rem; }
+  .catalog-product-form { padding: 1rem; }
+}

@@ -2,6 +2,7 @@ import { STATIONS, orderStations, stationReady } from '../../public/preparation.
 import { MENU, EXTRAS, WING_FLAVORS } from '../../public/catalog.js';
 import { automaticTaperCount, priceOrder } from '../../public/order-pricing.js';
 import { limaClock } from '../business-calendar.js';
+import { ensureCatalogInitialized, findCatalogProduct, loadCatalogProducts } from '../catalog-store.js';
 import {
   ORDER_COLUMNS,
   buildOrderDeductions,
@@ -26,7 +27,7 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const sessionName = '__Host-pos_session';
 const sessionSeconds = 8 * 60 * 60;
 const encoder = new TextEncoder();
-const menuById = new Map(MENU.map(product => [product.id, product]));
+const defaultMenuById = new Map(MENU.map(product => [product.id, product]));
 
 function json(data, status = 200, headers = {}) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
@@ -105,7 +106,29 @@ function clean(value, limit) {
     .replace(/[<>&"'\x60]/g, char => ({ '<': '‹', '>': '›', '&': '＆', '"': '”', "'": '’', '\x60': '’' })[char]) : '';
 }
 
-function validateOrderItems(rawItems, { allowEmpty = false } = {}) {
+function normalizeCatalogProduct(body, existing) {
+  const name = clean(body.name, 80);
+  const cat = clean(body.cat, 60);
+  const desc = clean(body.desc ?? existing?.desc ?? '', 320);
+  const station = ['COCINA', 'BARRA'].includes(body.station) ? body.station : existing?.station;
+  const price = Number(body.price);
+  const flavorsRequired = Number(body.flavorsRequired ?? existing?.flavorsRequired ?? 0);
+  if (!name || !cat || !station || !Number.isFinite(price) || price < 0 || price > 10000 ||
+      !Number.isInteger(flavorsRequired) || flavorsRequired < 0 || flavorsRequired > 6) return null;
+  return {
+    ...(existing || {}),
+    name,
+    cat,
+    station,
+    price: roundMoney(price),
+    desc,
+    retired: typeof body.available === 'boolean' ? !body.available : Boolean(existing?.retired),
+    recipe: Array.isArray(existing?.recipe) ? existing.recipe : [],
+    ...(flavorsRequired > 0 ? { flavorsRequired } : {})
+  };
+}
+
+function validateOrderItems(rawItems, { allowEmpty = false, menuById = defaultMenuById } = {}) {
   if (!Array.isArray(rawItems) || (!allowEmpty && !rawItems.length) || rawItems.length > 40) {
     throw new RangeError('Revisa los productos del pedido.');
   }
@@ -152,7 +175,7 @@ function formatDeliveryAddress(draft) {
   return clean(draft.address, 240);
 }
 
-function orderDraft(draft, clock) {
+function orderDraft(draft, clock, menuById = defaultMenuById) {
   if (!draft || typeof draft.id !== 'string' || !uuid.test(draft.id) ||
       !['MESA', 'DELIVERY', 'RECOJO'].includes(draft.channel)) {
     throw new RangeError('Revisa los datos y los productos del pedido.');
@@ -181,7 +204,7 @@ function orderDraft(draft, clock) {
     throw new RangeError('Completa los datos de pago previo para delivery.');
   }
 
-  const items = validateOrderItems(draft.items);
+  const items = validateOrderItems(draft.items, { menuById });
   const tapers = delivery || takeaway ? automaticTaperCount(items) : 0;
   const num = draft.id.replace(/-/g, '').slice(0, 12).toUpperCase();
   return {
@@ -231,13 +254,13 @@ async function currentRevision(db) {
   return { revision: row?.revision || null, updatedAt: row?.updated_at || null };
 }
 
-async function createOrder(db, draft, now = new Date()) {
+async function createOrder(db, draft, now = new Date(), menuById = defaultMenuById) {
   const clock = limaClock(now);
   const businessStatus = await getBusinessStatus(db, now);
   if (!businessStatus.open) {
     return reject(businessStatus.message, 403, { closed: true, businessStatus });
   }
-  const order = orderDraft(draft, clock);
+  const order = orderDraft(draft, clock, menuById);
   const shift = await ensureTodayOpenShift(db, clock.businessDate, clock.iso);
   const nextRevision = crypto.randomUUID();
 
@@ -383,7 +406,13 @@ export async function onRequest({ request, env }) {
     const now = new Date();
     const clock = limaClock(now);
     await ensureInitialized(db, now);
+    await ensureCatalogInitialized(db);
     await reconcileOpenShifts(db, now);
+
+    if (path === '/api/catalog' && method === 'GET' && !url.searchParams.has('all')) {
+      const products = await loadCatalogProducts(db, { includeRetired: false });
+      return json({ ok: true, products });
+    }
 
     if (path === '/api/status' && method === 'GET') {
       const businessStatus = await getBusinessStatus(db, now);
@@ -391,7 +420,8 @@ export async function onRequest({ request, env }) {
     }
 
     if (path === '/api/orders' && method === 'POST') {
-      return await createOrder(db, await input(request, 24000), now);
+      const menuById = new Map((await loadCatalogProducts(db, { includeRetired: false })).map(product => [product.id, product]));
+      return await createOrder(db, await input(request, 24000), now, menuById);
     }
 
     const trackedId = path.startsWith('/api/orders/') && !path.slice('/api/orders/'.length).includes('/')
@@ -457,6 +487,42 @@ export async function onRequest({ request, env }) {
     }
 
     if (role !== 'admin') return reject('Solo Admin puede acceder a esta sección.', 403);
+
+    if (path === '/api/catalog' && method === 'GET') {
+      return json({ ok: true, products: await loadCatalogProducts(db) });
+    }
+
+    if (path === '/api/catalog' && method === 'POST') {
+      const body = await input(request, 4096) || {};
+      const product = normalizeCatalogProduct(body, null);
+      if (!product) return reject('Revisa el nombre, categoría, estación y precio del producto.', 400);
+      const count = await db.prepare('SELECT COUNT(*) AS count FROM pos_catalog_products').first();
+      if (Number(count?.count) >= 200) return reject('La carta alcanzó el máximo de 200 productos.', 409);
+      const id = 'p_' + crypto.randomUUID().replaceAll('-', '').slice(0, 12);
+      product.id = id;
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare('INSERT INTO pos_catalog_products (id, product_json) VALUES (?, ?)').bind(id, JSON.stringify(product)),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, product, revision: nextRev }, 201);
+    }
+
+    const catalogId = path.startsWith('/api/catalog/') ? decodeURIComponent(path.slice('/api/catalog/'.length)) : '';
+    if (catalogId && method === 'PUT') {
+      const existing = await findCatalogProduct(db, catalogId);
+      if (!existing) return reject('Producto no encontrado.', 404);
+      const body = await input(request, 4096) || {};
+      const product = normalizeCatalogProduct(body, existing);
+      if (!product) return reject('Revisa el nombre, categoría, estación y precio del producto.', 400);
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare("UPDATE pos_catalog_products SET product_json = ?, updated_at = datetime('now') WHERE id = ?")
+          .bind(JSON.stringify(product), catalogId),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, product, revision: nextRev });
+    }
 
     if (path === '/api/access/chef' && method === 'PUT') {
       const { password } = await input(request, 1024) || {};
@@ -678,7 +744,7 @@ export async function onRequest({ request, env }) {
         const prepStarted = clock.iso;
         const shift = activeShift || (businessStatus.open ? await ensureTodayOpenShift(db, clock.businessDate, clock.iso) : null);
 
-        if (delivery && paymentStatus === 'PAGADO') {
+        if (delivery && paymentStatus === 'PAGADO' && !boletaNum) {
           if (activeShift && activeShift.status !== 'OPEN') {
             return reject('La caja de hoy ya fue cerrada.', 409);
           }
@@ -728,32 +794,36 @@ export async function onRequest({ request, env }) {
       }
 
       if (action === 'pay') {
-        if (order.status !== 'LISTO_CHEF' || order.paymentStatus === 'PAGADO') {
+        if (!['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status) || order.paymentStatus === 'PAGADO') {
           return reject('Este pedido ya no está pendiente de cobro.', 409);
+        }
+        if (order.paymentRef) {
+          return reject('Este pedido tiene un pago reportado pendiente de verificación. Verifica ese pago antes de cobrarlo otra vez.', 409);
         }
         const methodName = body.paymentMethod;
         if (!['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(methodName)) {
           return reject('Selecciona un método de pago válido.', 400);
         }
-        if (activeShift && activeShift.status !== 'OPEN') {
-          return reject('La caja de hoy ya fue cerrada.', 409);
+        if (!activeShift || activeShift.status !== 'OPEN') {
+          return reject('Abre o reabre la caja de hoy antes de registrar el cobro.', 409);
         }
-        const shift = activeShift || await ensureTodayOpenShift(db, clock.businessDate, clock.iso);
+        const shift = activeShift;
         const nextBol = await getNextBoletaNum(db);
         const boletaNum = nextBol.boletaNum;
         const paidLabel = clock.dateTimeLabel;
+        const nextStatus = order.status === 'LISTO_CHEF' ? 'ENTREGADO' : order.status;
 
         statements.push(
           db.prepare("INSERT OR REPLACE INTO pos_counters (name, val) VALUES ('boleta', ?)").bind(nextBol.nextVal),
           db.prepare(
             `UPDATE pos_orders
-             SET status = 'ENTREGADO',
+             SET status = ?,
                  payment_status = 'PAGADO',
                  payment_method = ?,
                  boleta_num = ?
-             WHERE id = ? AND status = 'LISTO_CHEF' AND payment_status != 'PAGADO'
+             WHERE id = ? AND status = ? AND payment_status != 'PAGADO'
                AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-          ).bind(methodName, boletaNum, order.id, nextRev),
+          ).bind(nextStatus, methodName, boletaNum, order.id, order.status, nextRev),
           db.prepare(
             `INSERT INTO pos_boletas (boleta_num, code, order_id, shift_id, business_date, customer, payment_method, total, date_label, created_iso)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -761,7 +831,7 @@ export async function onRequest({ request, env }) {
           db.prepare(
             `INSERT INTO cash_movements (id, time, desc, method, amount, type, shift_id, business_date, order_id, boleta_num, created_iso)
              VALUES (?, ?, ?, ?, ?, 'VENTA', ?, ?, ?, ?, ?)`
-          ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `${order.table} ${order.code} (${boletaNum})`, methodName, order.total, shift.id, clock.businessDate, order.id, boletaNum, clock.iso)
+          ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `${order.channel === 'DELIVERY' ? 'Delivery' : order.channel === 'RECOJO' ? 'Recojo' : order.table} ${order.code} (${boletaNum})`, methodName, order.total, shift.id, clock.businessDate, order.id, boletaNum, clock.iso)
         );
         const [casRes, ordRes] = await db.batch(statements);
         if (!casRes.meta.changes || !ordRes.meta.changes) return reject('El pedido cambió en otro equipo.', 409);
@@ -814,9 +884,12 @@ export async function onRequest({ request, env }) {
         }
         const note = clean(body.note ?? '', 350);
         const currentProductItems = order.items.filter(item => item.menuId !== 'taper' && item.menuId !== 'delivery-card-fee');
-        const nextProducts = Array.isArray(body.items) ? validateOrderItems(body.items) : currentProductItems;
+        const catalog = await loadCatalogProducts(db);
+        const menuById = new Map(catalog.map(product => [product.id, product]));
+        const activeMenuById = new Map(catalog.filter(product => !product.retired).map(product => [product.id, product]));
+        const nextProducts = Array.isArray(body.items) ? validateOrderItems(body.items, { menuById }) : currentProductItems;
         const addedItems = Array.isArray(body.addedItems) && body.addedItems.length && !paid
-          ? validateOrderItems(body.addedItems)
+          ? validateOrderItems(body.addedItems, { menuById: activeMenuById })
           : [];
 
         const combinedProducts = nextProducts;
@@ -971,7 +1044,7 @@ export async function onRequest({ request, env }) {
 
     if (path === '/api/inventory/recipes' && method === 'PUT') {
       const body = await input(request, 1024) || {};
-      const product = menuById.get(body.productId);
+      const product = await findCatalogProduct(db, body.productId);
       const ing = await db.prepare('SELECT id FROM ingredients WHERE id = ?').bind(body.ingredientId || '').first();
       const quantity = stockQty(body.quantity);
       if (!product || !ing || !Number.isFinite(quantity) || quantity < 0) {

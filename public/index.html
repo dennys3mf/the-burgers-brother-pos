@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>
+    if (/^#(?:admin|modulos|personal|nuevo-pedido|carta-admin|gestion(?:=|$)|qr|configuracion|roles|chef(?:=|$)|estacion=)/.test(location.hash)) {
+      document.documentElement.setAttribute('data-staff-loading', '');
+    }
+  </script>
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="canonical" href="https://theburgersbrother.com/" />
   <title>The Burgers Brother</title>
@@ -266,6 +271,13 @@
                 </div>
 
                 <div id="carta-list" hidden class="carta-explore-panel">
+                  <div id="admin-catalog-toolbar" class="admin-catalog-toolbar" hidden>
+                    <div>
+                      <strong>Catálogo de ventas</strong>
+                      <p>Edita nombres, precios y disponibilidad. Los cambios se reflejan en la carta pública y en los nuevos pedidos.</p>
+                    </div>
+                    <button type="button" id="btn-catalog-new" class="pos-btn pos-btn-primary"><i data-lucide="plus" aria-hidden="true"></i><span>Nuevo producto</span></button>
+                  </div>
                   <div class="carta-explore-controls">
                     <div class="carta-search-field">
                       <i data-lucide="search" aria-hidden="true"></i>
@@ -1096,6 +1108,7 @@
         </div>
         <div class="print-buttons">
           <button type="button" id="btn-bixolon-connect" class="print-connect">Conectar impresora</button>
+          <button type="button" id="btn-bixolon-direct-ticket" disabled class="print-primary">Imprimir ticket del cliente</button>
           <button type="button" id="btn-bixolon-direct-print" disabled class="print-primary">Imprimir boleta</button>
           <button type="button" id="btn-bixolon-direct-comanda" disabled class="print-primary">Imprimir comanda</button>
         </div>
@@ -1116,6 +1129,7 @@
         <details class="print-options print-alternatives">
           <summary>Imprimir o guardar de otra forma</summary>
           <div class="print-buttons">
+            <button type="button" id="btn-bixolon-print-ticket">Ticket del cliente en el navegador</button>
             <button type="button" id="btn-bixolon-print-comanda">Comanda en el navegador</button>
             <button type="button" id="btn-bixolon-print-boleta">Boleta en el navegador</button>
             <button type="button" id="btn-bixolon-share-boleta" hidden disabled>Compartir o descargar PDF</button>
@@ -1184,6 +1198,8 @@
           <span class="font-semibold text-slate-600">Total a Cobrar:</span>
           <span id="pay-mesa-amount" class="text-lg font-extrabold text-orange-600">S/ 0.00</span>
         </div>
+        <p id="pay-mesa-guidance" class="text-slate-600 leading-relaxed">El pedido puede cobrarse antes de que termine la preparación.</p>
+        <p class="text-[11px] leading-relaxed text-slate-500">El pago se registra en Caja. La Boleta Interna es un registro operativo, no un comprobante SUNAT.</p>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Método de Pago</label>
           <select id="pay-mesa-method" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
@@ -1195,7 +1211,7 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" data-close-modal="modal-pay-mesa" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-bold">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Cobrar y Emitir Boleta</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Registrar cobro</button>
         </div>
       </form>
     </div>
@@ -1423,8 +1439,34 @@
     </form>
   </dialog>
 
+  <dialog id="catalog-product-dialog" class="pos-dialog catalog-product-dialog" aria-labelledby="catalog-product-title">
+    <form id="catalog-product-form" class="catalog-product-form" novalidate>
+      <header class="catalog-product-dialog-head">
+        <div><p class="catalog-eyebrow">CATÁLOGO DEL RESTAURANTE</p><h2 id="catalog-product-title">Nuevo producto</h2></div>
+        <button type="button" id="catalog-product-close" class="pos-btn pos-btn-subtle" aria-label="Cerrar">×</button>
+      </header>
+      <div class="catalog-product-fields">
+        <label>Nombre del producto<input id="catalog-product-name" name="name" required maxlength="80" autocomplete="off"></label>
+        <label>Categoría<input id="catalog-product-category" name="cat" required maxlength="60" list="catalog-category-options" autocomplete="off"><datalist id="catalog-category-options"></datalist></label>
+        <div class="catalog-product-field-pair">
+          <label>Precio (S/)<input id="catalog-product-price" name="price" required type="number" min="0" max="10000" step="0.10" inputmode="decimal"></label>
+          <label>Estación<select id="catalog-product-station" name="station"><option value="COCINA">Cocina</option><option value="BARRA">Barra</option></select></label>
+        </div>
+        <label>Sabores requeridos <span class="catalog-field-hint">0 si no aplica</span><select id="catalog-product-flavors" name="flavorsRequired"><option value="0">No requiere</option><option value="1">1 sabor</option><option value="2">2 sabores</option><option value="3">3 sabores</option><option value="4">4 sabores</option><option value="5">5 sabores</option><option value="6">6 sabores</option></select></label>
+        <label>Descripción<textarea id="catalog-product-desc" name="desc" rows="3" maxlength="320"></textarea></label>
+        <p class="catalog-recipe-help">Para descontar insumos automáticamente, asigna su receta en <strong>Gestión → Inventario → Recetas</strong>.</p>
+        <label class="catalog-product-availability"><input id="catalog-product-available" name="available" type="checkbox"><span><strong>Disponible para vender</strong><small>Al desactivarlo, deja de aparecer en la carta y no se puede agregar a pedidos nuevos.</small></span></label>
+        <p id="catalog-product-error" class="catalog-product-error" role="alert"></p>
+      </div>
+      <footer class="catalog-product-dialog-foot">
+        <button type="button" id="catalog-product-cancel" class="pos-btn pos-btn-secondary">Cancelar</button>
+        <button type="submit" id="catalog-product-save" class="pos-btn pos-btn-primary">Guardar producto</button>
+      </footer>
+    </form>
+  </dialog>
+
   <script type="module">
-    import { MENU, EXTRAS, WING_FLAVORS } from './catalog.js?v=20261127c';
+    import { MENU as DEFAULT_MENU, EXTRAS, WING_FLAVORS } from './catalog.js?v=20261127c';
     import { runBixolon, thermalReceiptText } from './bixolon.js';
     import { formatElapsedMinutesLabel, formatPrepCompletion, orderStations, prepHistory, preparationStartedAt, stationReady } from './preparation.js?v=20261127i';
     import { automaticTaperCount, priceOrder, isOrderCharge } from './order-pricing.js?v=20261128a';
@@ -1463,7 +1505,7 @@
       renderInventoryRowsAndCards,
       filterKardexMovements,
       renderKardexRowsAndCards
-    } from './pos/views.js?v=20261127i';
+    } from './pos/views.js?v=20261128a';
     import {
       renderSuppliersDirectoryHtml,
       renderPurchasesViewHtml,
@@ -1508,6 +1550,28 @@
         return String(n).padStart(len, '0');
       }
 
+      let MENU = [...DEFAULT_MENU];
+      let catalogRequestVersion = 0;
+      async function refreshCatalog() {
+        const requestVersion = ++catalogRequestVersion;
+        try {
+          const includeRetired = staffReady && staffArea === 'admin';
+          const response = await fetch('/api/catalog' + (includeRetired ? '?all=1' : ''));
+          if (!response.ok) return false;
+          const payload = await response.json();
+          if (requestVersion !== catalogRequestVersion || !Array.isArray(payload.products)) return false;
+          MENU = payload.products;
+          if (menuById) {
+            menuById.clear();
+            MENU.forEach(item => menuById.set(item.id, item));
+          }
+          if (ui.role === 'cliente' && !document.documentElement.hasAttribute('data-staff-loading')) renderCliente();
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
       let state = { orders: [] };
 
       const trackingKey = 'pos-tracked-orders-v1';
@@ -1539,6 +1603,7 @@
 
       const ui = {
         role: 'cliente',
+        adminCatalogMode: false,
         clientMode: 'DELIVERY',
         clientMesa: 'Mesa 4',
         clientCategory: 'Todos',
@@ -1847,6 +1912,85 @@
         `;
       }
 
+      function buildCustomerTicketHTML(order) {
+        const lines = order.items.map(it => `
+          <tr>
+            <td style="padding:3px 0;vertical-align:top;white-space:nowrap;">${it.qty}×</td>
+            <td style="padding:3px 5px;vertical-align:top;">
+              <strong>${escapeHtml(it.name)}</strong>
+              ${it.flavors?.length ? `<div style="font-size:.85em;">Sabores: ${escapeHtml(it.flavors.join(', '))}</div>` : ''}
+              ${it.extras?.length ? `<div style="font-size:.85em;">Extras: ${escapeHtml(it.extras.map(extra => extra.name).join(', '))}</div>` : ''}
+              ${it.creams?.length ? `<div style="font-size:.85em;">Cremas: ${escapeHtml(it.creams.join(', '))}</div>` : ''}
+              ${it.note ? `<div style="font-size:.85em;">Nota: ${escapeHtml(it.note)}</div>` : ''}
+            </td>
+            <td style="padding:3px 0;text-align:right;vertical-align:top;white-space:nowrap;">S/ ${(it.qty * it.unitPrice).toFixed(2)}</td>
+          </tr>
+        `).join('');
+        const paid = order.paymentStatus === 'PAGADO';
+        const paymentLabel = paid
+          ? `PAGADO · ${escapeHtml(order.paymentMethod || '—')}`
+          : order.paymentRef
+            ? `PAGO POR VERIFICAR · ${escapeHtml(order.paymentMethod || '—')}`
+            : 'PENDIENTE DE PAGO';
+        const instruction = paid
+          ? 'Conserva este ticket como referencia de tu pedido.'
+          : order.paymentRef
+            ? 'Tu pago está pendiente de verificación. Conserva este código y consulta en caja.'
+            : 'Presenta este código en caja para pagar tu pedido.';
+
+        return `
+          <div class="thermal-paper font-mono-ticket">
+            <div style="text-align:center;font-weight:800;font-size:1.15em;">THE BURGERS BROTHER</div>
+            <div style="text-align:center;font-weight:800;letter-spacing:.08em;margin-top:4px;">TICKET DE PEDIDO</div>
+            <div style="text-align:center;font-size:1.75em;font-weight:900;border:2px solid #000;padding:5px;margin:8px 0;overflow-wrap:anywhere;">${escapeHtml(order.code)}</div>
+            <div style="display:flex;justify-content:space-between;gap:8px;"><span>ORIGEN:</span><strong>${escapeHtml(orderOriginLabel(order).toUpperCase())}</strong></div>
+            <div>CLIENTE: ${escapeHtml(order.customer || '—')}</div>
+            ${order.phone ? `<div>TEL: ${escapeHtml(order.phone)}</div>` : ''}
+            ${order.channel === 'DELIVERY' && order.address ? `<div style="word-break:break-word;">DIRECCIÓN: ${escapeHtml(stripMapsUrl(order.address) || order.address)}</div>` : ''}
+            <div>FECHA: ${escapeHtml(order.approvedAt || order.createdAt || nowStr())}</div>
+            <div class="thermal-line-bold"></div>
+            <table style="width:100%;border-collapse:collapse;font-size:inherit;">
+              <thead><tr style="border-bottom:1px dashed #000;"><th style="text-align:left;">CT.</th><th style="text-align:left;padding-left:5px;">PEDIDO</th><th style="text-align:right;">IMPORTE</th></tr></thead>
+              <tbody>${lines}</tbody>
+            </table>
+            <div class="thermal-line-bold"></div>
+            <div style="display:flex;justify-content:space-between;font-weight:900;font-size:1.2em;"><span>TOTAL:</span><span>S/ ${Number(order.total || 0).toFixed(2)}</span></div>
+            <div style="margin-top:5px;font-weight:800;">ESTADO: ${paymentLabel}</div>
+            <div class="thermal-line"></div>
+            <div style="text-align:center;font-weight:700;">${escapeHtml(instruction)}</div>
+            <div style="text-align:center;font-size:.78em;margin-top:6px;">Ticket para identificar el pedido. No acredita pago ni es comprobante tributario.</div>
+            <div style="height:18px;"></div>
+          </div>
+        `;
+      }
+
+      function buildCustomerTicketText(order) {
+        const sep = '----------------------------------------\n';
+        let out = 'THE BURGERS BROTHER\nTICKET DE PEDIDO\n';
+        out += `CODIGO: ${order.code}\n`;
+        out += `ORIGEN: ${orderOriginLabel(order).toUpperCase()}\n`;
+        out += `CLIENTE: ${order.customer || '—'}\n`;
+        if (order.phone) out += `TEL: ${order.phone}\n`;
+        if (order.channel === 'DELIVERY' && order.address) out += `DIR: ${stripMapsUrl(order.address) || order.address}\n`;
+        out += `FECHA: ${order.approvedAt || order.createdAt || nowStr()}\n` + sep;
+        order.items.forEach(item => {
+          out += `${item.qty}x ${item.name}  S/ ${(item.qty * item.unitPrice).toFixed(2)}\n`;
+          if (item.flavors?.length) out += `  Sabores: ${item.flavors.join(', ')}\n`;
+          if (item.extras?.length) out += `  Extras: ${item.extras.map(extra => extra.name).join(', ')}\n`;
+          if (item.creams?.length) out += `  Cremas: ${item.creams.join(', ')}\n`;
+          if (item.note) out += `  Nota: ${item.note}\n`;
+        });
+        out += sep + `TOTAL: S/ ${Number(order.total || 0).toFixed(2)}\n`;
+        out += `ESTADO: ${order.paymentStatus === 'PAGADO' ? `PAGADO (${order.paymentMethod || '—'})` : order.paymentRef ? `PAGO POR VERIFICAR (${order.paymentMethod || '—'})` : 'PENDIENTE DE PAGO'}\n`;
+        out += order.paymentStatus === 'PAGADO'
+          ? 'Conserva este ticket como referencia de tu pedido.\n'
+          : order.paymentRef
+            ? 'Pago pendiente de verificacion. Consulta en caja.\n'
+            : 'Presenta este codigo en caja para pagar.\n';
+        out += sep + 'No acredita pago ni es comprobante tributario.\n\n\n\n';
+        return out;
+      }
+
       function buildBoletaHTML(order) {
         const sub = order.total / 1.18;
         const igv = order.total - sub;
@@ -1931,6 +2075,7 @@
       const shareReceipt = document.getElementById('btn-bixolon-share-boleta');
       const printReceipt = document.getElementById('btn-bixolon-print-boleta');
       const connectPrinter = document.getElementById('btn-bixolon-connect');
+      const printDirectTicket = document.getElementById('btn-bixolon-direct-ticket');
       const printDirect = document.getElementById('btn-bixolon-direct-print');
       const printComandaDirect = document.getElementById('btn-bixolon-direct-comanda');
       const printerName = document.getElementById('bixolon-printer-name');
@@ -1948,22 +2093,26 @@
 
       function updatePrinterButtons() {
         connectPrinter.disabled = printerBusy;
+        printDirectTicket.disabled = printerBusy || !printerVerified || !ui.activeBixolonOrder;
         printDirect.disabled = printerBusy || !printerVerified || !ui.activeBixolonOrder?.boletaNum;
         printComandaDirect.disabled = printerBusy || !printerVerified || !ui.activeBixolonOrder;
         printerName.disabled = printerBusy;
         secureBridge.disabled = printerBusy;
       }
 
-      async function usePrinter(order, comanda = false) {
+      async function usePrinter(order, mode = 'boleta') {
         if (printerBusy || (order && !printerVerified)) return;
         const settings = { name: printerName.value.trim(), secure: secureBridge.checked };
         printerBusy = true;
         updatePrinterButtons();
         printerStatus.textContent = order ? 'Enviando a BIXOLON…' : 'Verificando la impresora…';
         try {
-          if (comanda) {
+          if (mode === 'comanda') {
             const text = buildEscPosRaw(order).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ');
             await runBixolon(settings, text, serviceTicketUrl(order));
+          } else if (mode === 'ticket') {
+            const text = buildCustomerTicketText(order).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ');
+            await runBixolon(settings, text);
           } else {
             await runBixolon(settings, order ? thermalReceiptText(order, receiptDate(order)) : undefined);
           }
@@ -1982,11 +2131,14 @@
       }
 
       connectPrinter.addEventListener('click', () => usePrinter());
+      printDirectTicket.addEventListener('click', () => {
+        if (ui.activeBixolonOrder) usePrinter(ui.activeBixolonOrder, 'ticket');
+      });
       printDirect.addEventListener('click', () => {
-        if (ui.activeBixolonOrder?.boletaNum) usePrinter(ui.activeBixolonOrder);
+        if (ui.activeBixolonOrder?.boletaNum) usePrinter(ui.activeBixolonOrder, 'boleta');
       });
       printComandaDirect.addEventListener('click', () => {
-        if (ui.activeBixolonOrder) usePrinter(ui.activeBixolonOrder, true);
+        if (ui.activeBixolonOrder) usePrinter(ui.activeBixolonOrder, 'comanda');
       });
       for (const field of [printerName, secureBridge]) {
         field.addEventListener('input', () => {
@@ -2011,7 +2163,7 @@
         return pdfLibrary;
       }
 
-      function openBixolonModal(order) {
+      function openBixolonModal(order, focusPreview = 'ticket') {
         ui.activeBixolonOrder = order;
         printDirect.classList.toggle('hidden', !order.boletaNum);
         updatePrinterButtons();
@@ -2030,12 +2182,16 @@
         }
         document.getElementById('bixolon-order-code').textContent = order.code;
         document.getElementById('bixolon-modal-body').innerHTML = `
-          <div class="flex flex-col items-center gap-2">
+          <div id="customer-ticket-preview" class="flex flex-col items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Ticket del cliente</span>
+            ${buildCustomerTicketHTML(order)}
+          </div>
+          <div id="comanda-preview" class="flex flex-col items-center gap-2">
             <span class="px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-extrabold">Comanda Mozo / Cocina</span>
             ${buildComandaHTML(order)}
           </div>
           ${order.boletaNum ? `
-            <div class="flex flex-col items-center gap-2">
+            <div id="boleta-preview" class="flex flex-col items-center gap-2">
               <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold">Boleta Interna</span>
               ${buildBoletaHTML(order)}
             </div>
@@ -2044,6 +2200,13 @@
         const printDialog = document.getElementById('modal-bixolon');
         if (!printDialog.open) printDialog.showModal();
         printDialog.scrollTop = 0;
+        requestAnimationFrame(() => {
+          const previewContainer = document.getElementById('bixolon-modal-body');
+          const preview = document.getElementById(focusPreview === 'comanda' ? 'comanda-preview' : focusPreview === 'boleta' && order.boletaNum ? 'boleta-preview' : 'customer-ticket-preview');
+          if (previewContainer && preview) {
+            previewContainer.scrollTop += preview.getBoundingClientRect().top - previewContainer.getBoundingClientRect().top;
+          }
+        });
         lucide.createIcons();
       }
 
@@ -2630,6 +2793,7 @@
       function switchRole(role, { updateHash = true, pushHistory = false } = {}) {
         if (!canOpenPosView(role)) return;
         if (role !== 'cliente') staffMenu = true;
+        if (role !== 'cliente') ui.adminCatalogMode = false;
         if (role === 'chef' && ['modulos', 'admin', 'gestion'].includes(ui.role)) prepReturnRole = ui.role;
         prepMenu.open = false;
         ui.role = role;
@@ -3244,9 +3408,16 @@
         const isRecojo = ui.clientMode === 'RECOJO';
         const isDel = ui.clientMode === 'DELIVERY';
         const isStaffClient = staffMenu || ui.staffOrderEntry;
+        const isAdminCatalog = Boolean(ui.adminCatalogMode && staffMenu && staffArea === 'admin' && !ui.staffOrderEntry);
+        document.body.toggleAttribute('data-admin-catalog', isAdminCatalog);
+        document.getElementById('carta-title').textContent = isAdminCatalog ? 'Administrar carta' : 'La carta';
+        document.getElementById('client-cart').hidden = isAdminCatalog;
+        document.getElementById('carta-mobile-nav').hidden = isAdminCatalog;
+        document.getElementById('carta-cart-link').hidden = isAdminCatalog;
+        document.getElementById('btn-open-tracker').hidden = isAdminCatalog;
 
         const staffToolbar = document.getElementById('staff-entry-toolbar');
-        if (staffToolbar) staffToolbar.hidden = !isStaffClient;
+        if (staffToolbar) staffToolbar.hidden = !isStaffClient || isAdminCatalog;
         const exitEntryBtn = document.getElementById('btn-admin-exit-entry');
         if (exitEntryBtn) exitEntryBtn.hidden = !ui.staffOrderEntry;
 
@@ -3299,6 +3470,9 @@
 
       function renderMenuExplore() {
         const isPublic = document.body.hasAttribute('data-public-menu');
+        const isAdminCatalog = document.body.hasAttribute('data-admin-catalog');
+        const adminToolbar = document.getElementById('admin-catalog-toolbar');
+        if (adminToolbar) adminToolbar.hidden = !isAdminCatalog;
         const categoryChips = document.getElementById('client-categories');
         if (isPublic) {
           categoryChips.hidden = true;
@@ -3309,7 +3483,7 @@
           categoryChips.hidden = false;
           const cats = ['Todos', ...new Set(MENU.map(m => m.cat))];
           categoryChips.innerHTML = cats.map(c => `
-            <button type="button" data-client-cat="${c}" class="carta-explore-chip" aria-pressed="${ui.clientCategory === c}">${c}</button>
+            <button type="button" data-client-cat="${escapeHtml(c)}" class="carta-explore-chip" aria-pressed="${ui.clientCategory === c}">${escapeHtml(c)}</button>
           `).join('');
         }
         const normalize = value => {
@@ -3320,7 +3494,7 @@
         const items = MENU.filter(m => {
           const mCat = ui.clientCategory === 'Todos' || m.cat === ui.clientCategory;
           const mQ = !q || normalize(m.name).includes(q) || normalize(m.desc).includes(q);
-          return !m.retired && mCat && mQ;
+          return (isAdminCatalog || !m.retired) && mCat && mQ;
         });
 
         document.getElementById('client-menu-grid').innerHTML = items.length
@@ -3329,13 +3503,14 @@
                 <div>
                   <div class="carta-product-card-head">
                     <h3>${escapeHtml(m.name)}</h3>
-                    ${isPublic ? '' : `<span class="carta-station-tag ${m.station === 'COCINA' ? 'is-kitchen' : 'is-bar'}">${m.station}</span>`}
+                    ${isPublic ? '' : `<span class="carta-station-tag ${m.station === 'COCINA' ? 'is-kitchen' : 'is-bar'}">${escapeHtml(m.station)}</span>`}
+                    ${isAdminCatalog && m.retired ? '<span class="pos-badge" data-tone="warning">No disponible</span>' : ''}
                   </div>
                   <p class="carta-product-card-desc">${escapeHtml(m.desc)}</p>
                 </div>
                 <div class="carta-product-card-foot">
                   <span class="carta-product-card-price">${money(m.price)}</span>
-                  <button type="button" data-open-cust="${m.id}" class="carta-product-add"${isPublic ? ` aria-label="Agregar ${escapeHtml(m.name)}"` : ''}>${isPublic ? publicIcon('plus', { size: 18 }) : '+'} Agregar</button>
+                  <button type="button" ${isAdminCatalog ? `data-catalog-edit="${escapeHtml(m.id)}"` : `data-open-cust="${escapeHtml(m.id)}"`} class="carta-product-add"${isPublic ? ` aria-label="Agregar ${escapeHtml(m.name)}"` : ''}>${isPublic ? publicIcon('plus', { size: 18 }) : isAdminCatalog ? 'Editar' : '+ Agregar'}</button>
                 </div>
               </article>
             `).join('')
@@ -3350,6 +3525,65 @@
         .replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;')
         .replaceAll("'", '&#39;');
+
+      function openCatalogProduct(product = null) {
+        if (!staffReady || staffArea !== 'admin' || !ui.adminCatalogMode) return;
+        const dialog = document.getElementById('catalog-product-dialog');
+        const form = document.getElementById('catalog-product-form');
+        form.dataset.productId = product?.id || '';
+        document.getElementById('catalog-product-title').textContent = product ? 'Editar producto' : 'Nuevo producto';
+        document.getElementById('catalog-product-save').textContent = product ? 'Guardar cambios' : 'Crear producto';
+        document.getElementById('catalog-product-name').value = product?.name || '';
+        document.getElementById('catalog-product-price').value = product?.price ?? '';
+        document.getElementById('catalog-product-category').value = product?.cat || '';
+        document.getElementById('catalog-product-station').value = product?.station || 'COCINA';
+        document.getElementById('catalog-product-flavors').value = String(product?.flavorsRequired || 0);
+        document.getElementById('catalog-product-desc').value = product?.desc || '';
+        document.getElementById('catalog-product-available').checked = !product?.retired;
+        document.getElementById('catalog-product-error').textContent = '';
+        document.getElementById('catalog-category-options').innerHTML = [...new Set(MENU.map(item => item.cat))]
+          .map(category => `<option value="${escapeHtml(category)}"></option>`).join('');
+        dialog.showModal();
+        document.getElementById('catalog-product-name').focus();
+      }
+
+      document.getElementById('btn-catalog-new')?.addEventListener('click', () => openCatalogProduct());
+      document.getElementById('catalog-product-close')?.addEventListener('click', () => document.getElementById('catalog-product-dialog').close());
+      document.getElementById('catalog-product-cancel')?.addEventListener('click', () => document.getElementById('catalog-product-dialog').close());
+      document.getElementById('catalog-product-form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!staffReady || staffArea !== 'admin' || !ui.adminCatalogMode) return;
+        const form = event.currentTarget;
+        const error = document.getElementById('catalog-product-error');
+        const button = document.getElementById('catalog-product-save');
+        const body = {
+          name: document.getElementById('catalog-product-name').value,
+          cat: document.getElementById('catalog-product-category').value,
+          price: Number(document.getElementById('catalog-product-price').value),
+          station: document.getElementById('catalog-product-station').value,
+          flavorsRequired: Number(document.getElementById('catalog-product-flavors').value),
+          desc: document.getElementById('catalog-product-desc').value,
+          available: document.getElementById('catalog-product-available').checked
+        };
+        if (!body.name.trim() || !body.cat.trim() || !Number.isFinite(body.price) || body.price < 0) {
+          error.textContent = 'Completa el nombre, la categoría y un precio válido.';
+          return;
+        }
+        button.disabled = true;
+        error.textContent = '';
+        const id = form.dataset.productId;
+        const result = await callStaffApi(id ? `/api/catalog/${encodeURIComponent(id)}` : '/api/catalog', {
+          method: id ? 'PUT' : 'POST', body
+        });
+        button.disabled = false;
+        if (!result?.ok) {
+          error.textContent = 'No se guardó el producto. Revisa tu conexión e inténtalo otra vez.';
+          return;
+        }
+        document.getElementById('catalog-product-dialog').close();
+        await refreshCatalog();
+        showToast(id ? 'Producto actualizado en la carta.' : 'Producto agregado a la carta.');
+      });
 
       function renderClientCart() {
         const isPublic = document.body.hasAttribute('data-public-menu');
@@ -4163,7 +4397,7 @@
       const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
       const cartaButtonSelector = '.menu-browser button:not(.carta-nav-btn), #carta-mobile-nav button, #carta-category-sheet button, #client-cart button';
       const cartaButtonPointers = new Map();
-      const menuById = new Map(MENU.map(item => [item.id, item]));
+      let menuById = new Map(MENU.map(item => [item.id, item]));
       const preloadedPages = new Set();
 
       function resolveCartaButton(target) {
@@ -4722,6 +4956,13 @@
         const dp = e.target.closest('[data-del-pay]');
         if (dp) { ui.clientDelPay = dp.dataset.delPay; renderCliente(); return; }
 
+        const catalogEdit = e.target.closest('[data-catalog-edit]');
+        if (catalogEdit) {
+          const product = MENU.find(item => item.id === catalogEdit.dataset.catalogEdit);
+          if (product) openCatalogProduct(product);
+          return;
+        }
+
         const oc = e.target.closest('[data-open-cust]');
         if (oc) {
           if (oc.dataset.pageIndex !== undefined) currentCartaPage = Number(oc.dataset.pageIndex);
@@ -4909,7 +5150,15 @@
         const repBtn = e.target.closest('[data-admin-reprint]');
         if (repBtn) {
           const order = state.orders.find(o => o.id === repBtn.dataset.adminReprint);
-          if (order) openBixolonModal(order);
+          if (order) openBixolonModal(order, 'comanda');
+          return;
+        }
+
+        const customerTicketBtn = e.target.closest('[data-admin-ticket]');
+        if (customerTicketBtn) {
+          const order = state.orders.find(o => o.id === customerTicketBtn.dataset.adminTicket)
+            || ui.reportCache?.orders?.find(o => o.id === customerTicketBtn.dataset.adminTicket);
+          if (order) openBixolonModal(order, 'ticket');
           return;
         }
 
@@ -4918,7 +5167,7 @@
           const orderId = repBol.dataset.adminReprintBoleta;
           const order = state.orders.find(o => o.id === orderId)
             || ui.reportCache?.orders?.find(o => o.id === orderId);
-          if (order) openBixolonModal(order);
+          if (order) openBixolonModal(order, 'boleta');
           return;
         }
 
@@ -4927,8 +5176,12 @@
           const order = state.orders.find(o => o.id === payMesaBtn.dataset.adminPayMesa);
           if (!order) return;
           document.getElementById('pay-mesa-order-id').value = order.id;
-          document.getElementById('pay-mesa-title').textContent = `Cobrar ${order.code} (${order.channel === 'RECOJO' ? 'Para llevar' : order.table})`;
+          const channelLabel = order.channel === 'DELIVERY' ? 'Delivery' : order.channel === 'RECOJO' ? 'Para recoger' : order.takeaway ? `${order.table} · Para llevar` : order.table;
+          document.getElementById('pay-mesa-title').textContent = `Cobrar ${order.code} (${channelLabel})`;
           document.getElementById('pay-mesa-amount').textContent = money(order.total);
+          document.getElementById('pay-mesa-guidance').textContent = order.status === 'LISTO_CHEF'
+            ? 'Al registrar el pago, el pedido quedará cobrado y entregado.'
+            : 'Puedes cobrar con el ticket del cliente. El pedido seguirá en preparación hasta que Cocina y Barra lo terminen.';
           openModal('modal-pay-mesa');
           return;
         }
@@ -5820,13 +6073,13 @@
         }
       }
 
-      // Pay Mesa & Emit Boleta
+      // Registrar un cobro presencial sin adelantar el estado de preparación.
       document.getElementById('form-pay-mesa').addEventListener('submit', async (e) => {
         e.preventDefault();
         const oid = document.getElementById('pay-mesa-order-id').value;
         const method = document.getElementById('pay-mesa-method').value;
         const order = state.orders.find(o => o.id === oid);
-        if (!order || order.status !== 'LISTO_CHEF' || order.paymentStatus === 'PAGADO') return;
+        if (!order || !['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status) || order.paymentStatus === 'PAGADO') return;
 
         const btn = e.submitter;
         if (btn) btn.disabled = true;
@@ -5836,11 +6089,17 @@
         if (btn) btn.disabled = false;
         if (!result?.order) return;
         closeModal('modal-pay-mesa');
-        showToast(`Cobrado ${money(result.order.total)} (${method}). Boleta ${result.order.boletaNum} emitida.`, 'ok', 'payment-success');
-        openBixolonModal(result.order);
+        const message = result.order.status === 'ENTREGADO'
+          ? `Pedido ${result.order.code} cobrado y entregado. Registro interno ${result.order.boletaNum}.`
+          : `Pago de ${money(result.order.total)} (${method}) registrado. El pedido ${result.order.code} continúa en preparación. Registro interno ${result.order.boletaNum}.`;
+        showToast(message, 'ok', 'payment-success');
+        openBixolonModal(result.order, 'boleta');
       });
 
       // Bixolon print buttons
+      document.getElementById('btn-bixolon-print-ticket').addEventListener('click', () => {
+        if (ui.activeBixolonOrder) printThermal(buildCustomerTicketHTML(ui.activeBixolonOrder));
+      });
       document.getElementById('btn-bixolon-print-comanda').addEventListener('click', () => {
         if (ui.activeBixolonOrder) printThermal(buildComandaHTML(ui.activeBixolonOrder));
       });
@@ -6360,8 +6619,9 @@
               switchRole('nuevo-pedido');
             } else if (params.has('carta-admin') && canOpenPosView('modulos')) {
               ui.staffOrderEntry = false;
+              ui.adminCatalogMode = staffArea === 'admin';
               ui.clientMode = 'MESA';
-              showMenuFormat('visual');
+              showMenuFormat(ui.adminCatalogMode ? 'list' : 'visual');
               staffMenu = true;
               switchRole('cliente');
             } else if (params.has('admin') && canOpenPosView('admin')) {
@@ -6402,6 +6662,7 @@
         }
         document.documentElement.removeAttribute('data-staff-loading');
         staffMenu = false;
+        ui.adminCatalogMode = false;
         syncBusinessStatus();
         const routeParams = h ? params : new URLSearchParams(window.location.search);
         if (/^[1-6]$/.test(routeParams.get('mesa') || '')) {
@@ -6496,7 +6757,6 @@
           closeCartDrawer({ restoreFocus: true });
         }
       });
-      window.addEventListener('hashchange', () => applyHashRoute(window.location.hash));
       staffLoadingRetry.onclick = () => applyHashRoute(window.location.hash);
 
       
@@ -6583,6 +6843,7 @@
         if ('lastClosedShift' in data) ui.lastClosedShift = data.lastClosedShift;
         if (needsStaffRefresh) setStaffRecovery();
         staffReady = true;
+        refreshCatalog();
         updateStaffNavigation();
         document.getElementById('staff-alerts').hidden = false;
         const nextOrders = new Map(state.orders.map(order => [order.id, order.status]));
@@ -6822,8 +7083,11 @@
         if (!document.hidden) pollCloudflare();
       });
 
-      // Init
+      // Open the current route immediately; the live catalog refreshes in the background.
       applyHashRoute(window.location.hash);
+      refreshCatalog();
+      window.addEventListener('hashchange', () => applyHashRoute(window.location.hash));
+      setInterval(() => { if (ui.role === 'cliente') refreshCatalog(); }, 60000);
     })();
   </script>
 </body>

@@ -1,6 +1,7 @@
-import { MENU, EXTRAS } from '../public/catalog.js';
+import { EXTRAS } from '../public/catalog.js';
 import { priceOrder } from '../public/order-pricing.js';
 import { initialState, withInventoryCatalog } from './initial-state.js';
+import { loadCatalogProducts } from './catalog-store.js';
 import {
   isSundayDate,
   limaClock,
@@ -9,7 +10,6 @@ import {
   reportDateRange
 } from './business-calendar.js';
 
-const menuById = new Map(MENU.map(product => [product.id, product]));
 const extrasById = new Map(EXTRAS.map(extra => [extra.id, extra]));
 const DEFAULT_AUTO_CLOSE_NOTE = 'Cierre automático a medianoche (00:00 Lima)';
 const CLOSED_SUNDAY_MESSAGE = 'Hoy domingo el local permanece cerrado. Puedes ver nuestra carta, pero el envío de pedidos está deshabilitado.';
@@ -517,7 +517,8 @@ export function recipeForProduct(product, recipeOverrides) {
 }
 
 export async function buildOrderDeductions(db, items, { orderId, code, action = 'Aprobación', dateLabel, businessDate, createdIso }) {
-  const recipeOverrides = await getActiveRecipeOverrides(db);
+  const [recipeOverrides, catalog] = await Promise.all([getActiveRecipeOverrides(db), loadCatalogProducts(db)]);
+  const menuById = new Map(catalog.map(product => [product.id, product]));
   const usage = new Map();
   const addUsage = (id, qty) => usage.set(id, (usage.get(id) || 0) + qty);
 

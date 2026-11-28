@@ -383,11 +383,16 @@ export function renderAdminOrderDetailHtml(order, { canEdit, canCancel, stationL
   `).join('');
 
   let primaryAction = '';
+  const canCollectInPerson = order.paymentStatus !== 'PAGADO' && !order.paymentRef
+    && ['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status);
+  const canPrintOrderTicket = !['CANCELADO', 'RECHAZADO'].includes(order.status);
   if (order.status === 'POR_APROBAR') {
     primaryAction = `<button type="button" data-admin-approve="${escapeHtml(order.id)}" class="pos-btn pos-btn-primary pos-btn-lg pos-action-main"><i data-lucide="printer" aria-hidden="true"></i><span>Aprobar e imprimir</span></button>`;
   } else if (order.status === 'LISTO_CHEF') {
     primaryAction = order.paymentStatus !== 'PAGADO'
-      ? `<button type="button" data-admin-pay-mesa="${escapeHtml(order.id)}" class="pos-btn pos-btn-success pos-btn-lg pos-action-main"><i data-lucide="banknote" aria-hidden="true"></i><span>Cobrar y Emitir Boleta</span></button>`
+      ? (order.paymentRef
+        ? `<p style="padding:10px;border-radius:10px;background:#fff4d7;color:#74410b;font-size:13px;font-weight:700;">Verifica el pago reportado antes de entregar.</p>`
+        : `<button type="button" data-admin-pay-mesa="${escapeHtml(order.id)}" class="pos-btn pos-btn-success pos-btn-lg pos-action-main"><i data-lucide="banknote" aria-hidden="true"></i><span>Cobrar y entregar</span></button>`)
       : `<button type="button" data-admin-deliver="${escapeHtml(order.id)}" class="pos-btn pos-btn-success pos-btn-lg pos-action-main"><i data-lucide="check-circle-2" aria-hidden="true"></i><span>Despachar + Boleta Interna</span></button>`;
   } else if (order.status === 'ENTREGADO') {
     primaryAction = `<button type="button" data-admin-reprint-boleta="${escapeHtml(order.id)}" class="pos-btn pos-btn-dark pos-btn-lg pos-action-main"><i data-lucide="receipt" aria-hidden="true"></i><span>Ver Boleta ${escapeHtml(order.boletaNum || '')}</span></button>`;
@@ -452,6 +457,8 @@ export function renderAdminOrderDetailHtml(order, { canEdit, canCancel, stationL
           <button type="button" data-admin-reprint="${escapeHtml(order.id)}" class="pos-btn pos-btn-secondary">
             <i data-lucide="printer" aria-hidden="true"></i><span>Ver comanda</span>
           </button>
+          ${canPrintOrderTicket ? `<button type="button" data-admin-ticket="${escapeHtml(order.id)}" class="pos-btn pos-btn-secondary"><i data-lucide="receipt-text" aria-hidden="true"></i><span>Ticket del cliente</span></button>` : ''}
+          ${canCollectInPerson && order.status !== 'LISTO_CHEF' ? `<button type="button" data-admin-pay-mesa="${escapeHtml(order.id)}" class="pos-btn pos-btn-success"><i data-lucide="banknote" aria-hidden="true"></i><span>Cobrar en caja</span></button>` : ''}
           ${canEdit ? `<button type="button" data-admin-edit="${escapeHtml(order.id)}" class="pos-btn pos-btn-secondary"><i data-lucide="pencil" aria-hidden="true"></i><span>Editar comanda</span></button>` : ''}
           ${canCancel ? `<button type="button" data-admin-cancel="${escapeHtml(order.id)}" class="pos-btn pos-btn-danger"><i data-lucide="x-circle" aria-hidden="true"></i><span>Cancelar pedido</span></button>` : ''}
         </div>
