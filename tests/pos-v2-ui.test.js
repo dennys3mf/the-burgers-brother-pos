@@ -16,6 +16,7 @@ import {
   renderNuevoPedidoCartItemsHtml
 } from '../public/pos/order-entry.js';
 import { MENU } from '../public/catalog.js';
+import { automaticTaperCount } from '../public/order-pricing.js';
 
 import {
   resolveActiveNavId,
@@ -246,6 +247,23 @@ test('order elapsed timers parse es-PE 12h/24h Lima timestamps accurately and em
   assert.equal(/from '\.\.\/preparation\.js\?v=([^']+)'/.exec(viewsSrc)?.[1], htmlPrepTag);
   assert.equal(/from '\.\/views\.js\?v=([^']+)'/.exec(adminViewsSrc)?.[1], htmlViewsTag);
   assert.equal(/from '\.\/views\.js\?v=([^']+)'/.exec(orderEntrySrc)?.[1], htmlViewsTag);
+});
+
+test('automatic takeaway packaging counts food units only and is not customer-editable', () => {
+  assert.equal(automaticTaperCount([
+    { menuId: 'm1', station: 'COCINA', qty: 1 },
+    { menuId: 'm7', station: 'COCINA', qty: 1 },
+    { menuId: 'm45', station: 'BARRA', qty: 3 },
+    { menuId: 'taper', station: 'SERVICIO', qty: 5 },
+    { menuId: 'delivery-card-fee', station: 'SERVICIO', qty: 1 }
+  ]), 2);
+
+  const clientUi = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const orderEntryUi = renderNuevoPedidoShellHtml();
+  assert.ok(!clientUi.includes('id="client-tapers"'));
+  assert.ok(!orderEntryUi.includes('id="np-tapers"'));
+  assert.match(clientUi, /Táperes automáticos/);
+  assert.match(orderEntryUi, /Táperes automáticos/);
 });
 
 test('Nuevo pedido dedicated Split View isolates light POS presentation, single category source, and cart states', () => {

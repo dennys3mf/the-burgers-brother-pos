@@ -371,18 +371,6 @@
                 <input id="client-takeaway" type="checkbox">
                 <span>Para llevar</span>
               </label>
-              <div id="client-tapers-label" class="checkout-tapers" hidden>
-                <div class="checkout-tapers-info">
-                  <label for="client-tapers">Táperes</label>
-                  <span>S/ 1.00 c/u</span>
-                </div>
-                <div class="checkout-taper-stepper">
-                  <button type="button" data-taper-step="-1" aria-label="Reducir táperes">−</button>
-                  <input id="client-tapers" type="number" min="0" max="99" step="1" value="0" inputmode="numeric">
-                  <button type="button" data-taper-step="1" aria-label="Aumentar táperes">+</button>
-                </div>
-              </div>
-
               <div id="client-recojo-fields" class="checkout-recojo-card" hidden>
                 <div class="checkout-recojo-head">
                   <i data-lucide="shopping-bag" aria-hidden="true"></i>
@@ -471,7 +459,7 @@
             <div class="checkout-summary">
               <dl id="client-order-breakdown" class="order-breakdown" hidden>
                 <div><dt>Productos</dt><dd id="client-subtotal"></dd></div>
-                <div id="client-taper-charge" hidden><dt>Táperes</dt><dd></dd></div>
+                <div id="client-taper-charge" hidden><dt>Táperes automáticos</dt><dd></dd></div>
                 <div id="client-card-charge" hidden><dt>Recargo tarjeta (5 %)</dt><dd></dd></div>
               </dl>
               <div class="checkout-total">
@@ -1439,7 +1427,7 @@
     import { MENU, EXTRAS, WING_FLAVORS } from './catalog.js?v=20261127c';
     import { runBixolon, thermalReceiptText } from './bixolon.js';
     import { formatElapsedMinutesLabel, formatPrepCompletion, orderStations, prepHistory, preparationStartedAt, stationReady } from './preparation.js?v=20261127i';
-    import { priceOrder, isOrderCharge } from './order-pricing.js';
+    import { automaticTaperCount, priceOrder, isOrderCharge } from './order-pricing.js?v=20261128a';
     import { receiptLogo } from './receipt-logo.js';
     import { receiptPdf } from './receipt-pdf.js';
     import { menuPages, drinkOptions } from './visual-menu.js?v=20261127c';
@@ -2993,10 +2981,9 @@
 
       function npPackaging() {
         const takeawayEl = document.getElementById('np-takeaway');
-        const tapersEl = document.getElementById('np-tapers');
         const takeaway = ui.clientMode === 'RECOJO' || (ui.clientMode === 'MESA' && Boolean(takeawayEl?.checked));
-        const tapersCount = ui.clientMode === 'DELIVERY' || takeaway ? Number(tapersEl?.value || 0) : 0;
-        return { takeaway, tapers: Number.isFinite(tapersCount) ? tapersCount : 0 };
+        const tapers = ui.clientMode === 'DELIVERY' || takeaway ? automaticTaperCount(ui.clientCart) : 0;
+        return { takeaway, tapers };
       }
 
       function renderNuevoPedidoCatalog() {
@@ -3049,30 +3036,17 @@
 
         const takeawayWrap = document.getElementById('np-takeaway-wrap');
         const takeawayEl = document.getElementById('np-takeaway');
-        const tapersWrap = document.getElementById('np-tapers-wrap');
-        const tapersEl = document.getElementById('np-tapers');
         if (takeawayWrap) takeawayWrap.hidden = !isMesa;
         const packaging = npPackaging();
-        const tapersDisabled = isMesa && !packaging.takeaway;
-        if (tapersEl) tapersEl.disabled = tapersDisabled;
-        if (tapersWrap) tapersWrap.hidden = tapersDisabled || units === 0;
-
-        const taperVal = Number(tapersEl?.value || 0);
-        const decBtn = document.querySelector('[data-np-taper-step="-1"]');
-        const incBtn = document.querySelector('[data-np-taper-step="1"]');
-        if (decBtn) decBtn.disabled = tapersDisabled || taperVal <= 0;
-        if (incBtn) incBtn.disabled = tapersDisabled || taperVal >= 99;
 
         syncNpDeliveryLocationUI();
 
-        const validTapers = tapersEl ? tapersEl.checkValidity() : true;
         const { total, fee } = priceOrder(ui.clientCart, {
           ...packaging,
-          tapers: validTapers ? packaging.tapers : 0,
           channel: ui.clientMode,
           paymentMethod: ui.clientDelPay
         });
-        const taperCharge = units && validTapers ? packaging.tapers : 0;
+        const taperCharge = units ? packaging.tapers : 0;
         const bdEl = document.getElementById('np-order-breakdown');
         if (bdEl) bdEl.hidden = units === 0;
         const subTotalEl = document.getElementById('np-subtotal');
@@ -3080,6 +3054,7 @@
         const taperRow = document.getElementById('np-taper-charge');
         if (taperRow) {
           taperRow.hidden = !taperCharge;
+          taperRow.querySelector('dt').textContent = `Táperes automáticos (${taperCharge})`;
           taperRow.querySelector('dd').textContent = money(taperCharge);
         }
         const cardRow = document.getElementById('np-card-charge');
@@ -3164,15 +3139,6 @@
             if (entry) openCustomizeModal(entry.menuId, false, idx);
             return;
           }
-          const taperBtn = event.target.closest('[data-np-taper-step]');
-          if (taperBtn) {
-            const tapersEl = document.getElementById('np-tapers');
-            if (!tapersEl || tapersEl.disabled) return;
-            const step = Number(taperBtn.dataset.npTaperStep);
-            tapersEl.value = String(Math.max(0, Math.min(99, (Number(tapersEl.value) || 0) + step)));
-            renderNuevoPedidoCart();
-            return;
-          }
           const locBtn = event.target.closest('[data-np-loc-mode]');
           if (locBtn) {
             const mode = locBtn.dataset.npLocMode;
@@ -3212,11 +3178,8 @@
           if (window.lucide?.createIcons) lucide.createIcons();
         });
         document.getElementById('np-takeaway')?.addEventListener('change', event => {
-          const tapersEl = document.getElementById('np-tapers');
-          if (event.target.checked && tapersEl && !Number(tapersEl.value)) tapersEl.value = '1';
           renderNuevoPedidoCart();
         });
-        document.getElementById('np-tapers')?.addEventListener('input', renderNuevoPedidoCart);
 
         const npForm = document.getElementById('np-checkout');
         npForm?.addEventListener('input', clearNpValidation);
@@ -3234,7 +3197,6 @@
             addressRefField: document.getElementById('np-address-ref'),
             paymentField: document.getElementById('np-pay-ref'),
             noteField: document.getElementById('np-order-note'),
-            tapersEl: document.getElementById('np-tapers'),
             gpsLocBtn: document.getElementById('np-btn-loc-gps'),
             gpsRetryBtn: document.getElementById('np-btn-gps-retry'),
             packagingFn: npPackaging,
@@ -3431,21 +3393,15 @@
         const mesa = ui.clientMode === 'MESA';
         const packaging = clientPackaging();
         document.getElementById('client-takeaway-label').hidden = !mesa;
-        clientTapers.disabled = mesa && !packaging.takeaway;
-        document.getElementById('client-tapers-label').hidden = clientTapers.disabled;
-        const taperCountVal = Number(clientTapers.value) || 0;
-        const decTaperBtn = document.querySelector('[data-taper-step="-1"]');
-        const incTaperBtn = document.querySelector('[data-taper-step="1"]');
-        if (decTaperBtn) decTaperBtn.disabled = clientTapers.disabled || taperCountVal <= 0;
-        if (incTaperBtn) incTaperBtn.disabled = clientTapers.disabled || taperCountVal >= 99;
-        const { total, fee } = priceOrder(ui.clientCart, { ...packaging, tapers: clientTapers.checkValidity() ? packaging.tapers : 0, channel: ui.clientMode, paymentMethod: ui.clientDelPay });
-        const taperCharge = ui.clientCart.length && clientTapers.checkValidity() ? packaging.tapers : 0;
+        const { total, fee } = priceOrder(ui.clientCart, { ...packaging, channel: ui.clientMode, paymentMethod: ui.clientDelPay });
+        const taperCharge = ui.clientCart.length ? packaging.tapers : 0;
         document.getElementById('client-order-breakdown').hidden = !ui.clientCart.length;
         document.getElementById('client-subtotal').textContent = money(total - taperCharge - fee);
         document.getElementById('client-total-label').textContent = delivery ? 'Total a pagar' : 'Total';
         for (const [id, value] of [['client-taper-charge', taperCharge], ['client-card-charge', fee]]) {
           const row = document.getElementById(id);
           row.hidden = !value;
+          if (id === 'client-taper-charge') row.querySelector('dt').textContent = `Táperes automáticos (${taperCharge})`;
           row.querySelector('dd').textContent = money(value);
         }
         const context = document.getElementById('menu-order-context');
@@ -4803,17 +4759,6 @@
           return;
         }
 
-        const taperStepBtn = e.target.closest('[data-taper-step]');
-        if (taperStepBtn) {
-          if (clientTapers.disabled) return;
-          const step = Number(taperStepBtn.dataset.taperStep);
-          const next = Math.max(0, Math.min(99, (Number(clientTapers.value) || 0) + step));
-          clientTapers.value = String(next);
-          clearCheckoutError();
-          renderClientCart();
-          return;
-        }
-
         const tf = e.target.closest('[data-toggle-flavor]');
         if (tf) {
           const fl = tf.dataset.toggleFlavor;
@@ -5034,17 +4979,14 @@
       });
 
       const clientTakeaway = document.getElementById('client-takeaway');
-      const clientTapers = document.getElementById('client-tapers');
       function clientPackaging() {
         const takeaway = ui.clientMode === 'RECOJO' || (ui.clientMode === 'MESA' && clientTakeaway.checked);
-        return { takeaway, tapers: ui.clientMode === 'DELIVERY' || takeaway ? Number(clientTapers.value) : 0 };
+        return { takeaway, tapers: ui.clientMode === 'DELIVERY' || takeaway ? automaticTaperCount(ui.clientCart) : 0 };
       }
       clientTakeaway.onchange = () => {
-        if (clientTakeaway.checked && !Number(clientTapers.value)) clientTapers.value = '1';
         renderClientCart();
         requestAnimationFrame(() => syncBookLayout());
       };
-      clientTapers.oninput = renderClientCart;
 
       const editDialog = document.getElementById('modal-edit-order');
       const editForm = document.getElementById('edit-order-form');
@@ -5209,11 +5151,8 @@
         ui.npPreviewingPdf = false;
         document.body.removeAttribute('data-np-drawer');
         clientTakeaway.checked = false;
-        clientTapers.value = '0';
         const npTakeaway = document.getElementById('np-takeaway');
-        const npTapers = document.getElementById('np-tapers');
         if (npTakeaway) npTakeaway.checked = false;
-        if (npTapers) npTapers.value = '0';
         for (const id of [
           'client-name', 'client-order-note', 'client-pay-ref',
           'np-name', 'np-pickup-phone', 'np-phone', 'np-address', 'np-address-ref', 'np-pay-ref', 'np-order-note', 'np-search'
@@ -5683,7 +5622,7 @@
 
       async function submitCheckoutOrder({
         formEl, errorEl, submitBtn, labelEl, nameField, phoneField, pickupPhoneField,
-        addressField, addressRefField, paymentField, noteField, tapersEl,
+        addressField, addressRefField, paymentField, noteField,
         gpsLocBtn, gpsRetryBtn, packagingFn, isStaffCounter, onSuccess
       }) {
         if (submitBtn.disabled || !ui.clientCart.length) return;
@@ -5728,10 +5667,6 @@
             locationPayload = { mode: 'manual' };
           }
           if (!payRef) return fail('Ingresa el número de operación o código de pago.', paymentField);
-        }
-
-        if (tapersEl && !tapersEl.disabled && !tapersEl.checkValidity()) {
-          return fail('Ingresa una cantidad válida de táperes (0 a 99).', tapersEl);
         }
 
         const draft = {
@@ -5808,7 +5743,6 @@
           addressRefField: document.getElementById('client-address-ref'),
           paymentField: document.getElementById('client-pay-ref'),
           noteField: document.getElementById('client-order-note'),
-          tapersEl: clientTapers,
           gpsLocBtn: document.getElementById('btn-loc-gps'),
           gpsRetryBtn: document.getElementById('btn-gps-retry'),
           packagingFn: clientPackaging,
@@ -5816,7 +5750,6 @@
           onSuccess: async newOrder => {
             ui.clientCart = [];
             clientTakeaway.checked = false;
-            clientTapers.value = '0';
             document.getElementById('client-order-note').value = '';
             document.getElementById('client-pay-ref').value = '';
             closeCartDrawer({ restoreFocus: false });

@@ -117,20 +117,8 @@ export function renderNuevoPedidoShellHtml({ mode = 'MESA', mesa = 'Mesa 4', cat
 
                 <label id="np-takeaway-wrap" class="checkout-option pos-np-check-row">
                   <input id="np-takeaway" type="checkbox">
-                  <span>Para llevar (táper)</span>
+                  <span>Para llevar</span>
                 </label>
-
-                <div id="np-tapers-wrap" class="checkout-tapers" hidden>
-                  <div class="checkout-tapers-info">
-                    <label for="np-tapers">Táperes</label>
-                    <span>S/ 1.00 c/u</span>
-                  </div>
-                  <div class="checkout-taper-stepper">
-                    <button type="button" data-np-taper-step="-1" aria-label="Reducir táperes">−</button>
-                    <input id="np-tapers" type="number" min="0" max="99" step="1" value="0" inputmode="numeric">
-                    <button type="button" data-np-taper-step="1" aria-label="Aumentar táperes">+</button>
-                  </div>
-                </div>
 
                 <div id="np-recojo-box" class="checkout-recojo-card" hidden>
                   <div class="checkout-recojo-head">
@@ -215,7 +203,7 @@ export function renderNuevoPedidoShellHtml({ mode = 'MESA', mesa = 'Mesa 4', cat
             <footer class="pos-np-cart-foot">
               <dl id="np-order-breakdown" class="pos-np-breakdown" hidden>
                 <div><dt>Productos</dt><dd id="np-subtotal">S/ 0.00</dd></div>
-                <div id="np-taper-charge" hidden><dt>Táperes</dt><dd>S/ 0.00</dd></div>
+                <div id="np-taper-charge" hidden><dt>Táperes automáticos</dt><dd>S/ 0.00</dd></div>
                 <div id="np-card-charge" hidden><dt>Recargo tarjeta (5 %)</dt><dd>S/ 0.00</dd></div>
               </dl>
               <div class="pos-np-total-row">

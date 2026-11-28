@@ -150,7 +150,7 @@ test('midnight 00:00 Lima auto-closes active shift and preserves historical day/
     body: {
       id: delId, channel: 'DELIVERY', customer: 'Ana', phone: '999888777',
       address: 'Av. Lima 10', payRef: 'OP-11', paymentMethod: 'Yape',
-      tapers: 1, items: [{ menuId: 'm18', qty: 1 }],
+      items: [{ menuId: 'm18', qty: 1 }],
     },
   })).status, 201);
 
@@ -491,20 +491,20 @@ test('delivery requires name and location (GPS or manual), while pickup (RECOJO)
     },
   })).status, 400);
 
-  // Takeout/Pickup (RECOJO) with name only (no address, no location, no prepay) succeeds & completes
+  // Takeout/Pickup (RECOJO) automatically charges one S/ 1 taper for each ordered product unit
   const recojoId = crypto.randomUUID();
   const recojoRes = await call('/api/orders', {
     method: 'POST',
     body: {
-      id: recojoId, channel: 'RECOJO', customer: 'Valeria', phone: '', tapers: 1,
-      items: [{ menuId: 'm1', qty: 1 }],
+      id: recojoId, channel: 'RECOJO', customer: 'Valeria', phone: '', tapers: 0,
+      items: [{ menuId: 'm1', qty: 1 }, { menuId: 'm7', qty: 1 }],
     },
   });
   assert.equal(recojoRes.status, 201);
   const recojoPublic = (await recojoRes.json()).order;
   assert.equal(recojoPublic.channel, 'RECOJO');
   assert.equal(recojoPublic.table, 'Para llevar');
-  assert.equal(recojoPublic.total, 15);
+  assert.equal(recojoPublic.total, 31);
 
   // Approve, complete kitchen, and pay at pickup cleanly
   assert.equal((await call(`/api/orders/${recojoId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
@@ -522,6 +522,7 @@ test('delivery requires name and location (GPS or manual), while pickup (RECOJO)
   assert.ok(gpsSaved.address.includes('https://maps.google.com/?q=-16.409047,-71.537451'));
   const recojoSaved = statePayload.state.orders.find(o => o.id === recojoId);
   assert.equal(recojoSaved.takeaway, true);
+  assert.equal(recojoSaved.items.find(item => item.menuId === 'taper')?.qty, 2);
   assert.equal(recojoSaved.address, '');
   assert.equal(recojoSaved.status, 'ENTREGADO');
   assert.equal(recojoSaved.paymentStatus, 'PAGADO');

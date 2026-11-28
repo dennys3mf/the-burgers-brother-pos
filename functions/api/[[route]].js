@@ -1,6 +1,6 @@
 import { STATIONS, orderStations, stationReady } from '../../public/preparation.js';
 import { MENU, EXTRAS, WING_FLAVORS } from '../../public/catalog.js';
-import { priceOrder } from '../../public/order-pricing.js';
+import { automaticTaperCount, priceOrder } from '../../public/order-pricing.js';
 import { limaClock } from '../business-calendar.js';
 import {
   ORDER_COLUMNS,
@@ -160,10 +160,6 @@ function orderDraft(draft, clock) {
   const delivery = draft.channel === 'DELIVERY';
   const recojo = draft.channel === 'RECOJO';
   const takeaway = recojo || (draft.channel === 'MESA' && draft.takeaway === true);
-  const tapers = draft.tapers ?? 0;
-  if (!Number.isInteger(tapers) || tapers < 0 || tapers > 99 || (tapers && !delivery && !takeaway)) {
-    throw new RangeError('Revisa la cantidad de táperes.');
-  }
   if (draft.channel === 'MESA' && !/^Mesa [1-6]$/.test(draft.table)) {
     throw new RangeError('Selecciona una mesa válida.');
   }
@@ -186,6 +182,7 @@ function orderDraft(draft, clock) {
   }
 
   const items = validateOrderItems(draft.items);
+  const tapers = delivery || takeaway ? automaticTaperCount(items) : 0;
   const num = draft.id.replace(/-/g, '').slice(0, 12).toUpperCase();
   return {
     id: draft.id,

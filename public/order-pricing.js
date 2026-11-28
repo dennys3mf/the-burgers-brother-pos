@@ -9,6 +9,10 @@ export function isOrderCharge(item) {
   return item.menuId === 'taper' || item.menuId === 'delivery-card-fee';
 }
 
+export function automaticTaperCount(items = []) {
+  return items.reduce((count, item) => count + (item.station === 'COCINA' && !isOrderCharge(item) ? Number(item.qty) || 0 : 0), 0);
+}
+
 export function priceOrder(items, { tapers = 0, channel, paymentMethod }) {
   const cents = items.reduce((sum, item) => sum + Math.round(item.unitPrice * 100) * item.qty, 0);
   const packaging = tapers * TAPER_PRICE * 100;
