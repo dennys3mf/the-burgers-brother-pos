@@ -295,7 +295,7 @@ test('legacy single-row pos_state data migrates cleanly once 0005 schema runs', 
 });
 
 test('incremental edits, cancel, ml/MERMA/CONTEO/recipes/suppliers, and post-close 409 guards', async t => {
-  const { call, signInAdmin } = createSqliteFixture(t);
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T16:00:00.000Z') }); // Thu 11:00 Lima
   const admin = await signInAdmin();
 
@@ -447,6 +447,33 @@ test('incremental edits, cancel, ml/MERMA/CONTEO/recipes/suppliers, and post-clo
     cookie: admin,
     body: { paymentMethod: 'Efectivo' },
   })).status, 409);
+
+  const reopenRes = await call('/api/shifts/reopen', { method: 'POST', cookie: admin, body: {} });
+  assert.equal(reopenRes.status, 200);
+  const reopenedShift = (await reopenRes.json()).shift;
+  assert.equal(reopenedShift.status, 'OPEN');
+  assert.equal(reopenedShift.opening, 100);
+  const savedClose = sqlite.prepare('SELECT * FROM cash_shift_reopen_history WHERE shift_id = ?').get(reopenedShift.id);
+  assert.equal(savedClose.prior_status, 'CLOSED');
+  assert.equal(savedClose.expected_cash, 100);
+  assert.equal(savedClose.counted_cash, 100);
+  assert.equal(savedClose.notes, 'Fin');
+
+  assert.equal((await call(`/api/orders/${ord1Id}/pay`, {
+    method: 'POST',
+    cookie: admin,
+    body: { paymentMethod: 'Efectivo' },
+  })).status, 200);
+  assert.equal((await call('/api/caja/expense', {
+    method: 'POST',
+    cookie: admin,
+    body: { desc: 'Gastos luego de reabrir', amount: 5 },
+  })).status, 200);
+  const afterReopenState = await (await call('/api/state', { cookie: admin })).json();
+  assert.equal(afterReopenState.activeShift.status, 'OPEN');
+  assert.equal(afterReopenState.activeShift.cashSales, 22);
+  assert.equal(afterReopenState.activeShift.expensesTotal, 5);
+  assert.equal(afterReopenState.activeShift.expectedCash, 117);
 });
 
 test('delivery requires name and location (GPS or manual), while pickup (RECOJO) requires name only', async t => {

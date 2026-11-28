@@ -3890,7 +3890,7 @@
           pillCls = 'bg-slate-200 text-slate-700';
           pillText = lastClosed.status === 'AUTO_CLOSED' ? 'Cerrada automática 00:00' : 'Jornada cerrada hoy';
           headline = `Cierre guardado (${escapeHtml(lastClosed.businessDate)})`;
-          subline = `Esperado: ${money(lastClosed.expectedCash)}${lastClosed.countedCash != null ? ` · Contado: ${money(lastClosed.countedCash)}` : ''}`;
+          subline = `Esperado: ${money(lastClosed.expectedCash)}${lastClosed.countedCash != null ? ` · Contado: ${money(lastClosed.countedCash)}` : ''}${bs.open ? ' · Reabre la caja para continuar cobrando.' : ' · Reabre primero la carta digital para recibir pedidos.'}`;
         }
 
         const lastNote = !closedToday && lastClosed
@@ -3915,7 +3915,10 @@
             </div>`;
         }
         if (!bs.isSunday && !shift) {
-          actionsHtml += `<button type="button" id="btn-toggle-day-status" class="px-3.5 py-2 rounded-xl ${bs.closedManual ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'} text-xs font-bold">${bs.closedManual ? 'Reabrir Carta Digital Hoy' : 'Marcar Día Cerrado'}</button>`;
+          actionsHtml += `<button type="button" id="btn-toggle-day-status" class="px-3.5 py-2 rounded-xl ${bs.closedManual ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'} text-xs font-bold">${bs.closedManual ? 'Reabrir Carta Digital Hoy' : 'Cerrar Carta Digital Hoy'}</button>`;
+        }
+        if (closedToday && bs.open) {
+          actionsHtml += `<button type="button" id="btn-reopen-shift" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Reabrir Caja</button>`;
         }
 
         container.innerHTML = `
@@ -6161,6 +6164,22 @@
           const result = await callStaffApi('/api/shifts/open', { body: { openingAmount } });
           openBtn.disabled = false;
           if (result?.ok) showToast(`Jornada ${result.shift?.businessDate || 'del día'} abierta.`);
+          return;
+        }
+
+        const reopenBtn = event.target.closest('#btn-reopen-shift');
+        if (reopenBtn) {
+          const confirmed = await confirmPosAction({
+            title: 'Reabrir caja de hoy',
+            message: 'Se conservará el corte anterior como registro. La misma jornada volverá a aceptar cobros y egresos, manteniendo el fondo inicial y los movimientos de hoy.',
+            confirmLabel: 'Reabrir caja',
+            tone: 'primary'
+          });
+          if (!confirmed) return;
+          reopenBtn.disabled = true;
+          const result = await callStaffApi('/api/shifts/reopen');
+          reopenBtn.disabled = false;
+          if (result?.ok) showToast(`Caja de ${result.shift?.businessDate || 'hoy'} reabierta. Ya puedes registrar cobros.`);
           return;
         }
 

@@ -266,6 +266,13 @@ test('automatic takeaway packaging counts food units only and is not customer-ed
   assert.match(orderEntryUi, /Táperes automáticos/);
 });
 
+test('cashbox reopening is separate from reopening the digital menu', () => {
+  const clientUi = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(clientUi, /id="btn-reopen-shift"[^>]*>Reabrir Caja/);
+  assert.match(clientUi, /Reabrir Carta Digital Hoy/);
+  assert.match(clientUi, /api\/shifts\/reopen/);
+});
+
 test('Nuevo pedido dedicated Split View isolates light POS presentation, single category source, and cart states', () => {
   const activeMenuCats = new Set(MENU.filter(m => !m.retired).map(m => m.cat));
   for (const cat of activeMenuCats) {

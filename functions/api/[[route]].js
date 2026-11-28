@@ -573,6 +573,53 @@ export async function onRequest({ request, env }) {
       return json({ ok: true, revision: nextRev, shift: dbRowToShift(closed) });
     }
 
+    if (path === '/api/shifts/reopen' && method === 'POST') {
+      const businessStatus = await getBusinessStatus(db, now);
+      if (!businessStatus.open) {
+        return reject(businessStatus.message || 'Reabre primero la operación del local.', 409, { closed: true });
+      }
+      const shift = await db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?')
+        .bind(clock.businessDate).first();
+      if (!shift || !['CLOSED', 'AUTO_CLOSED'].includes(shift.status)) {
+        return reject('No hay una caja cerrada hoy para reabrir.', 409);
+      }
+
+      const nextRev = crypto.randomUUID();
+      const [archiveResult, reopenResult] = await db.batch([
+        db.prepare(
+          `INSERT INTO cash_shift_reopen_history
+            (id, shift_id, business_date, prior_status, opening_amount, opened_at, closed_at, close_reason,
+             cash_sales, digital_sales, expenses_total, expected_cash, counted_cash, orders_count, boletas_count, notes, reopened_at)
+           SELECT ?, id, business_date, status, opening_amount, opened_at, closed_at, close_reason,
+                  cash_sales, digital_sales, expenses_total, expected_cash, counted_cash, orders_count, boletas_count, notes, ?
+           FROM cash_shifts
+           WHERE id = ? AND status IN ('CLOSED', 'AUTO_CLOSED') AND closed_at IS NOT NULL`
+        ).bind(crypto.randomUUID(), clock.iso, shift.id),
+        db.prepare(
+          `UPDATE cash_shifts
+           SET status = 'OPEN',
+               opened_at = ?,
+               closed_at = NULL,
+               close_reason = '',
+               cash_sales = 0,
+               digital_sales = 0,
+               expenses_total = 0,
+               expected_cash = opening_amount,
+               counted_cash = NULL,
+               orders_count = 0,
+               boletas_count = 0,
+               notes = ''
+           WHERE id = ? AND status IN ('CLOSED', 'AUTO_CLOSED') AND closed_at IS NOT NULL`
+        ).bind(clock.iso, shift.id),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      if (!archiveResult.meta.changes || !reopenResult.meta.changes) {
+        return reject('La caja cambió en otro equipo. Actualiza antes de reabrirla.', 409);
+      }
+      const reopened = await db.prepare('SELECT * FROM cash_shifts WHERE id = ?').bind(shift.id).first();
+      return json({ ok: true, revision: nextRev, shift: { ...dbRowToShift(reopened), ...(await computeShiftStats(db, reopened)) } });
+    }
+
     if (path === '/api/business/day-status' && method === 'POST') {
       const body = await input(request, 1024) || {};
       const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(body.businessDate || '') ? body.businessDate : clock.businessDate;
