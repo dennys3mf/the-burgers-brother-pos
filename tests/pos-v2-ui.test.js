@@ -195,16 +195,16 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /id="modal-confirm"/);
   assert.match(html, /vendor\/gsap\.min\.js\?v=/);
   assert.match(html, /brand\.css\?v=20261128-gsap-3\.15\.1/);
-  assert.match(html, /gsap\.timeline\(\{ onComplete: finishBookFlip \}\)/);
   assert.match(html, /const cartaButtonSelector = '[^']*#client-cart button/);
   assert.match(html, /gsap\.to\(button, \{ \.\.\.values, overwrite: 'auto' \}\)/);
   assert.match(html, /reducedMotionQuery\.matches\) return;/);
   assert.match(html, /document\.addEventListener\('pointerdown'/);
   assert.match(html, /document\.addEventListener\('keydown'/);
-  assert.match(html, /bookFlipTimeline\.fromTo\(animatedLeaf/);
   assert.match(buildAssets, /node_modules\/gsap\/dist\/gsap\.min\.js/);
   assert.match(gsapBundle.slice(0, 180), /GSAP 3\.15\.1/);
-  assert.match(css, /\.carta-book-flip\.is-gsap[\s\S]*?animation:\s*none/);
+  assert.doesNotMatch(html, /triggerBookFlip|cartaBookFlip|gsap\.timeline/);
+  assert.doesNotMatch(css, /carta-flip|carta-turn-/);
+  assert.doesNotMatch(publicCss, /carta-book-flip|carta-flip/);
 });
 
 test('order elapsed timers parse es-PE 12h/24h Lima timestamps accurately and emit live timer attributes', () => {

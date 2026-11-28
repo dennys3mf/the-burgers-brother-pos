@@ -158,8 +158,6 @@ body[data-public-menu] .carta-spot:not(.carta-spot-priced)::after {
   color: var(--menu-bg);
   background: var(--menu-primary);
 }
-body[data-public-menu] .carta-book-flip[data-book-mode="single"] { max-width: 42rem; }
-
 body[data-public-menu] .carta-pagination-bar { display: contents; }
 body[data-public-menu] .carta-page-counter {
   grid-area: 2 / 3;
