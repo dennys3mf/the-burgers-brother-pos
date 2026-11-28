@@ -4204,8 +4204,78 @@
       const cartaSheetEl = document.getElementById('carta-category-sheet');
       const cartaSheetList = document.getElementById('carta-sheet-list');
       const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const cartaButtonSelector = '.menu-browser button:not(.carta-nav-btn), #carta-mobile-nav button, #carta-category-sheet button, #client-cart button';
+      const cartaButtonPointers = new Map();
       const menuById = new Map(MENU.map(item => [item.id, item]));
       const preloadedPages = new Set();
+
+      function resolveCartaButton(target) {
+        if (!(target instanceof Element)) return null;
+        const button = target.closest(cartaButtonSelector);
+        if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') return null;
+        return button;
+      }
+
+      function tweenCartaButton(button, state) {
+        const gsap = window.gsap;
+        if (!button?.isConnected || typeof gsap?.to !== 'function' || reducedMotionQuery.matches) return;
+
+        const values = state === 'press'
+          ? { scale: 0.965, y: 0, duration: 0.08, ease: 'power2.out' }
+          : state === 'hover'
+            ? { scale: 1.025, y: -1, duration: 0.16, ease: 'power2.out' }
+            : { scale: 1, y: 0, duration: 0.2, ease: 'back.out(1.5)' };
+        gsap.to(button, { ...values, overwrite: 'auto' });
+      }
+
+      function releaseCartaButton(button, pointerType = 'touch') {
+        if (!button) return;
+        button.removeAttribute('data-gsap-pressed');
+        tweenCartaButton(button, pointerType !== 'touch' && button.matches(':hover') ? 'hover' : 'rest');
+      }
+
+      document.addEventListener('pointerover', event => {
+        if (event.pointerType === 'touch') return;
+        const button = resolveCartaButton(event.target);
+        if (!button || (event.relatedTarget instanceof Node && button.contains(event.relatedTarget)) || button.hasAttribute('data-gsap-pressed')) return;
+        tweenCartaButton(button, 'hover');
+      });
+      document.addEventListener('pointerout', event => {
+        if (event.pointerType === 'touch') return;
+        const button = resolveCartaButton(event.target);
+        if (!button || (event.relatedTarget instanceof Node && button.contains(event.relatedTarget)) || button.hasAttribute('data-gsap-pressed')) return;
+        tweenCartaButton(button, 'rest');
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        const button = resolveCartaButton(event.target);
+        if (!button) return;
+        cartaButtonPointers.set(event.pointerId, button);
+        button.setAttribute('data-gsap-pressed', '');
+        tweenCartaButton(button, 'press');
+      });
+      document.addEventListener('pointerup', event => {
+        const button = cartaButtonPointers.get(event.pointerId);
+        cartaButtonPointers.delete(event.pointerId);
+        releaseCartaButton(button, event.pointerType);
+      });
+      document.addEventListener('pointercancel', event => {
+        const button = cartaButtonPointers.get(event.pointerId);
+        cartaButtonPointers.delete(event.pointerId);
+        releaseCartaButton(button);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.repeat || (event.key !== 'Enter' && event.code !== 'Space')) return;
+        const button = resolveCartaButton(event.target);
+        if (!button) return;
+        button.setAttribute('data-gsap-pressed', '');
+        tweenCartaButton(button, 'press');
+      });
+      document.addEventListener('keyup', event => {
+        if (event.key !== 'Enter' && event.code !== 'Space') return;
+        const button = resolveCartaButton(event.target);
+        releaseCartaButton(button, 'keyboard');
+      });
 
       let currentCartaPage = 0;
       let lastBookView = { showTwoPages: false, left: null, right: null };

@@ -196,6 +196,11 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /vendor\/gsap\.min\.js\?v=/);
   assert.match(html, /brand\.css\?v=20261128-gsap-3\.15\.1/);
   assert.match(html, /gsap\.timeline\(\{ onComplete: finishBookFlip \}\)/);
+  assert.match(html, /const cartaButtonSelector = '[^']*#client-cart button/);
+  assert.match(html, /gsap\.to\(button, \{ \.\.\.values, overwrite: 'auto' \}\)/);
+  assert.match(html, /reducedMotionQuery\.matches\) return;/);
+  assert.match(html, /document\.addEventListener\('pointerdown'/);
+  assert.match(html, /document\.addEventListener\('keydown'/);
   assert.match(html, /bookFlipTimeline\.fromTo\(animatedLeaf/);
   assert.match(buildAssets, /node_modules\/gsap\/dist\/gsap\.min\.js/);
   assert.match(gsapBundle.slice(0, 180), /GSAP 3\.15\.1/);
