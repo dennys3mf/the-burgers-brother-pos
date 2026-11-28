@@ -83,7 +83,7 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
-<link rel="stylesheet" href="./brand.css?v=20261128-gsap-3.15.1">
+<link rel="stylesheet" href="./brand.css?v=20261128-modern-loader-1">
 <link rel="stylesheet" href="./carta-publica.css?v=20261128-pan-x">
 <link rel="stylesheet" href="./carta-publica-pedido.css?v=20261127-black-gold">
 </head>
@@ -172,9 +172,16 @@
           <button id="staff-sync-retry" type="button" class="admin-tool">Actualizar</button>
         </div>
 
-        <div id="staff-loading">
-          <p id="staff-loading-status" role="status">Abriendo el POS…</p>
-          <button type="button" id="staff-loading-retry" hidden>Reintentar</button>
+        <div id="staff-loading" aria-busy="true">
+          <div class="staff-loading-panel">
+            <div class="staff-loading-brand" aria-hidden="true">
+              <span class="staff-loading-ring"></span>
+              <img class="staff-loading-logo" src="./logo-burgers-brother.webp" alt="" width="68" height="68">
+            </div>
+            <h1>Preparando el POS</h1>
+            <p id="staff-loading-status" role="status" aria-live="polite">Validando tu acceso y cargando el panel…</p>
+            <button type="button" id="staff-loading-retry" class="staff-loading-retry" hidden>Reintentar</button>
+          </div>
         </div>
 
         <section id="view-modulos" class="role-view modules-page hidden" aria-labelledby="pos-header-title">
@@ -6659,11 +6666,15 @@
           if (staffReady) open();
           else {
             document.documentElement.setAttribute('data-staff-loading', '');
-            staffLoadingStatus.textContent = 'Abriendo el POS…';
+            document.getElementById('staff-loading').setAttribute('aria-busy', 'true');
+            document.getElementById('staff-loading').classList.remove('is-error');
+            staffLoadingStatus.textContent = 'Validando tu acceso y cargando el panel…';
             staffLoadingRetry.hidden = true;
             const failed = () => {
               if (generation !== staffRouteGeneration) return;
-              staffLoadingStatus.textContent = 'No se pudo cargar el POS. Revisa tu conexión.';
+              document.getElementById('staff-loading').setAttribute('aria-busy', 'false');
+              document.getElementById('staff-loading').classList.add('is-error');
+              staffLoadingStatus.textContent = 'No fue posible conectar con tu sesión. Revisa tu conexión e inténtalo de nuevo.';
               staffLoadingRetry.hidden = false;
             };
             syncStaff(true).then(ready => {

@@ -2807,20 +2807,101 @@ body[data-staff-workspace] #prep-history-page { color: var(--ink); }
 /* The session page has its own layout, including when the app bundles are slow. */
 #staff-loading { display: none; }
 html[data-staff-loading] :is(.role-view, .staff-alerts) { display: none; }
+html[data-staff-loading] body {
+  min-height: 100vh;
+  min-height: 100svh;
+  background: radial-gradient(ellipse 25rem 18rem at 50% 42%, rgb(239 179 66 / 9%), transparent 72%), #111111;
+  color: #f5eedc;
+}
+html[data-staff-loading] main#pos-content {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  padding: 0;
+}
 html[data-staff-loading] #staff-loading {
   display: grid;
-  justify-items: center;
-  gap: 1rem;
-  padding: 12vh 1rem 2rem;
+  min-height: 100vh;
+  min-height: 100svh;
+  place-items: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
   text-align: center;
-  font: 600 1rem/1.5 system-ui, sans-serif;
+  font-family: Inter, system-ui, sans-serif;
 }
-#staff-loading-retry {
-  min-height: 48px;
-  padding: .5rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: .5rem;
-  background: var(--cream);
+.staff-loading-panel {
+  display: grid;
+  justify-items: center;
+  gap: .9rem;
+  width: min(100%, 26rem);
+  padding: 1.5rem 1rem;
+}
+.staff-loading-brand {
+  position: relative;
+  display: grid;
+  width: 5.5rem;
+  height: 5.5rem;
+  place-items: center;
+  margin-bottom: .55rem;
+}
+.staff-loading-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #383838;
+  border-top-color: #efb342;
+  border-right-color: #d98a32;
+  border-radius: 50%;
+  animation: staff-loading-spin 1.15s linear infinite;
+}
+.staff-loading-logo {
+  display: block;
+  width: 4.25rem;
+  height: 4.25rem;
+  border: 1px solid rgb(245 238 220 / 34%);
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 2.25rem rgb(239 179 66 / 10%);
+}
+.staff-loading-panel h1 {
+  margin: 0;
+  color: #f5eedc;
+  font-family: var(--display), sans-serif;
+  font-size: clamp(1.8rem, 6vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1;
+}
+#staff-loading-status {
+  max-width: 23rem;
+  margin: 0;
+  color: #b5b0a5;
+  font-size: .93rem;
+  line-height: 1.55;
+}
+#staff-loading.is-error .staff-loading-ring {
+  border-color: #634d37;
+  border-top-color: #efb342;
+  animation: none;
+}
+#staff-loading.is-error #staff-loading-status { color: #f5eedc; }
+.staff-loading-retry {
+  min-width: 9rem;
+  min-height: 2.9rem;
+  margin-top: .35rem;
+  padding: .65rem 1.2rem;
+  border: 1px solid #d98a32;
+  border-radius: 999px;
+  background: #efb342;
+  color: #111111;
+  font: 700 .95rem/1 Inter, system-ui, sans-serif;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+.staff-loading-retry:hover { background: #f5c365; transform: translateY(-1px); }
+.staff-loading-retry:focus-visible { outline: 3px solid #f5eedc; outline-offset: 3px; }
+@keyframes staff-loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .staff-loading-ring { animation: none; }
+  .staff-loading-retry { transition: none; }
 }
 
 .staff-login-page {
