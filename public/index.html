@@ -84,7 +84,7 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
 <link rel="stylesheet" href="./brand.css?v=20261128-inventory-crud-1">
-<link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-tapers-1">
+<link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-employees-1">
 <link rel="stylesheet" href="./carta-publica.css?v=20261129-book-page-turn">
 <link rel="stylesheet" href="./carta-publica-pedido.css?v=20261129-closed-modal-refine-4">
 </head>
@@ -197,15 +197,15 @@
             <header class="attendance-page-head">
               <div class="attendance-heading-icon" aria-hidden="true"><i data-lucide="user-check"></i></div>
               <div>
-                <h1 id="attendance-title">Ingreso del personal</h1>
-                <p>Registra la hora de llegada y revisa el orden de ingreso de cada jornada.</p>
+                <h1 id="attendance-title">Asistencia del personal</h1>
+                <p>Administra el personal y registra la hora de entrada y salida de cada jornada.</p>
               </div>
             </header>
 
             <div class="attendance-toolbar pos-card">
               <label for="attendance-date">Fecha de trabajo</label>
               <input id="attendance-date" type="date" required>
-              <span id="attendance-day-count" class="attendance-count">0 ingresos</span>
+              <span id="attendance-day-count" class="attendance-count">0 jornadas · 0 salidas</span>
             </div>
 
             <div class="attendance-layout">
@@ -213,8 +213,10 @@
                 <div class="pos-card-header">
                   <h2>Registrar ingreso</h2>
                 </div>
-                <label for="attendance-name">Nombre del personal</label>
-                <input id="attendance-name" name="employeeName" type="text" required minlength="2" maxlength="80" autocomplete="off" placeholder="Nombre y apellido">
+                <label for="attendance-employee">Empleado</label>
+                <select id="attendance-employee" name="employeeId" required>
+                  <option value="">Primero agrega al personal</option>
+                </select>
                 <label for="attendance-time">Hora de ingreso</label>
                 <input id="attendance-time" name="clockIn" type="time" required step="60">
                 <label for="attendance-note">Nota <span>(opcional)</span></label>
@@ -228,8 +230,8 @@
               <section class="pos-card attendance-records" aria-labelledby="attendance-list-title">
                 <div class="pos-card-header">
                   <div>
-                    <h2 id="attendance-list-title">Orden de ingreso</h2>
-                    <p id="attendance-list-date">Entradas de la jornada seleccionada</p>
+                    <h2 id="attendance-list-title">Control de jornada</h2>
+                    <p id="attendance-list-date">Entradas y salidas de la jornada seleccionada</p>
                   </div>
                   <button type="button" id="attendance-refresh" class="pos-btn pos-btn-secondary pos-btn-sm" aria-label="Actualizar ingresos">
                     <i data-lucide="refresh-cw" aria-hidden="true"></i><span>Actualizar</span>
@@ -238,12 +240,30 @@
                 <div id="attendance-list" class="attendance-record-list" aria-live="polite"></div>
                 <div id="attendance-empty" class="attendance-empty" hidden>
                   <i data-lucide="calendar-clock" aria-hidden="true"></i>
-                  <strong>Sin ingresos registrados</strong>
-                  <span>Los ingresos de esta fecha aparecerán aquí, ordenados por hora.</span>
+                  <strong>Sin jornadas registradas</strong>
+                  <span>Las entradas y salidas de esta fecha aparecerán aquí, ordenadas por hora.</span>
                 </div>
                 <p id="attendance-load-status" class="attendance-load-status" role="status" aria-live="polite"></p>
               </section>
             </div>
+
+            <section class="pos-card attendance-employees" aria-labelledby="attendance-employees-title">
+              <div class="pos-card-header">
+                <div>
+                  <h2 id="attendance-employees-title">Personal</h2>
+                  <p>Agrega a cada empleado una vez y edita su nombre cuando sea necesario.</p>
+                </div>
+              </div>
+              <form id="attendance-employee-form" class="attendance-employee-form">
+                <label for="attendance-new-employee">Nombre del empleado</label>
+                <input id="attendance-new-employee" name="name" type="text" required minlength="2" maxlength="80" autocomplete="off" placeholder="Nombre y apellido">
+                <button id="attendance-employee-submit" type="submit" class="pos-btn pos-btn-primary">
+                  <i data-lucide="user-plus" aria-hidden="true"></i><span>Agregar empleado</span>
+                </button>
+              </form>
+              <div id="attendance-employee-list" class="attendance-employee-list" aria-live="polite"></div>
+              <p id="attendance-employee-status" class="attendance-form-status" role="status" aria-live="polite"></p>
+            </section>
           </div>
         </section>
 
@@ -1763,7 +1783,11 @@
         attendanceRecords: [],
         attendanceLoadedDate: '',
         attendanceLoading: false,
-        attendanceErrorDate: ''
+        attendanceErrorDate: '',
+        attendanceEmployees: [],
+        attendanceEmployeesLoaded: false,
+        attendanceEmployeesLoading: false,
+        attendanceSelectedEmployeeId: ''
       };
       try {
         ui.sidebarCollapsed = localStorage.getItem('pos-sidebar-collapsed') === '1';
@@ -7296,13 +7320,86 @@
         return `${parts.year}-${parts.month}-${parts.day}`;
       };
 
+      function attendanceEmployeeOptions(selectedId = '') {
+        const employees = ui.attendanceEmployees || [];
+        return `<option value="">${employees.length ? 'Selecciona un empleado' : 'Primero agrega al personal'}</option>${employees.map(employee => `
+          <option value="${escapeHtml(employee.id)}"${employee.id === selectedId ? ' selected' : ''}>${escapeHtml(employee.name)}</option>
+        `).join('')}`;
+      }
+
+      function renderAttendanceEmployeeSelect() {
+        const select = document.getElementById('attendance-employee');
+        if (!select) return;
+        const employees = ui.attendanceEmployees || [];
+        if (!employees.some(employee => employee.id === ui.attendanceSelectedEmployeeId)) {
+          ui.attendanceSelectedEmployeeId = employees[0]?.id || '';
+        }
+        select.innerHTML = attendanceEmployeeOptions(ui.attendanceSelectedEmployeeId);
+        select.disabled = employees.length === 0;
+      }
+
+      function renderAttendanceEmployees() {
+        const list = document.getElementById('attendance-employee-list');
+        if (!list) return;
+        const employees = ui.attendanceEmployees || [];
+        list.innerHTML = employees.length ? employees.map(employee => `
+          <div class="attendance-employee-row">
+            ${employee.id === ui.attendanceEditingEmployeeId ? `
+              <form class="attendance-employee-edit" data-employee-edit-form data-id="${escapeHtml(employee.id)}">
+                <input name="name" type="text" value="${escapeHtml(employee.name)}" required minlength="2" maxlength="80" aria-label="Editar nombre de ${escapeHtml(employee.name)}">
+                <button type="submit" class="pos-btn pos-btn-primary pos-btn-sm">Guardar</button>
+                <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" data-cancel-employee-edit>Cancelar</button>
+              </form>
+            ` : `
+              <strong>${escapeHtml(employee.name)}</strong>
+              <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" data-edit-employee="${escapeHtml(employee.id)}">
+                <i data-lucide="pencil" aria-hidden="true"></i><span>Editar</span>
+              </button>
+            `}
+          </div>
+        `).join('') : `
+          <div class="attendance-employees-empty">Aún no hay empleados. Agrega los nombres del equipo para registrar sus jornadas.</div>
+        `;
+        const submit = document.getElementById('attendance-submit');
+        if (submit) submit.disabled = employees.length === 0;
+        renderAttendanceEmployeeSelect();
+        if (window.lucide?.createIcons) window.lucide.createIcons();
+      }
+
+      async function loadAttendanceEmployees(force = false) {
+        if (!staffReady || staffArea !== 'admin' || ui.attendanceEmployeesLoading) return;
+        if (ui.attendanceEmployeesLoaded && !force) return;
+        ui.attendanceEmployeesLoading = true;
+        const status = document.getElementById('attendance-employee-status');
+        if (status) status.textContent = 'Cargando personal…';
+        try {
+          const response = await fetch('/api/employees', { cache: 'no-store' });
+          if (response.status === 401) {
+            location.replace(staffLoginUrl(location.hash));
+            return;
+          }
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudo cargar el personal.');
+          ui.attendanceEmployees = result.employees || [];
+          ui.attendanceEmployeesLoaded = true;
+          if (status) status.textContent = '';
+          renderAttendanceEmployees();
+          renderAttendanceRecords();
+        } catch (error) {
+          if (status) status.textContent = error.message || 'No se pudo cargar el personal.';
+        } finally {
+          ui.attendanceEmployeesLoading = false;
+        }
+      }
+
       function renderAttendanceRecords() {
         const list = document.getElementById('attendance-list');
         const empty = document.getElementById('attendance-empty');
         const count = document.getElementById('attendance-day-count');
         if (!list || !empty || !count) return;
         const records = ui.attendanceRecords || [];
-        count.textContent = `${records.length} ${records.length === 1 ? 'ingreso' : 'ingresos'}`;
+        const completed = records.filter(record => record.clockOut).length;
+        count.textContent = `${records.length} ${records.length === 1 ? 'jornada' : 'jornadas'} · ${completed} ${completed === 1 ? 'salida' : 'salidas'}`;
         list.innerHTML = records.map((record, index) => `
           <article class="attendance-record">
             <span class="attendance-order-number" aria-label="Orden ${index + 1}">${String(index + 1).padStart(2, '0')}</span>
@@ -7310,10 +7407,56 @@
               <strong>${escapeHtml(record.employeeName)}</strong>
               ${record.note ? `<span>${escapeHtml(record.note)}</span>` : ''}
             </div>
-            <time datetime="${escapeHtml(record.date)}T${escapeHtml(record.clockIn)}">${escapeHtml(record.clockIn)}</time>
+            <div class="attendance-record-times">
+              <div><span>Entrada</span><time datetime="${escapeHtml(record.date)}T${escapeHtml(record.clockIn)}">${escapeHtml(record.clockIn)}</time></div>
+              <div><span>Salida</span>${record.clockOut
+                ? `<time datetime="${escapeHtml(record.date)}T${escapeHtml(record.clockOut)}">${escapeHtml(record.clockOut)}</time>`
+                : '<strong class="attendance-pending">Pendiente</strong>'}</div>
+            </div>
+            <div class="attendance-record-actions">
+              ${record.clockOut ? '<span class="attendance-closed-label">Jornada cerrada</span>' : `<button type="button" class="pos-btn pos-btn-primary pos-btn-sm" data-clock-out="${escapeHtml(record.id)}">Registrar salida</button>`}
+              <details class="attendance-edit-details">
+                <summary>Editar</summary>
+                <form class="attendance-record-edit" data-attendance-edit-form data-id="${escapeHtml(record.id)}">
+                  <label>Empleado<select name="employeeId" required>${attendanceEmployeeOptions(record.employeeId)}</select></label>
+                  <label>Fecha<input name="date" type="date" value="${escapeHtml(record.date)}" required></label>
+                  <label>Hora de entrada<input name="clockIn" type="time" value="${escapeHtml(record.clockIn)}" required step="60"></label>
+                  <label>Hora de salida<input name="clockOut" type="time" value="${escapeHtml(record.clockOut || '')}" step="60"></label>
+                  <label class="attendance-edit-note">Nota<input name="note" type="text" value="${escapeHtml(record.note || '')}" maxlength="160"></label>
+                  <div class="attendance-edit-actions">
+                    <button type="submit" class="pos-btn pos-btn-primary pos-btn-sm">Guardar cambios</button>
+                    <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" data-cancel-attendance-edit>Cerrar</button>
+                  </div>
+                </form>
+              </details>
+            </div>
           </article>
         `).join('');
         empty.hidden = records.length > 0;
+        if (window.lucide?.createIcons) window.lucide.createIcons();
+      }
+
+      async function requestAttendanceUpdate(id, payload) {
+        const response = await fetch(`/api/attendance/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (response.status === 401) {
+          location.replace(staffLoginUrl(location.hash));
+          throw new Error('Tu sesión terminó. Vuelve a ingresar.');
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'No se pudo actualizar la asistencia.');
+        return result;
+      }
+
+      async function refreshAttendanceRecords(date = ui.attendanceDate || limaDateNow()) {
+        attendanceRequestId += 1;
+        ui.attendanceLoading = false;
+        ui.attendanceLoadedDate = '';
+        ui.attendanceErrorDate = '';
+        await loadAttendanceRecords(date);
       }
 
       async function loadAttendanceRecords(date) {
@@ -7351,13 +7494,14 @@
         if (!staffReady || staffArea !== 'admin') return;
         const dateInput = document.getElementById('attendance-date');
         const timeInput = document.getElementById('attendance-time');
+        void loadAttendanceEmployees();
         if (!ui.attendanceDate) ui.attendanceDate = ui.businessStatus?.businessDate || limaDateNow();
         if (dateInput && dateInput.value !== ui.attendanceDate) dateInput.value = ui.attendanceDate;
         if (timeInput && !timeInput.value) timeInput.value = limaTimeNow();
         const dateLabel = document.getElementById('attendance-list-date');
         if (dateLabel) {
           const date = new Date(`${ui.attendanceDate}T12:00:00Z`);
-          dateLabel.textContent = `Entradas del ${new Intl.DateTimeFormat('es-PE', {
+          dateLabel.textContent = `Jornadas del ${new Intl.DateTimeFormat('es-PE', {
             timeZone: 'America/Lima', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
           }).format(date)}`;
         }
@@ -7389,7 +7533,7 @@
         const status = document.getElementById('attendance-form-status');
         const payload = {
           date: ui.attendanceDate || limaDateNow(),
-          employeeName: document.getElementById('attendance-name').value.trim(),
+          employeeId: document.getElementById('attendance-employee').value,
           clockIn: document.getElementById('attendance-time').value,
           note: document.getElementById('attendance-note').value.trim()
         };
@@ -7410,6 +7554,7 @@
           const result = await response.json();
           if (!response.ok) throw new Error(result.error || 'No se pudo guardar el ingreso.');
           form.reset();
+          renderAttendanceEmployeeSelect();
           document.getElementById('attendance-time').value = limaTimeNow();
           status.textContent = 'Ingreso guardado.';
           attendanceRequestId += 1;
@@ -7417,13 +7562,164 @@
           ui.attendanceLoadedDate = '';
           ui.attendanceErrorDate = '';
           await loadAttendanceRecords(payload.date);
-          showToast(`Ingreso de ${payload.employeeName} guardado.`);
+          const employeeName = ui.attendanceEmployees.find(employee => employee.id === payload.employeeId)?.name || 'empleado';
+          showToast(`Ingreso de ${employeeName} guardado.`);
         } catch (error) {
           status.textContent = error.message || 'No se pudo guardar el ingreso.';
         } finally {
           submit.disabled = false;
           dateField.disabled = false;
           submit.querySelector('span').textContent = 'Guardar ingreso';
+        }
+      });
+
+      document.getElementById('attendance-employee')?.addEventListener('change', event => {
+        ui.attendanceSelectedEmployeeId = event.currentTarget.value;
+      });
+
+      document.getElementById('attendance-employee-form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!staffReady || staffArea !== 'admin') return;
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const input = document.getElementById('attendance-new-employee');
+        const button = document.getElementById('attendance-employee-submit');
+        const status = document.getElementById('attendance-employee-status');
+        button.disabled = true;
+        status.textContent = 'Guardando empleado…';
+        try {
+          const response = await fetch('/api/employees', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: input.value.trim() })
+          });
+          if (response.status === 401) {
+            location.replace(staffLoginUrl(location.hash));
+            return;
+          }
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudo agregar al empleado.');
+          ui.attendanceEmployees = [...ui.attendanceEmployees, result.employee].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+          ui.attendanceEmployeesLoaded = true;
+          ui.attendanceSelectedEmployeeId = result.employee.id;
+          form.reset();
+          renderAttendanceEmployees();
+          status.textContent = 'Empleado agregado.';
+          showToast(`${result.employee.name} agregado al personal.`);
+        } catch (error) {
+          status.textContent = error.message || 'No se pudo agregar al empleado.';
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      document.getElementById('attendance-employee-list')?.addEventListener('click', event => {
+        const edit = event.target.closest('[data-edit-employee]');
+        const cancel = event.target.closest('[data-cancel-employee-edit]');
+        if (edit) {
+          ui.attendanceEditingEmployeeId = edit.dataset.editEmployee;
+          renderAttendanceEmployees();
+          document.querySelector('.attendance-employee-edit input')?.focus();
+        } else if (cancel) {
+          ui.attendanceEditingEmployeeId = '';
+          renderAttendanceEmployees();
+        }
+      });
+
+      document.getElementById('attendance-employee-list')?.addEventListener('submit', async event => {
+        const form = event.target.closest('[data-employee-edit-form]');
+        if (!form) return;
+        event.preventDefault();
+        if (!staffReady || staffArea !== 'admin' || !form.reportValidity()) return;
+        const id = form.dataset.id;
+        const name = form.elements.name.value.trim();
+        const status = document.getElementById('attendance-employee-status');
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+          const response = await fetch(`/api/employees/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+          });
+          if (response.status === 401) {
+            location.replace(staffLoginUrl(location.hash));
+            return;
+          }
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudo editar al empleado.');
+          ui.attendanceEmployees = ui.attendanceEmployees.map(employee => employee.id === id ? result.employee : employee)
+            .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+          ui.attendanceRecords = ui.attendanceRecords.map(record => record.employeeId === id ? { ...record, employeeName: name } : record);
+          ui.attendanceEditingEmployeeId = '';
+          renderAttendanceEmployees();
+          renderAttendanceRecords();
+          status.textContent = 'Nombre actualizado.';
+          showToast('Nombre del empleado actualizado.');
+        } catch (error) {
+          status.textContent = error.message || 'No se pudo editar al empleado.';
+          button.disabled = false;
+        }
+      });
+
+      document.getElementById('attendance-list')?.addEventListener('click', async event => {
+        const cancel = event.target.closest('[data-cancel-attendance-edit]');
+        if (cancel) {
+          const details = cancel.closest('details');
+          if (details) details.open = false;
+          return;
+        }
+        const button = event.target.closest('[data-clock-out]');
+        if (!button || !staffReady || staffArea !== 'admin') return;
+        const record = ui.attendanceRecords.find(item => item.id === button.dataset.clockOut);
+        if (!record || record.clockOut) return;
+        button.disabled = true;
+        button.textContent = 'Guardando…';
+        try {
+          await requestAttendanceUpdate(record.id, {
+            employeeId: record.employeeId,
+            date: record.date,
+            clockIn: record.clockIn,
+            clockOut: limaTimeNow(),
+            note: record.note || ''
+          });
+          await refreshAttendanceRecords(record.date);
+          showToast(`Salida de ${record.employeeName} registrada.`);
+        } catch (error) {
+          document.getElementById('attendance-load-status').textContent = error.message || 'No se pudo registrar la salida.';
+          button.disabled = false;
+          button.textContent = 'Registrar salida';
+        }
+      });
+
+      document.getElementById('attendance-list')?.addEventListener('submit', async event => {
+        const form = event.target.closest('[data-attendance-edit-form]');
+        if (!form) return;
+        event.preventDefault();
+        if (!staffReady || staffArea !== 'admin' || !form.reportValidity()) return;
+        const id = form.dataset.id;
+        const payload = {
+          employeeId: form.elements.employeeId.value,
+          date: form.elements.date.value,
+          clockIn: form.elements.clockIn.value,
+          clockOut: form.elements.clockOut.value,
+          note: form.elements.note.value.trim()
+        };
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+          await requestAttendanceUpdate(id, payload);
+          ui.attendanceDate = payload.date;
+          document.getElementById('attendance-date').value = payload.date;
+          const date = new Date(`${payload.date}T12:00:00Z`);
+          document.getElementById('attendance-list-date').textContent = `Jornadas del ${new Intl.DateTimeFormat('es-PE', {
+            timeZone: 'America/Lima', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          }).format(date)}`;
+          await refreshAttendanceRecords(payload.date);
+          showToast('Registro de asistencia actualizado.');
+        } catch (error) {
+          document.getElementById('attendance-load-status').textContent = error.message || 'No se pudo actualizar el registro.';
+          button.disabled = false;
         }
       });
 

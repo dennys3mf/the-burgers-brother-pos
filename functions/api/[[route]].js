@@ -511,17 +511,63 @@ export async function onRequest({ request, env }) {
       return await createOrder(db, draft, now, menuById, { manualTapers });
     }
 
+    if (path === '/api/employees' && method === 'GET') {
+      const { results } = await db.prepare(
+        'SELECT id, name, created_iso, updated_iso FROM staff_employees ORDER BY name COLLATE NOCASE ASC'
+      ).all();
+      return json({ ok: true, employees: results.map(row => ({
+        id: row.id,
+        name: row.name,
+        createdAt: row.created_iso,
+        updatedAt: row.updated_iso
+      })) });
+    }
+
+    if (path === '/api/employees' && method === 'POST') {
+      const body = await input(request, 1024) || {};
+      const name = clean(body.name, 80);
+      if (name.length < 2) return reject('Ingresa un nombre de empleado de al menos 2 caracteres.', 400);
+      const existing = await db.prepare('SELECT id FROM staff_employees WHERE name = ? COLLATE NOCASE').bind(name).first();
+      if (existing) return reject('Ya existe un empleado con ese nombre.', 409);
+      const id = crypto.randomUUID();
+      await db.prepare('INSERT INTO staff_employees (id, name, created_iso, updated_iso) VALUES (?, ?, ?, ?)')
+        .bind(id, name, clock.iso, clock.iso).run();
+      return json({ ok: true, employee: { id, name, createdAt: clock.iso, updatedAt: clock.iso } }, 201);
+    }
+
+    const employeeId = path.startsWith('/api/employees/') ? decodeURIComponent(path.slice('/api/employees/'.length)) : '';
+    if (employeeId && method === 'PUT') {
+      if (!uuid.test(employeeId)) return reject('Empleado no encontrado.', 404);
+      const existing = await db.prepare('SELECT id FROM staff_employees WHERE id = ?').bind(employeeId).first();
+      if (!existing) return reject('Empleado no encontrado.', 404);
+      const body = await input(request, 1024) || {};
+      const name = clean(body.name, 80);
+      if (name.length < 2) return reject('Ingresa un nombre de empleado de al menos 2 caracteres.', 400);
+      const duplicate = await db.prepare('SELECT id FROM staff_employees WHERE name = ? COLLATE NOCASE AND id <> ?')
+        .bind(name, employeeId).first();
+      if (duplicate) return reject('Ya existe otro empleado con ese nombre.', 409);
+      await db.batch([
+        db.prepare("UPDATE staff_employees SET name = ?, updated_iso = ? WHERE id = ?")
+          .bind(name, clock.iso, employeeId),
+        db.prepare('UPDATE staff_attendance SET employee_name = ? WHERE employee_id = ?')
+          .bind(name, employeeId)
+      ]);
+      return json({ ok: true, employee: { id: employeeId, name, updatedAt: clock.iso } });
+    }
+
     if (path === '/api/attendance' && method === 'GET') {
       const date = url.searchParams.get('date');
       if (!validAttendanceDate(date)) return reject('Selecciona una fecha válida para consultar los ingresos.', 400);
       const { results } = await db.prepare(
-        'SELECT id, employee_name, business_date, clock_in, note, created_iso FROM staff_attendance WHERE business_date = ? ORDER BY clock_in ASC, created_iso ASC'
+        'SELECT id, employee_id, employee_name, business_date, clock_in, clock_out, note, created_iso FROM staff_attendance WHERE business_date = ? ORDER BY clock_in ASC, created_iso ASC'
       ).bind(date).all();
       return json({ ok: true, date, records: results.map(row => ({
         id: row.id,
+        employeeId: row.employee_id,
         employeeName: row.employee_name,
         date: row.business_date,
         clockIn: row.clock_in,
+        clockOut: row.clock_out,
         note: row.note,
         createdAt: row.created_iso
       })) });
@@ -529,17 +575,58 @@ export async function onRequest({ request, env }) {
 
     if (path === '/api/attendance' && method === 'POST') {
       const body = await input(request, 2048) || {};
-      const employeeName = clean(body.employeeName, 80);
       const note = clean(body.note, 160);
-      if (employeeName.length < 2 || !validAttendanceDate(body.date) || !validAttendanceTime(body.clockIn)) {
-        return reject('Ingresa el nombre, la fecha y una hora de ingreso válidos.', 400);
+      const clockOut = body.clockOut === '' || body.clockOut == null ? null : body.clockOut;
+      if (!validAttendanceDate(body.date) || !validAttendanceTime(body.clockIn) ||
+          (clockOut !== null && !validAttendanceTime(clockOut))) {
+        return reject('Ingresa una fecha y horas de ingreso/salida válidas.', 400);
       }
+      let employeeId = typeof body.employeeId === 'string' && uuid.test(body.employeeId) ? body.employeeId : '';
+      let employee = employeeId
+        ? await db.prepare('SELECT id, name FROM staff_employees WHERE id = ?').bind(employeeId).first()
+        : null;
+      // Accept requests from an older cached POS while its static files refresh.
+      if (!employeeId && typeof body.employeeName === 'string') {
+        const legacyName = clean(body.employeeName, 80);
+        if (legacyName.length >= 2) {
+          employee = await db.prepare('SELECT id, name FROM staff_employees WHERE name = ? COLLATE NOCASE').bind(legacyName).first();
+          if (!employee) {
+            employeeId = crypto.randomUUID();
+            await db.prepare('INSERT INTO staff_employees (id, name, created_iso, updated_iso) VALUES (?, ?, ?, ?)')
+              .bind(employeeId, legacyName, clock.iso, clock.iso).run();
+            employee = { id: employeeId, name: legacyName };
+          }
+        }
+      }
+      if (!employee) return reject('Selecciona un empleado registrado.', 400);
       const id = crypto.randomUUID();
       const createdAt = clock.iso;
       await db.prepare(
-        'INSERT INTO staff_attendance (id, business_date, employee_name, clock_in, note, created_iso) VALUES (?, ?, ?, ?, ?, ?)'
-      ).bind(id, body.date, employeeName, body.clockIn, note, createdAt).run();
-      return json({ ok: true, record: { id, date: body.date, employeeName, clockIn: body.clockIn, note, createdAt } }, 201);
+        'INSERT INTO staff_attendance (id, employee_id, business_date, employee_name, clock_in, clock_out, note, created_iso) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      ).bind(id, employee.id, body.date, employee.name, body.clockIn, clockOut, note, createdAt).run();
+      return json({ ok: true, record: { id, employeeId: employee.id, date: body.date, employeeName: employee.name, clockIn: body.clockIn, clockOut, note, createdAt } }, 201);
+    }
+
+    const attendanceId = path.startsWith('/api/attendance/') ? decodeURIComponent(path.slice('/api/attendance/'.length)) : '';
+    if (attendanceId && method === 'PUT') {
+      if (!uuid.test(attendanceId)) return reject('Registro de asistencia no encontrado.', 404);
+      const exists = await db.prepare('SELECT id FROM staff_attendance WHERE id = ?').bind(attendanceId).first();
+      if (!exists) return reject('Registro de asistencia no encontrado.', 404);
+      const body = await input(request, 2048) || {};
+      const employeeId = typeof body.employeeId === 'string' && uuid.test(body.employeeId) ? body.employeeId : '';
+      const employee = employeeId
+        ? await db.prepare('SELECT id, name FROM staff_employees WHERE id = ?').bind(employeeId).first()
+        : null;
+      const note = clean(body.note, 160);
+      const clockOut = body.clockOut === '' || body.clockOut == null ? null : body.clockOut;
+      if (!employee || !validAttendanceDate(body.date) || !validAttendanceTime(body.clockIn) ||
+          (clockOut !== null && !validAttendanceTime(clockOut))) {
+        return reject('Revisa empleado, fecha y horas de ingreso/salida.', 400);
+      }
+      await db.prepare(
+        'UPDATE staff_attendance SET employee_id = ?, business_date = ?, employee_name = ?, clock_in = ?, clock_out = ?, note = ? WHERE id = ?'
+      ).bind(employee.id, body.date, employee.name, body.clockIn, clockOut, note, attendanceId).run();
+      return json({ ok: true, record: { id: attendanceId, employeeId: employee.id, employeeName: employee.name, date: body.date, clockIn: body.clockIn, clockOut, note } });
     }
 
     if (path === '/api/catalog' && method === 'GET') {

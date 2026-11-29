@@ -294,16 +294,41 @@ body[data-staff-shell] #view-asistencia { width: 100%; max-width: none; margin: 
 .attendance-form h2, .attendance-records h2 { margin: 0; color: var(--pos-text-primary); font-size: 17px; font-weight: 850; }
 .attendance-form label { margin-top: 4px; color: var(--pos-text-primary); font-size: 13px; font-weight: 750; }
 .attendance-form label span { color: var(--pos-text-secondary); font-weight: 500; }
-.attendance-form input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); color: var(--pos-text-primary); }
+.attendance-form :is(input, select) { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); color: var(--pos-text-primary); }
 .attendance-form-status, .attendance-load-status { min-height: 1.25em; margin: 0; color: var(--pos-text-secondary); font-size: 12px; }
 .attendance-records .pos-card-header > div > p { margin: 3px 0 0; color: var(--pos-text-secondary); font-size: 12px; }
 .attendance-record-list { display: grid; gap: 8px; }
-.attendance-record { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); }
+.attendance-record { display: grid; grid-template-columns: 42px minmax(0, 1fr) minmax(148px, auto) auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); }
 .attendance-order-number { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; background: var(--pos-surface-2); color: var(--pos-text-secondary); font-size: 12px; font-weight: 850; }
 .attendance-record-copy { display: grid; min-width: 0; gap: 3px; }
 .attendance-record-copy strong { overflow-wrap: anywhere; color: var(--pos-text-primary); font-size: 14px; }
 .attendance-record-copy > span { color: var(--pos-text-secondary); font-size: 12px; }
-.attendance-record time { color: var(--pos-text-primary); font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.attendance-record-times { display: flex; align-items: center; gap: 14px; }
+.attendance-record-times > div { display: grid; gap: 2px; }
+.attendance-record-times > div > span { color: var(--pos-text-secondary); font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+.attendance-record time { color: var(--pos-text-primary); font-size: 16px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.attendance-pending, .attendance-closed-label { color: var(--pos-text-secondary); font-size: 12px; font-weight: 700; }
+.attendance-record-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.attendance-edit-details { position: relative; }
+.attendance-edit-details > summary { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); color: var(--pos-text-primary); font-size: 12px; font-weight: 750; cursor: pointer; list-style: none; }
+.attendance-edit-details > summary::-webkit-details-marker { display: none; }
+.attendance-record-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px; border-top: 1px solid var(--pos-border); }
+.attendance-edit-details[open] { grid-column: 2 / -1; width: 100%; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface-2); }
+.attendance-edit-details[open] > summary { margin: 8px 8px 0 auto; display: flex; width: max-content; }
+.attendance-record-edit label, .attendance-employee-form label { display: grid; gap: 5px; color: var(--pos-text-primary); font-size: 12px; font-weight: 750; }
+.attendance-record-edit input, .attendance-record-edit select, .attendance-employee-form input, .attendance-employee-edit input { width: 100%; min-width: 0; min-height: 42px; padding: 0 10px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); color: var(--pos-text-primary); }
+.attendance-edit-note { grid-column: 1 / -1; }
+.attendance-edit-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.attendance-employees { display: grid; gap: 12px; }
+.attendance-employees .pos-card-header { margin-bottom: 0; }
+.attendance-employees .pos-card-header > div > p { margin: 3px 0 0; color: var(--pos-text-secondary); font-size: 12px; }
+.attendance-employee-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.attendance-employee-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.attendance-employee-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 8px 10px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); }
+.attendance-employee-row > strong { min-width: 0; overflow-wrap: anywhere; color: var(--pos-text-primary); font-size: 13px; }
+.attendance-employee-edit { display: flex; flex: 1; flex-wrap: wrap; gap: 7px; }
+.attendance-employee-edit input { flex: 1 1 180px; }
+.attendance-employees-empty { grid-column: 1 / -1; padding: 14px; border-radius: var(--pos-radius-md); background: var(--pos-surface-2); color: var(--pos-text-secondary); font-size: 13px; }
 .attendance-empty { display: grid; justify-items: center; gap: 8px; padding: 34px 18px; color: var(--pos-text-secondary); text-align: center; }
 .attendance-empty[hidden] { display: none; }
 .attendance-empty svg { width: 28px; height: 28px; color: var(--pos-accent-ink, #805322); }
@@ -317,5 +342,11 @@ body[data-staff-shell] #view-asistencia { width: 100%; max-width: none; margin: 
   .attendance-toolbar input { flex: 1 1 180px; }
   .attendance-records .pos-card-header { align-items: flex-start; }
   .attendance-records .pos-card-header .pos-btn { min-height: 42px; padding-inline: 9px; }
-  .attendance-record { gap: 9px; padding: 9px; }
+  .attendance-record { grid-template-columns: 36px minmax(0, 1fr); gap: 9px; padding: 9px; }
+  .attendance-record-times, .attendance-record-actions { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; }
+  .attendance-edit-details[open] { grid-column: 1 / -1; }
+  .attendance-record-edit { grid-template-columns: 1fr; }
+  .attendance-edit-note, .attendance-edit-actions { grid-column: auto; }
+  .attendance-employee-form { grid-template-columns: 1fr; }
+  .attendance-employee-list { grid-template-columns: 1fr; }
 }
