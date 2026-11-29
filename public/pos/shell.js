@@ -10,7 +10,7 @@ export const POS_ROUTES = {
   cocina: { id: 'cocina', label: 'Cocina', title: 'Cocina · Preparación', subtitle: 'Plancha, burgers y combos', hash: '#estacion=cocina', icon: 'cooking-pot', scopes: ['admin', 'chef'], roles: ['chef'], station: 'COCINA' },
   barra: { id: 'barra', label: 'Barra', title: 'Barra · Preparación', subtitle: 'Bebidas, jugos y cócteles', hash: '#estacion=barra', icon: 'cup-soda', scopes: ['admin', 'chef'], roles: ['chef'], station: 'BARRA' },
   terminados: { id: 'terminados', label: 'Terminados', title: 'Comandas terminadas', subtitle: 'Historial de preparación', hash: '#chef', icon: 'check-circle-2', scopes: ['chef'], roles: ['chef'], prepFilter: 'ready' },
-  carta: { id: 'carta', label: 'Carta', title: 'Carta administrativa', subtitle: 'PDF original y precios', hash: '#carta-admin', icon: 'book-open', scopes: ['admin', 'chef'], roles: ['carta-admin'] },
+  carta: { id: 'carta', label: 'Carta', title: 'Carta', subtitle: 'Catálogo, precios y disponibilidad', hash: '#carta-admin', icon: 'book-open', scopes: ['admin', 'chef'], roles: ['carta-admin'] },
   inventario: { id: 'inventario', label: 'Inventario', title: 'Inventario', subtitle: 'Insumos y recetas', hash: '#gestion=inventario', icon: 'package', scopes: ['admin'], roles: ['gestion'], subtab: 'inventario' },
   kardex: { id: 'kardex', label: 'Kardex', title: 'Kardex', subtitle: 'Movimientos y trazabilidad', hash: '#gestion=kardex', icon: 'list-restart', scopes: ['admin'], roles: ['gestion'], subtab: 'kardex' },
   proveedores: { id: 'proveedores', label: 'Proveedores', title: 'Proveedores', subtitle: 'Directorio e ingresos a Kardex', hash: '#gestion=proveedores', icon: 'truck', scopes: ['admin'], roles: ['gestion'], subtab: 'proveedores' },
@@ -136,9 +136,10 @@ export function getMoreDrawerGroups(staffArea, { includeNuevoPedido = true } = {
 /**
  * Returns Header title and subtitle for the active POS screen.
  */
-export function getHeaderMeta(navId, { businessStatus, prepFilter } = {}) {
+export function getHeaderMeta(navId, { businessStatus, prepFilter, staffArea } = {}) {
   const item = Object.values(POS_ROUTES).find(entry => entry.id === navId) || POS_ROUTES.inicio;
   let title = item.title;
+  if (navId === 'carta' && staffArea === 'chef') title = 'Carta de referencia';
   if ((navId === 'cocina' || navId === 'barra') && prepFilter === 'ready') {
     title = `${item.label} · Terminados`;
   }

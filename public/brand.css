@@ -6175,6 +6175,119 @@ body[data-admin-catalog] #view-cliente #carta-cart-link,
 body[data-admin-catalog] #view-cliente #btn-open-tracker { display: none !important; }
 .admin-catalog-toolbar[hidden] { display: none !important; }
 
+/* Keep the admin catalog focused on product management instead of the customer menu preview. */
+body[data-admin-catalog] #view-cliente .menu-browser {
+  overflow: hidden;
+  border-color: var(--pos-border);
+  border-radius: var(--pos-radius-xl);
+  background: var(--pos-bg);
+  color: var(--pos-text-primary);
+}
+body[data-admin-catalog] #view-cliente .carta-header {
+  min-height: 62px;
+  padding: .75rem 1rem;
+  background: var(--pos-surface);
+  border-bottom-color: var(--pos-border);
+}
+body[data-admin-catalog] #view-cliente .carta-header-title {
+  color: var(--pos-text-primary);
+  font: 800 1.15rem/1.25 var(--font-sans, Inter, system-ui, sans-serif);
+  letter-spacing: 0;
+}
+body[data-admin-catalog] #view-cliente .carta-header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+body[data-admin-catalog] #view-cliente .carta-brand-icon { color: var(--pos-primary); }
+body[data-admin-catalog] #view-cliente .carta-mode-switch { display: none !important; }
+body[data-admin-catalog] #view-cliente .carta-explore-panel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1rem;
+  gap: 1rem;
+}
+body[data-admin-catalog] #view-cliente .admin-catalog-toolbar {
+  margin: 0;
+  border-radius: var(--pos-radius-lg);
+  background: var(--pos-surface);
+  box-shadow: var(--pos-shadow);
+}
+body[data-admin-catalog] #view-cliente .admin-catalog-toolbar strong { color: var(--pos-text-primary); }
+body[data-admin-catalog] #view-cliente .admin-catalog-toolbar p { color: var(--pos-text-secondary); }
+body[data-admin-catalog] #view-cliente .carta-explore-controls {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+body[data-admin-catalog] #view-cliente .carta-search-field input {
+  min-height: 46px;
+  border-color: var(--pos-border);
+  border-radius: var(--pos-radius-md);
+  background: var(--pos-surface);
+  color: var(--pos-text-primary);
+}
+body[data-admin-catalog] #view-cliente .carta-search-field input::placeholder { color: var(--pos-text-secondary); }
+body[data-admin-catalog] #view-cliente .carta-search-field svg { color: var(--pos-text-secondary); }
+body[data-admin-catalog] #view-cliente .carta-explore-cats {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: .5rem;
+  padding: 0;
+}
+body[data-admin-catalog] #view-cliente .carta-explore-chip {
+  min-height: 40px;
+  border-color: var(--pos-border);
+  background: var(--pos-surface);
+  color: var(--pos-text-secondary);
+}
+body[data-admin-catalog] #view-cliente .carta-explore-chip[aria-pressed="true"] {
+  border-color: var(--pos-primary);
+  background: var(--pos-primary);
+  color: var(--pos-text-primary);
+}
+body[data-admin-catalog] #view-cliente .carta-explore-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: .75rem;
+}
+body[data-admin-catalog] #view-cliente .carta-product-card {
+  min-height: 172px;
+  padding: 1rem;
+  border-color: var(--pos-border);
+  border-radius: var(--pos-radius-lg);
+  background: var(--pos-surface);
+  color: var(--pos-text-primary);
+  box-shadow: var(--pos-shadow);
+}
+body[data-admin-catalog] #view-cliente .carta-product-card-head { flex-wrap: wrap; align-items: center; }
+body[data-admin-catalog] #view-cliente .carta-product-card-head h3,
+body[data-admin-catalog] #view-cliente .carta-product-card-price { color: var(--pos-text-primary); }
+body[data-admin-catalog] #view-cliente .carta-product-card-desc { color: var(--pos-text-secondary); }
+body[data-admin-catalog] #view-cliente .carta-product-card-foot { border-top-color: var(--pos-border); }
+body[data-admin-catalog] #view-cliente .carta-product-add {
+  min-height: 44px;
+  border-color: var(--pos-primary);
+  border-radius: var(--pos-radius-md);
+  background: var(--pos-primary);
+  color: var(--pos-text-primary);
+}
+body[data-admin-catalog] #view-cliente .carta-product-add:hover { background: var(--pos-primary-hover); }
+body[data-admin-catalog] #view-cliente .carta-explore-empty {
+  padding: 2rem;
+  border: 1px dashed var(--pos-border);
+  border-radius: var(--pos-radius-lg);
+  background: var(--pos-surface);
+  color: var(--pos-text-secondary);
+  text-align: center;
+}
+
 .admin-catalog-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--pos-border, #e3d2be); border-radius: 1rem; background: var(--pos-surface, #fffaf0); }
 .admin-catalog-toolbar strong { color: var(--pos-text, #251a14); font-size: 1rem; }
 .admin-catalog-toolbar p { margin: .25rem 0 0; color: var(--pos-text-muted, #74675f); font-size: .875rem; }
