@@ -10,7 +10,7 @@ Fecha: `2026-11-27`
 - **CRUD seguro de inventario:** edición de insumos y proveedores, filtros para registros activos/archivados, archivado recuperable y protección para no retirar insumos con saldo o vinculados a recetas.
 - **Correcciones trazables en Kardex:** los movimientos originales permanecen intactos; una corrección agrega un movimiento compensatorio con motivo, saldo actualizado y vínculo al registro corregido.
 - **Estilos exclusivos del personal** en [public/pos/pos-ui.css](../../public/pos/pos-ui.css): filtros y tarjetas móviles con espaciado estable, controles táctiles, foco visible, estados de botones y diálogos operativos más claros. Las reglas están limitadas al shell staff y no cambian la carta pública.
-- **Aviso de local cerrado:** la etiqueta “Domingo · Cerrado” ahora usa una cápsula segmentada con icono, superficie marfil y dorado de la carta, manteniendo su texto dinámico y comportamiento actual.
+- **Aviso de local cerrado:** la etiqueta “Domingo · Cerrado” usa una cápsula segmentada alineada al borde: bloque marfil con icono y fondo rojo con letras blancas, manteniendo su texto dinámico y comportamiento actual.
 
 ### Corregido
 - Inicialización del catálogo asociada a cada instancia de base de datos, evitando que un catálogo inicializado en una base de pruebas deje vacía otra base.

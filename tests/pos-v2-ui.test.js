@@ -221,9 +221,10 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /id="business-closed-modal"/);
   assert.match(html, /business-closed-pill-icon[\s\S]*id="closed-modal-badge-label"/);
   assert.match(html, /getElementById\('closed-modal-badge-label'\)\.textContent = badge/);
-  assert.match(html, /carta-publica-pedido\.css\?v=20261129-closed-status-pill/);
-  assert.match(publicOrderCss, /body\[data-public-menu\]\s+\.business-closed-pill\s*\{[^}]*background:\s*var\(--menu-primary\)/s);
+  assert.match(html, /carta-publica-pedido\.css\?v=20261129-closed-status-red-2/);
+  assert.match(publicOrderCss, /body\[data-public-menu\]\s+\.business-closed-pill\s*\{[^}]*background:\s*var\(--menu-error\)/s);
   assert.match(publicOrderCss, /\.business-closed-pill-icon\s*\{[^}]*background:\s*var\(--menu-text\)/s);
+  assert.match(publicOrderCss, /\.business-closed-pill-label\s*\{[^}]*color:\s*#fff/s);
   assert.match(html, /id="client-tracker-modal"/);
   assert.match(html, /id="carta-mobile-nav"/);
   assert.match(html, /id="modal-confirm"/);
