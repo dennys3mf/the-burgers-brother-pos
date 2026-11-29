@@ -4163,9 +4163,9 @@ body[data-staff-shell] main#pos-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 4px 4px 14px;
-  margin-bottom: 8px;
+  gap: 10px;
+  padding: 6px 4px 13px;
+  margin-bottom: 10px;
   border-bottom: 1px solid rgba(255, 251, 245, 0.1);
 }
 .pos-nav-aside.is-collapsed .pos-nav-brand { justify-content: center; flex-direction: column; }
@@ -4176,36 +4176,40 @@ body[data-staff-shell] main#pos-content {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1 1 auto;
   min-width: 0;
 }
-.pos-nav-logo-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--pos-radius-lg);
-  background: rgba(229, 178, 96, 0.14);
-  border: 1px solid rgba(229, 178, 96, 0.35);
-  color: var(--pos-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.04em;
+.pos-nav-logo {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(255, 251, 245, 0.7);
+  border-radius: 50%;
+  background: #FFFBF5;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(12, 8, 5, 0.2);
   flex: none;
 }
-.pos-nav-brand-text strong { display: block; font-size: 13px; letter-spacing: 0.03em; color: var(--pos-primary); line-height: 1.15; }
-.pos-nav-brand-text span { display: block; font-size: 11px; color: #DDCFBE; }
+.pos-nav-brand-text { min-width: 0; }
+.pos-nav-brand-text strong { display: block; font-size: 12px; letter-spacing: 0.035em; color: #FFFBF5; line-height: 1.2; }
+.pos-nav-brand-text span { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.2; color: #E4D6C6; }
 
 .pos-sidebar-collapse-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--pos-radius-md);
-  color: #DDCFBE;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border: 1px solid rgba(255, 251, 245, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 251, 245, 0.04);
+  color: #E4D6C6;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
+  transition: background-color var(--pos-transition), border-color var(--pos-transition), color var(--pos-transition);
 }
-.pos-sidebar-collapse-btn:hover { background: var(--pos-nav-surface); color: #FFFBF5; }
+.pos-sidebar-collapse-btn:hover { background: var(--pos-primary); border-color: var(--pos-primary); color: var(--pos-text-primary); }
+.pos-sidebar-collapse-btn:focus-visible { outline: 2px solid var(--pos-primary); outline-offset: 2px; }
 @media (max-width: 1439px) {
   .pos-sidebar-collapse-btn { display: none; }
 }
