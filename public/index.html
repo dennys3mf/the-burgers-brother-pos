@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="./brand.css?v=20261128-inventory-crud-1">
 <link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-control-polish-1">
 <link rel="stylesheet" href="./carta-publica.css?v=20261128-pan-x">
-<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261127-black-gold">
+<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261129-closed-status-pill">
 </head>
 <body data-public-menu class="antialiased overflow-x-hidden">
 
@@ -1255,7 +1255,10 @@
   <dialog id="business-closed-modal" class="business-closed-modal" aria-labelledby="closed-modal-title" aria-describedby="closed-modal-message">
     <div class="business-closed-modal-card">
       <div class="business-closed-modal-top">
-        <span id="closed-modal-badge" class="business-closed-pill">Local cerrado hoy</span>
+        <span id="closed-modal-badge" class="business-closed-pill">
+          <span class="business-closed-pill-icon" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
+          <span id="closed-modal-badge-label" class="business-closed-pill-label">Local cerrado hoy</span>
+        </span>
         <button type="button" id="btn-close-closed-modal" class="business-closed-x" aria-label="Cerrar aviso">
           <i data-lucide="x" aria-hidden="true"></i>
         </button>
@@ -3016,7 +3019,7 @@
           const detail = bs.message || (bs.isSunday
             ? 'Los domingos no abrimos el local.'
             : 'No se atiende hoy.');
-          document.getElementById('closed-modal-badge').textContent = badge;
+          document.getElementById('closed-modal-badge-label').textContent = badge;
           document.getElementById('closed-modal-title').textContent = title;
           document.getElementById('closed-modal-message').textContent = detail;
           const statusKey = closedStatusKey(bs);
