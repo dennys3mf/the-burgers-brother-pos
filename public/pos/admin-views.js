@@ -3,7 +3,7 @@
  * Covers Proveedores/Compras, Caja/Boletas/Reportes, Códigos QR, Configuración, and Roles.
  */
 
-import { escapeHtml, money } from './views.js?v=20261127i';
+import { escapeHtml, money } from './views.js?v=20261128a';
 
 export function renderSuppliersDirectoryHtml(suppliers) {
   if (!suppliers?.length) {
@@ -27,6 +27,7 @@ export function renderSuppliersDirectoryHtml(suppliers) {
             <th>Razón social / RUC</th>
             <th>Rubro</th>
             <th>Contacto</th>
+            <th><span class="sr-only">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
@@ -38,6 +39,9 @@ export function renderSuppliersDirectoryHtml(suppliers) {
               </td>
               <td><span class="pos-badge" data-tone="neutral">${escapeHtml(s.category || 'General')}</span></td>
               <td class="pos-cell-meta">${escapeHtml(s.contact || '—')}</td>
+              <td><div class="inventory-row-actions">${s.archivedAt
+                ? `<button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" data-supplier-restore="${escapeHtml(s.id)}">Restaurar</button>`
+                : `<button type="button" class="pos-btn pos-btn-subtle pos-btn-sm" data-supplier-edit="${escapeHtml(s.id)}">Editar</button><button type="button" class="pos-btn pos-btn-danger pos-btn-sm" data-supplier-archive="${escapeHtml(s.id)}">Archivar</button>`}</div></td>
             </tr>
           `).join('')}
         </tbody>
@@ -59,6 +63,9 @@ export function renderSuppliersDirectoryHtml(suppliers) {
             <span>Contacto</span>
             <strong>${escapeHtml(s.contact || '—')}</strong>
           </div>
+          <div class="inventory-row-actions">${s.archivedAt
+            ? `<button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" data-supplier-restore="${escapeHtml(s.id)}">Restaurar proveedor</button>`
+            : `<button type="button" class="pos-btn pos-btn-subtle pos-btn-sm" data-supplier-edit="${escapeHtml(s.id)}">Editar</button><button type="button" class="pos-btn pos-btn-danger pos-btn-sm" data-supplier-archive="${escapeHtml(s.id)}">Archivar</button>`}</div>
         </article>
       `).join('')}
     </div>`;
@@ -89,15 +96,20 @@ export function renderPurchasesViewHtml(purchases) {
             <th>Proveedor</th>
             <th>Documento / Factura</th>
             <th class="text-right">Total</th>
+            <th><span class="sr-only">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
           ${purchases.map(p => `
             <tr>
-              <td><strong class="pos-cell-title">${escapeHtml(p.item)}</strong></td>
+              <td><strong class="pos-cell-title">${escapeHtml(p.item)}</strong>${p.corrected ? '<div class="pos-cell-meta">Stock revertido en Kardex</div>' : ''}</td>
               <td class="pos-cell-meta">${escapeHtml(p.supplier)}</td>
               <td class="font-mono-ticket pos-muted-cell">${escapeHtml(p.doc)}</td>
               <td class="text-right pos-num-cell"><strong>${money(p.total)}</strong></td>
+              <td>${p.corrected
+                ? '<span class="pos-cell-meta">Stock revertido</span>'
+                : !p.kardexMovementId ? '<span class="pos-cell-meta">Registro antiguo</span>'
+                : `<button type="button" class="pos-btn pos-btn-subtle pos-btn-sm" data-kardex-correct="${escapeHtml(p.kardexMovementId)}">Corregir stock</button>`}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -115,9 +127,14 @@ export function renderPurchasesViewHtml(purchases) {
             </div>
             <strong class="pos-num-cell">${money(p.total)}</strong>
           </div>
+          ${p.corrected ? '<span class="pos-cell-meta">Stock revertido en Kardex</span>' : ''}
           <div class="pos-mobile-card-meta">
             <span class="font-mono-ticket">${escapeHtml(p.doc)}</span>
           </div>
+          ${p.corrected
+            ? '<span class="pos-cell-meta">Stock revertido</span>'
+            : !p.kardexMovementId ? '<span class="pos-cell-meta">Registro antiguo</span>'
+            : `<button type="button" class="pos-btn pos-btn-subtle pos-btn-sm" data-kardex-correct="${escapeHtml(p.kardexMovementId)}">Corregir stock en Kardex</button>`}
         </article>
       `).join('')}
     </div>`;

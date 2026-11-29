@@ -215,8 +215,8 @@ export async function ensureInitialized(db, now = new Date()) {
     const bDate = parseLegacyDateToLima(k.date, clock.businessDate);
     statements.push(db.prepare(
       `INSERT OR IGNORE INTO kardex_movements
-        (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, ingredient_id, order_id, business_date, created_iso)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, station, ingredient_id, order_id, business_date, created_iso)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       k.id || crypto.randomUUID(),
       k.date || clock.dateTimeLabel,
@@ -227,6 +227,7 @@ export async function ensureInitialized(db, now = new Date()) {
       stockQty(k.qty),
       stockQty(k.next),
       k.unit || '',
+      k.station || null,
       k.ingredientId || null,
       k.orderId || null,
       bDate,
@@ -550,8 +551,8 @@ export async function buildOrderDeductions(db, items, { orderId, code, action = 
       db.prepare('UPDATE ingredients SET stock = ? WHERE id = ?').bind(next, ingId),
       db.prepare(
         `INSERT INTO kardex_movements
-          (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, ingredient_id, order_id, business_date, created_iso)
-         VALUES (?, ?, ?, 'SALIDA', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, station, ingredient_id, order_id, business_date, created_iso)
+         VALUES (?, ?, ?, 'SALIDA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         `k${nextKardex}`,
         dateLabel,
@@ -561,6 +562,7 @@ export async function buildOrderDeductions(db, items, { orderId, code, action = 
         delta,
         next,
         ing.unit,
+        ing.station,
         ing.id,
         orderId,
         businessDate,
@@ -642,8 +644,25 @@ export async function loadStateSnapshot(db, now = new Date()) {
     ).bind(clock.businessDate).all(),
     db.prepare('SELECT * FROM ingredients ORDER BY code ASC').all(),
     db.prepare('SELECT * FROM pos_suppliers ORDER BY name ASC').all(),
-    db.prepare('SELECT * FROM pos_purchases ORDER BY rowid DESC LIMIT 60').all(),
-    db.prepare('SELECT * FROM kardex_movements ORDER BY rowid DESC LIMIT 100').all(),
+    db.prepare(
+      `SELECT p.*,
+              k.id AS ledger_id, k.date AS ledger_date, k.ing_name AS ledger_ing_name,
+              k.station AS ledger_station, k.type AS ledger_type, k.doc AS ledger_doc,
+              k.prev_stock AS ledger_prev_stock, k.qty AS ledger_qty,
+              k.next_stock AS ledger_next_stock, k.unit AS ledger_unit,
+              CASE WHEN p.kardex_movement_id IS NOT NULL AND EXISTS (
+                SELECT 1 FROM kardex_movements correction WHERE correction.correction_of = p.kardex_movement_id
+              ) THEN 1 ELSE 0 END AS corrected
+       FROM pos_purchases p
+       LEFT JOIN kardex_movements k ON k.id = p.kardex_movement_id
+       ORDER BY p.rowid DESC LIMIT 60`
+    ).all(),
+    db.prepare(
+      `SELECT k.*,
+              CASE WHEN EXISTS (SELECT 1 FROM kardex_movements correction WHERE correction.correction_of = k.id)
+                   THEN 1 ELSE 0 END AS corrected
+       FROM kardex_movements k ORDER BY k.rowid DESC LIMIT 100`
+    ).all(),
     db.prepare('SELECT name, val FROM pos_counters').all(),
     db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(clock.businessDate).first(),
     db.prepare("SELECT * FROM cash_shifts WHERE status IN ('CLOSED', 'AUTO_CLOSED') ORDER BY business_date DESC LIMIT 1").first(),
@@ -700,19 +719,30 @@ export async function loadStateSnapshot(db, now = new Date()) {
         unit: i.unit,
         stock: stockQty(i.stock),
         minStock: stockQty(i.min_stock),
-        cost: roundMoney(i.cost)
+        cost: roundMoney(i.cost),
+        archivedAt: i.archived_at || null
       })),
       suppliers: supRows.map(s => ({
-        id: s.id, ruc: s.ruc, name: s.name, category: s.category, contact: s.contact
+        id: s.id, ruc: s.ruc, name: s.name, category: s.category, contact: s.contact,
+        archivedAt: s.archived_at || null
       })),
       purchases: purRows.map(p => ({
-        id: p.id, date: p.date_label, doc: p.doc, supplier: p.supplier, item: p.item, total: roundMoney(p.total)
+        id: p.id, date: p.date_label, doc: p.doc, supplier: p.supplier, item: p.item,
+        total: roundMoney(p.total), corrected: Boolean(p.corrected), kardexMovementId: p.kardex_movement_id || null,
+        kardexMovement: p.ledger_id ? {
+          id: p.ledger_id, date: p.ledger_date, ingName: p.ledger_ing_name,
+          station: p.ledger_station || null, type: p.ledger_type, doc: p.ledger_doc,
+          prev: stockQty(p.ledger_prev_stock), qty: stockQty(p.ledger_qty),
+          next: stockQty(p.ledger_next_stock), unit: p.ledger_unit,
+          ingredientId: p.ingredient_id, ingId: p.ingredient_id, corrected: Boolean(p.corrected)
+        } : null
       })),
       orders: orderRows.map(dbRowToOrder),
       kardex: karRows.map(k => ({
         id: k.id,
         date: k.date,
         ingName: k.ing_name,
+        ingId: k.ingredient_id,
         ingredientId: k.ingredient_id,
         orderId: k.order_id,
         type: k.type,
@@ -720,7 +750,10 @@ export async function loadStateSnapshot(db, now = new Date()) {
         prev: stockQty(k.prev_stock),
         qty: stockQty(k.qty),
         next: stockQty(k.next_stock),
-        unit: k.unit
+        unit: k.unit,
+        station: k.station || null,
+        correctionOf: k.correction_of || null,
+        corrected: Boolean(k.corrected)
       })),
       caja: {
         shiftId: shiftData?.id || null,

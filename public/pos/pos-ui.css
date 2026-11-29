@@ -1,0 +1,233 @@
+/* POS staff interface polish. All rules stay inside the staff app shell so
+   the customer menu and its black-and-gold theme remain independent. */
+body[data-staff-shell] {
+  --pos-focus-ring: #8c5a24;
+  color-scheme: light;
+}
+
+body[data-staff-shell] :where(button, a, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--pos-focus-ring);
+  outline-offset: 3px;
+}
+
+body[data-staff-shell] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea) {
+  font-family: inherit;
+  color: var(--pos-text-primary);
+}
+
+body[data-staff-shell] :is(.pos-btn, .admin-tool, .admin-filter-btn, .gestion-tab, .pos-tab-btn,
+  .prep-filters button, .prep-switch button, .prep-card button, .prep-code button,
+  .prep-config-actions button, .prep-history-fields button, .prep-history-pagination button) {
+  touch-action: manipulation;
+  transition: color var(--pos-transition), background-color var(--pos-transition),
+    border-color var(--pos-transition), box-shadow var(--pos-transition), transform 120ms ease;
+}
+
+body[data-staff-shell] .pos-btn {
+  box-shadow: 0 1px 2px rgb(56 43 34 / 8%);
+}
+
+body[data-staff-shell] .pos-btn-primary,
+body[data-staff-shell] .admin-tool-primary {
+  background: linear-gradient(180deg, #edbd6e 0%, var(--pos-primary) 100%);
+  border-color: #c79440;
+  box-shadow: 0 2px 4px rgb(121 76 24 / 14%);
+}
+
+body[data-staff-shell] .pos-btn-primary:hover:not(:disabled),
+body[data-staff-shell] .admin-tool-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e7b15e 0%, var(--pos-primary-hover) 100%);
+  border-color: #a97831;
+  box-shadow: 0 3px 8px rgb(121 76 24 / 17%);
+}
+
+body[data-staff-shell] :is(.pos-btn-secondary, .pos-btn-subtle, .admin-tool):hover:not(:disabled) {
+  border-color: #bfa98f;
+  box-shadow: 0 2px 6px rgb(56 43 34 / 9%);
+}
+
+body[data-staff-shell] :is(.pos-btn, .admin-tool, .admin-filter-btn, .gestion-tab,
+  .pos-tab-btn, .prep-filters button, .prep-switch button):active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+body[data-staff-shell] :is(.pos-btn, .admin-tool, .admin-filter-btn, .gestion-tab,
+  .pos-tab-btn, .prep-filters button, .prep-switch button):disabled {
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+body[data-staff-shell] .pos-card,
+body[data-staff-shell] .pos-mobile-card,
+body[data-staff-shell] .pos-table-wrap,
+body[data-staff-shell] .pos-detail-pane,
+body[data-staff-shell] .pos-qr-card {
+  border-color: var(--pos-border);
+}
+
+body[data-staff-shell] .pos-table-wrap {
+  overscroll-behavior-x: contain;
+  scrollbar-color: #b9a58d transparent;
+  scrollbar-width: thin;
+}
+
+body[data-staff-shell] .pos-table tbody tr:focus-within {
+  background: #f6ead4;
+}
+
+/* Keep administrative dialogs calm and easy to operate while scrolling. */
+body[data-staff-shell] :is(dialog.management-dialog, dialog.prep-dialog) {
+  box-shadow: 0 24px 64px rgb(48 37 30 / 24%);
+  scrollbar-color: #b9a58d transparent;
+  scrollbar-width: thin;
+}
+
+body[data-staff-shell] :is(dialog.management-dialog, dialog.prep-dialog)::backdrop {
+  background: rgb(48 37 30 / 56%);
+  backdrop-filter: blur(2px);
+}
+
+body[data-staff-shell] :is(dialog.management-dialog, dialog.prep-dialog) > header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  box-shadow: 0 1px 4px rgb(48 37 30 / 12%);
+}
+
+body[data-staff-shell] dialog.management-dialog form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+  min-width: 0;
+  border-color: var(--pos-border);
+  border-radius: .65rem;
+  background-color: #fff;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+body[data-staff-shell] dialog.management-dialog form :is(input, select, textarea):hover:not(:disabled) {
+  border-color: #b89c7d;
+}
+
+body[data-staff-shell] dialog.management-dialog form :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--pos-error);
+  box-shadow: 0 0 0 2px rgb(173 77 58 / 12%);
+}
+
+body[data-staff-shell] :where(button):disabled {
+  cursor: not-allowed;
+}
+
+/* Keep mobile list rhythm when the desktop table is swapped for cards. */
+@media (max-width: 767px) {
+  body[data-staff-shell] .pos-responsive-cards-mobile {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  body[data-staff-shell] .pos-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  body[data-staff-shell] .pos-filter-bar > .pos-search-input-wrap,
+  body[data-staff-shell] .pos-filter-bar > .pos-filter-actions,
+  body[data-staff-shell] .pos-filter-bar > #inv-filter-lifecycle {
+    grid-column: 1 / -1;
+  }
+
+  body[data-staff-shell] .pos-filter-bar > .pos-filter-select {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+
+  body[data-staff-shell] .pos-filter-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body[data-staff-shell] .pos-filter-actions .pos-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding-inline: 8px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  body[data-staff-shell] .pos-filter-bar:has(#btn-open-ingredient) #btn-open-adjust {
+    grid-column: 1 / -1;
+  }
+
+  body[data-staff-shell] .pos-kpi-grid.is-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body[data-staff-shell] .pos-kpi-grid.is-3 > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  body[data-staff-shell] .pos-kpi-card {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  body[data-staff-shell] .pos-kpi-label {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  body[data-staff-shell] .pos-kpi-value {
+    font-size: clamp(21px, 6vw, 28px);
+    overflow-wrap: anywhere;
+  }
+
+  body[data-staff-shell] .pos-qr-card-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body[data-staff-shell] .pos-qr-card-actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 380px) {
+  body[data-staff-shell] .pos-filter-bar > .pos-filter-select {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+
+  body[data-staff-shell] .pos-filter-actions .pos-btn {
+    font-size: 12px;
+  }
+
+  body[data-staff-shell] .pos-mobile-card {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 639px) {
+  body[data-staff-shell] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+  body[data-staff-shell] textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-staff-shell] :is(.pos-btn, .admin-tool, .admin-filter-btn, .gestion-tab, .pos-tab-btn,
+    .prep-filters button, .prep-switch button, .prep-card button, .prep-code button,
+    .prep-config-actions button, .prep-history-fields button, .prep-history-pagination button) {
+    transition: none;
+  }
+
+  body[data-staff-shell] :is(.pos-btn, .admin-tool, .admin-filter-btn, .gestion-tab,
+    .pos-tab-btn, .prep-filters button, .prep-switch button):active:not(:disabled) {
+    transform: none;
+  }
+}

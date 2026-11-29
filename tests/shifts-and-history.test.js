@@ -216,7 +216,8 @@ test('midnight 00:00 Lima auto-closes active shift and preserves historical day/
   const friId = crypto.randomUUID();
   assert.equal((await call('/api/orders', {
     method: 'POST',
-    body: { id: friId, channel: 'MESA', table: 'Mesa 4', customer: 'Elena', items: [{ menuId: 'm24', qty: 2 }] },
+    // m24 was retired; use the active 600 ml catalog entry at the same price.
+    body: { id: friId, channel: 'MESA', table: 'Mesa 4', customer: 'Elena', items: [{ menuId: 'm45', qty: 2 }] },
   })).status, 201);
   assert.equal((await call(`/api/orders/${friId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
   assert.equal((await call('/api/kitchen/complete', {
@@ -553,4 +554,86 @@ test('delivery requires name and location (GPS or manual), while pickup (RECOJO)
   assert.equal(recojoSaved.address, '');
   assert.equal(recojoSaved.status, 'ENTREGADO');
   assert.equal(recojoSaved.paymentStatus, 'PAGADO');
+});
+
+test('inventory CRUD archives safely and Kardex corrects with an immutable counter-movement', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T16:00:00.000Z') }); // Thursday, Lima
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', {
+    method: 'POST', cookie: admin, body: { openingAmount: 80 }
+  })).status, 200);
+
+  const createdIngredient = await call('/api/inventory/ingredients', {
+    method: 'POST', cookie: admin,
+    body: { name: 'Empaque de prueba', station: 'COCINA', unit: 'und', minStock: 3, cost: 1.25 }
+  });
+  assert.equal(createdIngredient.status, 201);
+  let snapshot = await (await call('/api/state', { cookie: admin })).json();
+  let ingredient = snapshot.state.ingredients.find(item => item.name === 'Empaque de prueba');
+  assert.equal(ingredient.cost, 1.25);
+
+  assert.equal((await call('/api/inventory/adjust', {
+    method: 'POST', cookie: admin,
+    body: { ingredientId: ingredient.id, type: 'CONTEO', quantity: 12, reason: 'Conteo inicial' }
+  })).status, 200);
+  assert.equal((await call(`/api/inventory/ingredients/${encodeURIComponent(ingredient.id)}`, {
+    method: 'PUT', cookie: admin,
+    body: { name: 'Empaque kraft', station: 'BARRA', unit: 'und', minStock: 4, cost: 1.5 }
+  })).status, 200);
+  assert.equal((await call(`/api/inventory/ingredients/${encodeURIComponent(ingredient.id)}`, {
+    method: 'PUT', cookie: admin,
+    body: { name: 'Empaque kraft', station: 'BARRA', unit: 'g', minStock: 4, cost: 1.5 }
+  })).status, 409, 'changing a unit with nonzero stock is rejected');
+
+  const supplierCreated = await call('/api/suppliers', {
+    method: 'POST', cookie: admin,
+    body: { name: 'Distribuidora de prueba', category: 'Empaques', contact: '999111222' }
+  });
+  assert.equal(supplierCreated.status, 201);
+  snapshot = await (await call('/api/state', { cookie: admin })).json();
+  const supplier = snapshot.state.suppliers.find(item => item.name === 'Distribuidora de prueba');
+  assert.equal((await call(`/api/suppliers/${encodeURIComponent(supplier.id)}`, {
+    method: 'PUT', cookie: admin,
+    body: { name: 'Distribuidora actualizada', category: 'Empaques', contact: '999333444', ruc: '20111111111' }
+  })).status, 200);
+
+  const purchase = await call('/api/purchases', {
+    method: 'POST', cookie: admin,
+    body: { supplier: 'Distribuidora actualizada', ingredientId: ingredient.id, quantity: 3, total: 9, doc: 'F001-CRUD' }
+  });
+  assert.equal(purchase.status, 201);
+  snapshot = await (await call('/api/state', { cookie: admin })).json();
+  const purchaseRow = snapshot.state.purchases.find(item => item.doc === 'F001-CRUD');
+  assert.ok(purchaseRow.kardexMovementId);
+  const originalMovement = snapshot.state.kardex.find(item => item.id === purchaseRow.kardexMovementId);
+  assert.equal(originalMovement.station, 'BARRA');
+  assert.equal(snapshot.state.kardex.find(item => item.doc === 'Conteo inicial').station, 'COCINA', 'station is preserved as a ledger snapshot after the ingredient is edited');
+
+  const correction = await call(`/api/inventory/kardex/${encodeURIComponent(originalMovement.id)}/correction`, {
+    method: 'POST', cookie: admin, body: { reason: 'Compra ingresada por error' }
+  });
+  assert.equal(correction.status, 201);
+  assert.equal((await correction.json()).nextStock, 12);
+  assert.equal((await call(`/api/inventory/kardex/${encodeURIComponent(originalMovement.id)}/correction`, {
+    method: 'POST', cookie: admin, body: { reason: 'Segundo intento' }
+  })).status, 409);
+  snapshot = await (await call('/api/state', { cookie: admin })).json();
+  assert.equal(snapshot.state.kardex.find(item => item.id === originalMovement.id).qty, 3, 'the original row stays unchanged');
+  assert.equal(snapshot.state.purchases.find(item => item.id === purchaseRow.id).corrected, true);
+  assert.equal(snapshot.state.ingredients.find(item => item.id === ingredient.id).stock, 12);
+
+  assert.equal((await call('/api/suppliers/' + encodeURIComponent(supplier.id), { method: 'DELETE', cookie: admin })).status, 200);
+  assert.equal((await call(`/api/suppliers/${encodeURIComponent(supplier.id)}/restore`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal((await call('/api/inventory/adjust', {
+    method: 'POST', cookie: admin,
+    body: { ingredientId: ingredient.id, type: 'CONTEO', quantity: 0, reason: 'Cierre de insumo' }
+  })).status, 200);
+  assert.equal((await call(`/api/inventory/ingredients/${encodeURIComponent(ingredient.id)}`, { method: 'DELETE', cookie: admin })).status, 200);
+  snapshot = await (await call('/api/state', { cookie: admin })).json();
+  ingredient = snapshot.state.ingredients.find(item => item.id === ingredient.id);
+  assert.ok(ingredient.archivedAt);
+  assert.ok(snapshot.state.kardex.some(item => item.id === originalMovement.id), 'archiving never removes stock history');
+  assert.equal((await call(`/api/inventory/ingredients/${encodeURIComponent(ingredient.id)}/restore`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM kardex_movements WHERE correction_of = ?').get(originalMovement.id).count, 1);
 });

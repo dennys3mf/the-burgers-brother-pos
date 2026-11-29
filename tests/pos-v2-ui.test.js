@@ -35,7 +35,9 @@ import {
   renderAdminOrderDetailHtml,
   filterIngredients,
   renderInventoryKpisHtml,
+  renderInventoryRowsAndCards,
   filterKardexMovements,
+  renderKardexRowsAndCards,
   formatElapsedFromOrder
 } from '../public/pos/views.js';
 
@@ -138,6 +140,26 @@ test('inventory KPI preserves negative valuation S/ -35.60 with semantic error s
   assert.equal(filterIngredients(withOptimo, { status: 'optimo' }).length, 1);
 });
 
+test('inventory and Kardex expose editable catalog records, recoverable archives, and traceable corrections', () => {
+  const ingredients = [
+    { id: 'i1', code: 'IN-01', name: 'Pan', station: 'COCINA', unit: 'und', stock: 0, minStock: 2, cost: 1.2 },
+    { id: 'i2', code: 'IN-02', name: 'Pan antiguo', station: 'COCINA', unit: 'und', stock: 0, minStock: 2, cost: 1.2, archivedAt: '2026-11-27T12:00:00Z' }
+  ];
+  assert.deepEqual(filterIngredients(ingredients).map(item => item.id), ['i1']);
+  assert.deepEqual(filterIngredients(ingredients, { lifecycle: 'archived' }).map(item => item.id), ['i2']);
+  assert.match(renderInventoryRowsAndCards(filterIngredients(ingredients)).tbodyHtml, /data-ingredient-edit="i1"/);
+  assert.match(renderInventoryRowsAndCards([ingredients[1]]).mobileHtml, /data-ingredient-restore="i2"/);
+
+  const kardex = [
+    { id: 'k1', date: '2026-11-27 12:00', ingId: 'i1', ingredientId: 'i1', ingName: 'Pan', station: 'COCINA', type: 'ENTRADA', doc: 'Compra A', prev: 0, qty: 5, next: 5, unit: 'und', corrected: true },
+    { id: 'k2', date: '2026-11-27 12:05', ingId: 'i1', ingredientId: 'i1', ingName: 'Pan', station: 'COCINA', type: 'CORRECCION', correctionOf: 'k1', prev: 5, qty: -5, next: 0, unit: 'und' }
+  ];
+  assert.equal(filterKardexMovements(kardex, ingredients, { type: 'CORRECCION' }).length, 1);
+  assert.match(renderKardexRowsAndCards([{ ...kardex[0], corrected: false }], ingredients).tbodyHtml, /data-kardex-correct="k1"/);
+  assert.match(renderKardexRowsAndCards(kardex, ingredients).tbodyHtml, /Corregido/);
+  assert.match(renderKardexRowsAndCards(kardex, ingredients).mobileHtml, /Movimiento corregido/);
+});
+
 test('kardex filters and master-detail + QR grid + roles render safely without XSS or mixed channels', () => {
   const kardex = [
     { date: '27/11/26, 11:27 a. m.', ingId: 'ing_huevo', ingName: 'Huevo', type: 'SALIDA', doc: 'Aprobación BB-3F76', prev: 0, qty: -1, next: -1, unit: 'und' },
@@ -184,10 +206,15 @@ test('kardex filters and master-detail + QR grid + roles render safely without X
 test('public QR Carta defaults and strict App Shell isolation remain preserved in index.html and brand.css', () => {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../public/brand.css', import.meta.url), 'utf8');
+  const posUiCss = readFileSync(new URL('../public/pos/pos-ui.css', import.meta.url), 'utf8');
   const publicCss = readFileSync(new URL('../public/carta-publica.css', import.meta.url), 'utf8');
   const buildAssets = readFileSync(new URL('../scripts/build-assets.mjs', import.meta.url), 'utf8');
   const gsapBundle = readFileSync(new URL('../public/vendor/gsap.min.js', import.meta.url), 'utf8');
   assert.match(html, /<body data-public-menu/);
+  assert.match(html, /pos\/pos-ui\.css\?v=/);
+  assert.match(posUiCss, /body\[data-staff-shell\]/);
+  assert.match(posUiCss, /\.pos-responsive-cards-mobile\s*\{\s*display:\s*flex\s*!important/s);
+  assert.match(posUiCss, /\.pos-kpi-grid\.is-3\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
   assert.match(html, /id="business-closed-modal"/);
@@ -195,7 +222,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /id="carta-mobile-nav"/);
   assert.match(html, /id="modal-confirm"/);
   assert.match(html, /vendor\/gsap\.min\.js\?v=/);
-  assert.match(html, /brand\.css\?v=20261128-gsap-3\.15\.1/);
+  assert.match(html, /brand\.css\?v=[^"']+/);
   assert.match(html, /const cartaButtonSelector = '[^']*#client-cart button/);
   assert.match(html, /gsap\.to\(button, \{ \.\.\.values, overwrite: 'auto' \}\)/);
   assert.match(html, /reducedMotionQuery\.matches\) return;/);

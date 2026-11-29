@@ -4,6 +4,24 @@ Fecha: `2026-11-27`
 
 ---
 
+## [2.3.0] — Inventario editable y pulido transversal del POS
+
+### Añadido
+- **CRUD seguro de inventario:** edición de insumos y proveedores, filtros para registros activos/archivados, archivado recuperable y protección para no retirar insumos con saldo o vinculados a recetas.
+- **Correcciones trazables en Kardex:** los movimientos originales permanecen intactos; una corrección agrega un movimiento compensatorio con motivo, saldo actualizado y vínculo al registro corregido.
+- **Estilos exclusivos del personal** en [public/pos/pos-ui.css](../../public/pos/pos-ui.css): filtros y tarjetas móviles con espaciado estable, controles táctiles, foco visible, estados de botones y diálogos operativos más claros. Las reglas están limitadas al shell staff y no cambian la carta pública.
+
+### Corregido
+- Inicialización del catálogo asociada a cada instancia de base de datos, evitando que un catálogo inicializado en una base de pruebas deje vacía otra base.
+- Pruebas de API fijadas a un día operativo estable y fixture de reportes actualizado para usar una bebida activa del catálogo.
+- Caché del módulo de Nuevo pedido sincronizada con la versión actual de `views.js`.
+
+### Validación
+- Suite automatizada: **21/21 pruebas aprobadas** (`npm test`, 2026-11-29).
+- Sintaxis JS y `git diff --check`: sin errores.
+
+---
+
 ## [2.2.0] — Rediseño Pantalla de Inicio de Sesión (`/personal/`)
 
 ### Cambiado

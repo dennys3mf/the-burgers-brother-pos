@@ -3,7 +3,7 @@
  * Completely decoupled visually from Public Carta QR while sharing catalog, customization, and checkout services.
  */
 
-import { escapeHtml, money } from './views.js?v=20261127i';
+import { escapeHtml, money } from './views.js?v=20261128a';
 
 export const NP_CATEGORIES = [
   { id: 'Todos', label: 'Todos' },
