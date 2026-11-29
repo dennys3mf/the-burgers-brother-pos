@@ -14,6 +14,7 @@ export const POS_ROUTES = {
   inventario: { id: 'inventario', label: 'Inventario', title: 'Inventario', subtitle: 'Insumos y recetas', hash: '#gestion=inventario', icon: 'package', scopes: ['admin'], roles: ['gestion'], subtab: 'inventario' },
   kardex: { id: 'kardex', label: 'Kardex', title: 'Kardex', subtitle: 'Movimientos y trazabilidad', hash: '#gestion=kardex', icon: 'list-restart', scopes: ['admin'], roles: ['gestion'], subtab: 'kardex' },
   proveedores: { id: 'proveedores', label: 'Proveedores', title: 'Proveedores', subtitle: 'Directorio e ingresos a Kardex', hash: '#gestion=proveedores', icon: 'truck', scopes: ['admin'], roles: ['gestion'], subtab: 'proveedores' },
+  asistencia: { id: 'asistencia', label: 'Asistencia', title: 'Ingreso del personal', subtitle: 'Registro diario de entradas', hash: '#asistencia', icon: 'user-check', scopes: ['admin'], roles: ['asistencia'] },
   caja: { id: 'caja', label: 'Caja', title: 'Caja y Boletas', subtitle: 'Jornada, boletas internas y reportes', hash: '#gestion=caja', icon: 'wallet', scopes: ['admin'], roles: ['gestion'], subtab: 'caja' },
   qr: { id: 'qr', label: 'Códigos QR', title: 'Códigos QR', subtitle: 'Mesas 1–6 y enlace Delivery', hash: '#qr', icon: 'qr-code', scopes: ['admin'], roles: ['qr'] },
   configuracion: { id: 'configuracion', label: 'Configuración', railLabel: 'Ajustes', title: 'Configuración', subtitle: 'Sonido, seguridad y cuenta', hash: '#configuracion', icon: 'settings', scopes: ['admin', 'chef'], roles: ['configuracion'] },
@@ -41,6 +42,7 @@ export function resolveActiveNavId({ role, staffOrderEntry, gestionSubtab, prepS
     return 'inventario';
   }
   if (role === 'qr') return 'qr';
+  if (role === 'asistencia') return 'asistencia';
   if (role === 'configuracion') return 'configuracion';
   if (role === 'roles') return 'roles';
   return 'inicio';
@@ -79,7 +81,7 @@ export function getDesktopSidebarGroups(staffArea) {
     {
       id: 'administracion',
       label: 'Administración',
-      items: ['caja', 'inventario', 'kardex', 'proveedores', 'qr']
+      items: ['caja', 'inventario', 'kardex', 'proveedores', 'asistencia', 'qr']
     },
     {
       id: 'sistema',
@@ -113,7 +115,7 @@ export function getMoreDrawerGroups(staffArea, { includeNuevoPedido = true } = {
     {
       id: 'administracion',
       label: 'Administración',
-      items: ['caja', 'inventario', 'kardex', 'proveedores', 'qr']
+      items: ['caja', 'inventario', 'kardex', 'proveedores', 'asistencia', 'qr']
     },
     {
       id: 'sistema',

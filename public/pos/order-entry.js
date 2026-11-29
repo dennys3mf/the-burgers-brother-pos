@@ -3,7 +3,7 @@
  * Completely decoupled visually from Public Carta QR while sharing catalog, customization, and checkout services.
  */
 
-import { escapeHtml, money } from './views.js?v=20261127i';
+import { escapeHtml, money } from './views.js?v=20261128a';
 
 export const NP_CATEGORIES = [
   { id: 'Todos', label: 'Todos' },
@@ -204,8 +204,20 @@ export function renderNuevoPedidoShellHtml({ mode = 'MESA', mesa = 'Mesa 4', cat
               <dl id="np-order-breakdown" class="pos-np-breakdown" hidden>
                 <div><dt>Productos</dt><dd id="np-subtotal">S/ 0.00</dd></div>
                 <div id="np-taper-charge" hidden><dt>Táperes automáticos</dt><dd>S/ 0.00</dd></div>
+                <div id="np-manual-taper-charge" hidden><dt>Táperes añadidos</dt><dd>S/ 0.00</dd></div>
                 <div id="np-card-charge" hidden><dt>Recargo tarjeta (5 %)</dt><dd>S/ 0.00</dd></div>
               </dl>
+              <div id="np-manual-taper-control" class="pos-np-manual-taper" hidden>
+                <div>
+                  <strong>Agregar táper manual</strong>
+                  <span>S/ 1.00 por táper adicional</span>
+                </div>
+                <div class="pos-np-manual-taper-stepper" role="group" aria-label="Cantidad de táperes adicionales">
+                  <button type="button" id="np-manual-taper-dec" aria-label="Quitar un táper adicional" disabled>−</button>
+                  <output id="np-manual-taper-count" aria-live="polite">0</output>
+                  <button type="button" id="np-manual-taper-inc" aria-label="Agregar un táper adicional">+</button>
+                </div>
+              </div>
               <div class="pos-np-total-row">
                 <span>Total</span>
                 <output id="np-cart-total">S/ 0.00</output>

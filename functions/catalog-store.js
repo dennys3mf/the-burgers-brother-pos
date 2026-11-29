@@ -1,22 +1,29 @@
 import { MENU } from '../public/catalog.js';
 
-let catalogInitialized = false;
+const catalogInitializationByDatabase = new WeakMap();
 
 /**
  * Seeds the editable catalog once from the bundled catalog. Existing edits are
  * preserved because every seed row uses INSERT OR IGNORE.
  */
 export async function ensureCatalogInitialized(db) {
-  if (catalogInitialized) return;
-  const row = await db.prepare('SELECT COUNT(*) AS count FROM pos_catalog_products').first();
-  if (Number(row?.count) > 0) {
-    catalogInitialized = true;
-    return;
+  let initialization = catalogInitializationByDatabase.get(db);
+  if (!initialization) {
+    initialization = (async () => {
+      const row = await db.prepare('SELECT COUNT(*) AS count FROM pos_catalog_products').first();
+      if (Number(row?.count) > 0) return;
+      await db.batch(MENU.map(product => db.prepare(
+        'INSERT OR IGNORE INTO pos_catalog_products (id, product_json) VALUES (?, ?)'
+      ).bind(product.id, JSON.stringify(product))));
+    })();
+    catalogInitializationByDatabase.set(db, initialization);
   }
-  await db.batch(MENU.map(product => db.prepare(
-    'INSERT OR IGNORE INTO pos_catalog_products (id, product_json) VALUES (?, ?)'
-  ).bind(product.id, JSON.stringify(product))));
-  catalogInitialized = true;
+  try {
+    await initialization;
+  } catch (error) {
+    catalogInitializationByDatabase.delete(db);
+    throw error;
+  }
 }
 
 export async function loadCatalogProducts(db, { includeRetired = true } = {}) {

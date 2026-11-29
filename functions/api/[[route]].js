@@ -106,6 +106,18 @@ function clean(value, limit) {
     .replace(/[<>&"'\x60]/g, char => ({ '<': '‹', '>': '›', '&': '＆', '"': '”', "'": '’', '\x60': '’' })[char]) : '';
 }
 
+function validAttendanceDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function validAttendanceTime(value) {
+  if (typeof value !== 'string' || !/^\d{2}:\d{2}$/.test(value)) return false;
+  const [hour, minute] = value.split(':').map(Number);
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+}
+
 function normalizeCatalogProduct(body, existing) {
   const name = clean(body.name, 80);
   const cat = clean(body.cat, 60);
@@ -175,7 +187,7 @@ function formatDeliveryAddress(draft) {
   return clean(draft.address, 240);
 }
 
-function orderDraft(draft, clock, menuById = defaultMenuById) {
+function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0 } = {}) {
   if (!draft || typeof draft.id !== 'string' || !uuid.test(draft.id) ||
       !['MESA', 'DELIVERY', 'RECOJO'].includes(draft.channel)) {
     throw new RangeError('Revisa los datos y los productos del pedido.');
@@ -205,7 +217,8 @@ function orderDraft(draft, clock, menuById = defaultMenuById) {
   }
 
   const items = validateOrderItems(draft.items, { menuById });
-  const tapers = delivery || takeaway ? automaticTaperCount(items) : 0;
+  const automaticTapers = delivery || takeaway ? automaticTaperCount(items) : 0;
+  const tapers = automaticTapers + manualTapers;
   const num = draft.id.replace(/-/g, '').slice(0, 12).toUpperCase();
   return {
     id: draft.id,
@@ -254,13 +267,13 @@ async function currentRevision(db) {
   return { revision: row?.revision || null, updatedAt: row?.updated_at || null };
 }
 
-async function createOrder(db, draft, now = new Date(), menuById = defaultMenuById) {
+async function createOrder(db, draft, now = new Date(), menuById = defaultMenuById, options = {}) {
   const clock = limaClock(now);
   const businessStatus = await getBusinessStatus(db, now);
   if (!businessStatus.open) {
     return reject(businessStatus.message, 403, { closed: true, businessStatus });
   }
-  const order = orderDraft(draft, clock, menuById);
+  const order = orderDraft(draft, clock, menuById, options);
   const shift = await ensureTodayOpenShift(db, clock.businessDate, clock.iso);
   const nextRevision = crypto.randomUUID();
 
@@ -487,6 +500,47 @@ export async function onRequest({ request, env }) {
     }
 
     if (role !== 'admin') return reject('Solo Admin puede acceder a esta sección.', 403);
+
+    if (path === '/api/admin/orders' && method === 'POST') {
+      const draft = await input(request, 24000) || {};
+      const manualTapers = draft.manualTapers ?? 0;
+      if (typeof manualTapers !== 'number' || !Number.isInteger(manualTapers) || manualTapers < 0 || manualTapers > 99) {
+        return reject('La cantidad de táperes adicionales debe ser un número entero entre 0 y 99.', 400);
+      }
+      const menuById = new Map((await loadCatalogProducts(db, { includeRetired: false })).map(product => [product.id, product]));
+      return await createOrder(db, draft, now, menuById, { manualTapers });
+    }
+
+    if (path === '/api/attendance' && method === 'GET') {
+      const date = url.searchParams.get('date');
+      if (!validAttendanceDate(date)) return reject('Selecciona una fecha válida para consultar los ingresos.', 400);
+      const { results } = await db.prepare(
+        'SELECT id, employee_name, business_date, clock_in, note, created_iso FROM staff_attendance WHERE business_date = ? ORDER BY clock_in ASC, created_iso ASC'
+      ).bind(date).all();
+      return json({ ok: true, date, records: results.map(row => ({
+        id: row.id,
+        employeeName: row.employee_name,
+        date: row.business_date,
+        clockIn: row.clock_in,
+        note: row.note,
+        createdAt: row.created_iso
+      })) });
+    }
+
+    if (path === '/api/attendance' && method === 'POST') {
+      const body = await input(request, 2048) || {};
+      const employeeName = clean(body.employeeName, 80);
+      const note = clean(body.note, 160);
+      if (employeeName.length < 2 || !validAttendanceDate(body.date) || !validAttendanceTime(body.clockIn)) {
+        return reject('Ingresa el nombre, la fecha y una hora de ingreso válidos.', 400);
+      }
+      const id = crypto.randomUUID();
+      const createdAt = clock.iso;
+      await db.prepare(
+        'INSERT INTO staff_attendance (id, business_date, employee_name, clock_in, note, created_iso) VALUES (?, ?, ?, ?, ?, ?)'
+      ).bind(id, body.date, employeeName, body.clockIn, note, createdAt).run();
+      return json({ ok: true, record: { id, date: body.date, employeeName, clockIn: body.clockIn, note, createdAt } }, 201);
+    }
 
     if (path === '/api/catalog' && method === 'GET') {
       return json({ ok: true, products: await loadCatalogProducts(db) });
@@ -992,11 +1046,13 @@ export async function onRequest({ request, env }) {
       const station = ['COCINA', 'BARRA'].includes(body.station) ? body.station : null;
       const unit = ['und', 'bot', 'g', 'ml', 'porc', 'oz', 'kg', 'lt'].includes(body.unit) ? body.unit : null;
       const minStock = stockQty(body.minStock);
-      if (!name || !station || !unit || !Number.isFinite(minStock) || minStock < 0) {
+      const cost = Number(body.cost ?? 0);
+      if (!name || !station || !unit || !Number.isFinite(minStock) || minStock < 0 || !Number.isFinite(cost) || cost < 0 || cost > 100000) {
         return reject('Revisa los datos del insumo.', 400);
       }
       const { results: existing } = await db.prepare('SELECT code, name FROM ingredients').all();
-      if (existing.some(row => row.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'))) {
+      const duplicate = await db.prepare('SELECT id FROM ingredients WHERE archived_at IS NULL AND lower(name) = lower(?)').bind(name).first();
+      if (duplicate) {
         return reject('Ya existe un insumo con ese nombre.', 409);
       }
       const usedCodes = new Set(existing.map(row => row.code));
@@ -1006,11 +1062,72 @@ export async function onRequest({ request, env }) {
       await db.batch([
         db.prepare(
           `INSERT INTO ingredients (id, code, name, station, unit, stock, min_stock, cost)
-           VALUES (?, ?, ?, ?, ?, 0, ?, 0)`
-        ).bind('ing_' + crypto.randomUUID(), 'IN-' + padNum(number, 2), name, station, unit, minStock),
+           VALUES (?, ?, ?, ?, ?, 0, ?, ?)`
+        ).bind('ing_' + crypto.randomUUID(), 'IN-' + padNum(number, 2), name, station, unit, minStock, roundMoney(cost)),
         revisionBumpStatement(db, nextRev)
       ]);
       return json({ ok: true, revision: nextRev }, 201);
+    }
+
+    const ingredientMatch = path.match(/^\/api\/inventory\/ingredients\/([^/]+)$/);
+    if (ingredientMatch && method === 'PUT') {
+      const id = decodeURIComponent(ingredientMatch[1]);
+      const existing = await db.prepare('SELECT * FROM ingredients WHERE id = ? AND archived_at IS NULL').bind(id).first();
+      if (!existing) return reject('Insumo no encontrado.', 404);
+      const body = await input(request, 2048) || {};
+      const name = clean(body.name || '', 100);
+      const station = ['COCINA', 'BARRA'].includes(body.station) ? body.station : null;
+      const unit = ['und', 'bot', 'g', 'ml', 'porc', 'oz', 'kg', 'lt'].includes(body.unit) ? body.unit : null;
+      const minStock = stockQty(body.minStock);
+      const cost = Number(body.cost);
+      if (!name || !station || !unit || !Number.isFinite(minStock) || minStock < 0 || !Number.isFinite(cost) || cost < 0 || cost > 100000) {
+        return reject('Revisa los datos del insumo.', 400);
+      }
+      const duplicate = await db.prepare('SELECT id FROM ingredients WHERE archived_at IS NULL AND lower(name) = lower(?) AND id != ?').bind(name, id).first();
+      if (duplicate) return reject('Ya existe otro insumo activo con ese nombre.', 409);
+      if (unit !== existing.unit) {
+        const recipe = await db.prepare('SELECT COUNT(*) AS count FROM pos_recipes WHERE ingredient_id = ? AND qty > 0').bind(id).first();
+        if (stockQty(existing.stock) !== 0 || Number(recipe?.count) > 0) {
+          return reject('Solo puedes cambiar la unidad con stock en cero y sin recetas vinculadas.', 409);
+        }
+      }
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare('UPDATE ingredients SET name = ?, station = ?, unit = ?, min_stock = ?, cost = ? WHERE id = ? AND archived_at IS NULL')
+          .bind(name, station, unit, minStock, roundMoney(cost), id),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, revision: nextRev });
+    }
+
+    if (ingredientMatch && method === 'DELETE') {
+      const id = decodeURIComponent(ingredientMatch[1]);
+      const existing = await db.prepare('SELECT * FROM ingredients WHERE id = ? AND archived_at IS NULL').bind(id).first();
+      if (!existing) return reject('Insumo no encontrado.', 404);
+      if (stockQty(existing.stock) !== 0) return reject('Antes de archivar el insumo, registra un conteo físico de cero en Ajustar stock.', 409);
+      const recipe = await db.prepare('SELECT COUNT(*) AS count FROM pos_recipes WHERE ingredient_id = ? AND qty > 0').bind(id).first();
+      if (Number(recipe?.count) > 0) return reject('Este insumo está vinculado a recetas. Retíralo de esas recetas antes de archivarlo.', 409);
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare('UPDATE ingredients SET archived_at = ? WHERE id = ? AND archived_at IS NULL').bind(clock.iso, id),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, revision: nextRev });
+    }
+
+    const ingredientRestoreMatch = path.match(/^\/api\/inventory\/ingredients\/([^/]+)\/restore$/);
+    if (ingredientRestoreMatch && method === 'POST') {
+      const id = decodeURIComponent(ingredientRestoreMatch[1]);
+      const existing = await db.prepare('SELECT * FROM ingredients WHERE id = ? AND archived_at IS NOT NULL').bind(id).first();
+      if (!existing) return reject('Insumo archivado no encontrado.', 404);
+      const duplicate = await db.prepare('SELECT id FROM ingredients WHERE archived_at IS NULL AND lower(name) = lower(?)').bind(existing.name).first();
+      if (duplicate) return reject('Ya hay un insumo activo con ese nombre. Cámbiale el nombre antes de restaurar.', 409);
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare('UPDATE ingredients SET archived_at = NULL WHERE id = ? AND archived_at IS NOT NULL').bind(id),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, revision: nextRev });
     }
 
     if (path === '/api/inventory/adjust' && method === 'POST') {
@@ -1021,7 +1138,7 @@ export async function onRequest({ request, env }) {
       if (!body.ingredientId || !type || !reason || !Number.isFinite(quantity) || quantity < 0 || (type !== 'CONTEO' && quantity <= 0)) {
         return reject('Revisa los datos del ajuste de stock.', 400);
       }
-      const ing = await db.prepare('SELECT * FROM ingredients WHERE id = ?').bind(body.ingredientId).first();
+      const ing = await db.prepare('SELECT * FROM ingredients WHERE id = ? AND archived_at IS NULL').bind(body.ingredientId).first();
       if (!ing) return reject('Insumo no encontrado.', 404);
       const prev = stockQty(ing.stock);
       const next = type === 'CONTEO' ? quantity : stockQty(prev + (type === 'ENTRADA' ? quantity : -quantity));
@@ -1033,19 +1150,69 @@ export async function onRequest({ request, env }) {
         db.prepare('UPDATE ingredients SET stock = ? WHERE id = ?').bind(next, ing.id),
         db.prepare(
           `INSERT INTO kardex_movements
-            (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, ingredient_id, business_date, created_iso)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).bind(`k${nextKardex}`, clock.dateTimeLabel, ing.name, type, reason, prev, delta, next, ing.unit, ing.id, clock.businessDate, clock.iso),
+            (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, station, ingredient_id, business_date, created_iso)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(`k${nextKardex}`, clock.dateTimeLabel, ing.name, type, reason, prev, delta, next, ing.unit, ing.station, ing.id, clock.businessDate, clock.iso),
         db.prepare("INSERT OR REPLACE INTO pos_counters (name, val) VALUES ('kardex', ?)").bind(nextKardex),
         revisionBumpStatement(db, nextRev)
       ]);
       return json({ ok: true, revision: nextRev, nextStock: next });
     }
 
+    const kardexCorrectionMatch = path.match(/^\/api\/inventory\/kardex\/([^/]+)\/correction$/);
+    if (kardexCorrectionMatch && method === 'POST') {
+      const movementId = decodeURIComponent(kardexCorrectionMatch[1]);
+      const body = await input(request, 2048) || {};
+      const reason = clean(body.reason || '', 140);
+      if (reason.length < 3) return reject('Escribe un motivo para la corrección.', 400);
+      const original = await db.prepare('SELECT * FROM kardex_movements WHERE id = ?').bind(movementId).first();
+      if (!original || original.correction_of || stockQty(original.qty) === 0) {
+        return reject('Este movimiento no se puede corregir.', 409);
+      }
+      if (!original.ingredient_id) return reject('Este movimiento antiguo no tiene un insumo asociado. Corrige el saldo desde Ajustar stock.', 409);
+      const existingCorrection = await db.prepare('SELECT id FROM kardex_movements WHERE correction_of = ?').bind(original.id).first();
+      if (existingCorrection) return reject('Este movimiento ya tiene una corrección registrada.', 409);
+      const ing = await db.prepare('SELECT * FROM ingredients WHERE id = ? AND archived_at IS NULL').bind(original.ingredient_id).first();
+      if (!ing) return reject('Restaura el insumo antes de corregir su movimiento.', 409);
+      if (ing.unit !== original.unit) return reject('La unidad actual del insumo cambió. Corrige el saldo con un ajuste físico.', 409);
+
+      const delta = stockQty(-stockQty(original.qty));
+      const counterRow = await db.prepare("SELECT val FROM pos_counters WHERE name = 'kardex'").first();
+      const nextKardex = (Number(counterRow?.val) || 0) + 1;
+      const correctionId = `k${nextKardex}_${crypto.randomUUID().replaceAll('-', '').slice(0, 8)}`;
+      const nextRev = crypto.randomUUID();
+      try {
+        const results = await db.batch([
+          db.prepare('UPDATE ingredients SET stock = stock + ? WHERE id = ? AND archived_at IS NULL').bind(delta, ing.id),
+          db.prepare(
+            `INSERT INTO kardex_movements
+              (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, station, ingredient_id, order_id, business_date, created_iso, correction_of)
+             SELECT ?, ?, ?, 'CORRECCION', ?, stock - ?, ?, stock, ?, ?, ?, NULL, ?, ?, ?
+             FROM ingredients WHERE id = ? AND archived_at IS NULL`
+          ).bind(
+            correctionId, clock.dateTimeLabel, ing.name, `Corrección de ${original.id}: ${reason}`,
+            delta, delta, ing.unit, original.station || ing.station, ing.id, clock.businessDate, clock.iso, original.id, ing.id
+          ),
+          db.prepare(
+            `INSERT INTO pos_counters (name, val) VALUES ('kardex', ?)
+             ON CONFLICT(name) DO UPDATE SET val = MAX(pos_counters.val, excluded.val)`
+          ).bind(nextKardex),
+          revisionBumpStatement(db, nextRev)
+        ]);
+        if (!results[1]?.meta?.changes) return reject('El insumo cambió de estado. Actualiza la página e inténtalo de nuevo.', 409);
+      } catch (error) {
+        const correction = await db.prepare('SELECT id FROM kardex_movements WHERE correction_of = ?').bind(original.id).first();
+        if (correction) return reject('Este movimiento ya tiene una corrección registrada.', 409);
+        throw error;
+      }
+      const current = await db.prepare('SELECT stock FROM ingredients WHERE id = ?').bind(ing.id).first();
+      return json({ ok: true, correctionId, nextStock: stockQty(current?.stock), revision: nextRev }, 201);
+    }
+
     if (path === '/api/inventory/recipes' && method === 'PUT') {
       const body = await input(request, 1024) || {};
       const product = await findCatalogProduct(db, body.productId);
-      const ing = await db.prepare('SELECT id FROM ingredients WHERE id = ?').bind(body.ingredientId || '').first();
+      const ing = await db.prepare('SELECT id FROM ingredients WHERE id = ? AND archived_at IS NULL').bind(body.ingredientId || '').first();
       const quantity = stockQty(body.quantity);
       if (!product || !ing || !Number.isFinite(quantity) || quantity < 0) {
         return reject('Datos de receta inválidos.', 400);
@@ -1065,6 +1232,8 @@ export async function onRequest({ request, env }) {
       const category = clean(body.category || '', 80);
       const contact = clean(body.contact || '', 100);
       if (!name) return reject('Ingresa el nombre o razón social del proveedor.', 400);
+      const duplicate = await db.prepare('SELECT id FROM pos_suppliers WHERE archived_at IS NULL AND lower(name) = lower(?)').bind(name).first();
+      if (duplicate) return reject('Ya existe un proveedor activo con ese nombre.', 409);
       const nextRev = crypto.randomUUID();
       await db.batch([
         db.prepare('INSERT INTO pos_suppliers (id, ruc, name, category, contact) VALUES (?, ?, ?, ?, ?)')
@@ -1072,6 +1241,55 @@ export async function onRequest({ request, env }) {
         revisionBumpStatement(db, nextRev)
       ]);
       return json({ ok: true, revision: nextRev }, 201);
+    }
+
+    const supplierMatch = path.match(/^\/api\/suppliers\/([^/]+)$/);
+    if (supplierMatch && method === 'PUT') {
+      const id = decodeURIComponent(supplierMatch[1]);
+      const existing = await db.prepare('SELECT * FROM pos_suppliers WHERE id = ? AND archived_at IS NULL').bind(id).first();
+      if (!existing) return reject('Proveedor no encontrado.', 404);
+      const body = await input(request, 2048) || {};
+      const name = clean(body.name || '', 100);
+      const ruc = clean(body.ruc || '', 20) || '-';
+      const category = clean(body.category || '', 80) || 'Insumos';
+      const contact = clean(body.contact || '', 100) || '-';
+      if (!name) return reject('Ingresa el nombre o razón social del proveedor.', 400);
+      const duplicate = await db.prepare('SELECT id FROM pos_suppliers WHERE archived_at IS NULL AND lower(name) = lower(?) AND id != ?').bind(name, id).first();
+      if (duplicate) return reject('Ya existe otro proveedor activo con ese nombre.', 409);
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare('UPDATE pos_suppliers SET name = ?, ruc = ?, category = ?, contact = ? WHERE id = ? AND archived_at IS NULL')
+          .bind(name, ruc, category, contact, id),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, revision: nextRev });
+    }
+
+    if (supplierMatch && method === 'DELETE') {
+      const id = decodeURIComponent(supplierMatch[1]);
+      const existing = await db.prepare('SELECT id FROM pos_suppliers WHERE id = ? AND archived_at IS NULL').bind(id).first();
+      if (!existing) return reject('Proveedor no encontrado.', 404);
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare('UPDATE pos_suppliers SET archived_at = ? WHERE id = ? AND archived_at IS NULL').bind(clock.iso, id),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, revision: nextRev });
+    }
+
+    const supplierRestoreMatch = path.match(/^\/api\/suppliers\/([^/]+)\/restore$/);
+    if (supplierRestoreMatch && method === 'POST') {
+      const id = decodeURIComponent(supplierRestoreMatch[1]);
+      const existing = await db.prepare('SELECT * FROM pos_suppliers WHERE id = ? AND archived_at IS NOT NULL').bind(id).first();
+      if (!existing) return reject('Proveedor archivado no encontrado.', 404);
+      const duplicate = await db.prepare('SELECT id FROM pos_suppliers WHERE archived_at IS NULL AND lower(name) = lower(?)').bind(existing.name).first();
+      if (duplicate) return reject('Ya hay un proveedor activo con ese nombre. Cámbiale el nombre antes de restaurar.', 409);
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare('UPDATE pos_suppliers SET archived_at = NULL WHERE id = ? AND archived_at IS NOT NULL').bind(id),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, revision: nextRev });
     }
 
     if (path === '/api/purchases' && method === 'POST') {
@@ -1095,13 +1313,13 @@ export async function onRequest({ request, env }) {
         db.prepare('UPDATE ingredients SET stock = ?, cost = ? WHERE id = ?').bind(next, unitCost, ing.id),
         db.prepare(
           `INSERT INTO kardex_movements
-            (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, ingredient_id, business_date, created_iso)
-           VALUES (?, ?, ?, 'ENTRADA', ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).bind(`k${nextKardex}`, clock.dateTimeLabel, ing.name, `Compra ${doc}`, prev, qty, next, ing.unit, ing.id, clock.businessDate, clock.iso),
+            (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, station, ingredient_id, business_date, created_iso)
+           VALUES (?, ?, ?, 'ENTRADA', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(`k${nextKardex}`, clock.dateTimeLabel, ing.name, `Compra ${doc}`, prev, qty, next, ing.unit, ing.station, ing.id, clock.businessDate, clock.iso),
         db.prepare(
-          `INSERT INTO pos_purchases (id, business_date, date_label, doc, supplier, item, ingredient_id, qty, total, created_iso)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).bind('pur_' + crypto.randomUUID().slice(0, 12), clock.businessDate, clock.dateTimeLabel, doc, supplier, `${ing.name} (${qty} ${ing.unit})`, ing.id, qty, total, clock.iso),
+          `INSERT INTO pos_purchases (id, business_date, date_label, doc, supplier, item, ingredient_id, qty, total, created_iso, kardex_movement_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind('pur_' + crypto.randomUUID().slice(0, 12), clock.businessDate, clock.dateTimeLabel, doc, supplier, `${ing.name} (${qty} ${ing.unit})`, ing.id, qty, total, clock.iso, `k${nextKardex}`),
         db.prepare("INSERT OR REPLACE INTO pos_counters (name, val) VALUES ('kardex', ?)").bind(nextKardex),
         revisionBumpStatement(db, nextRev)
       ]);

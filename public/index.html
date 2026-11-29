@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <script>
-    if (/^#(?:admin|modulos|personal|nuevo-pedido|carta-admin|gestion(?:=|$)|qr|configuracion|roles|chef(?:=|$)|estacion=)/.test(location.hash)) {
+    if (/^#(?:admin|modulos|personal|asistencia|nuevo-pedido|carta-admin|gestion(?:=|$)|qr|configuracion|roles|chef(?:=|$)|estacion=)/.test(location.hash)) {
       document.documentElement.setAttribute('data-staff-loading', '');
     }
   </script>
@@ -83,9 +83,10 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
-<link rel="stylesheet" href="./brand.css?v=20261128-modern-loader-1">
-<link rel="stylesheet" href="./carta-publica.css?v=20261128-pan-x">
-<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261127-black-gold">
+<link rel="stylesheet" href="./brand.css?v=20261128-inventory-crud-1">
+<link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-tapers-1">
+<link rel="stylesheet" href="./carta-publica.css?v=20261129-book-page-turn">
+<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261129-closed-modal-refine-4">
 </head>
 <body data-public-menu class="antialiased overflow-x-hidden">
 
@@ -190,6 +191,61 @@
         </section>
 
         <section id="view-nuevo-pedido" class="role-view hidden" aria-labelledby="pos-header-title"></section>
+
+        <section id="view-asistencia" class="role-view hidden" aria-labelledby="attendance-title">
+          <div class="attendance-page">
+            <header class="attendance-page-head">
+              <div class="attendance-heading-icon" aria-hidden="true"><i data-lucide="user-check"></i></div>
+              <div>
+                <h1 id="attendance-title">Ingreso del personal</h1>
+                <p>Registra la hora de llegada y revisa el orden de ingreso de cada jornada.</p>
+              </div>
+            </header>
+
+            <div class="attendance-toolbar pos-card">
+              <label for="attendance-date">Fecha de trabajo</label>
+              <input id="attendance-date" type="date" required>
+              <span id="attendance-day-count" class="attendance-count">0 ingresos</span>
+            </div>
+
+            <div class="attendance-layout">
+              <form id="attendance-form" class="pos-card attendance-form">
+                <div class="pos-card-header">
+                  <h2>Registrar ingreso</h2>
+                </div>
+                <label for="attendance-name">Nombre del personal</label>
+                <input id="attendance-name" name="employeeName" type="text" required minlength="2" maxlength="80" autocomplete="off" placeholder="Nombre y apellido">
+                <label for="attendance-time">Hora de ingreso</label>
+                <input id="attendance-time" name="clockIn" type="time" required step="60">
+                <label for="attendance-note">Nota <span>(opcional)</span></label>
+                <input id="attendance-note" name="note" type="text" maxlength="160" autocomplete="off" placeholder="Ej. Turno de cocina">
+                <p id="attendance-form-status" class="attendance-form-status" role="status" aria-live="polite"></p>
+                <button id="attendance-submit" type="submit" class="pos-btn pos-btn-primary">
+                  <i data-lucide="plus" aria-hidden="true"></i><span>Guardar ingreso</span>
+                </button>
+              </form>
+
+              <section class="pos-card attendance-records" aria-labelledby="attendance-list-title">
+                <div class="pos-card-header">
+                  <div>
+                    <h2 id="attendance-list-title">Orden de ingreso</h2>
+                    <p id="attendance-list-date">Entradas de la jornada seleccionada</p>
+                  </div>
+                  <button type="button" id="attendance-refresh" class="pos-btn pos-btn-secondary pos-btn-sm" aria-label="Actualizar ingresos">
+                    <i data-lucide="refresh-cw" aria-hidden="true"></i><span>Actualizar</span>
+                  </button>
+                </div>
+                <div id="attendance-list" class="attendance-record-list" aria-live="polite"></div>
+                <div id="attendance-empty" class="attendance-empty" hidden>
+                  <i data-lucide="calendar-clock" aria-hidden="true"></i>
+                  <strong>Sin ingresos registrados</strong>
+                  <span>Los ingresos de esta fecha aparecerán aquí, ordenados por hora.</span>
+                </div>
+                <p id="attendance-load-status" class="attendance-load-status" role="status" aria-live="polite"></p>
+              </section>
+            </div>
+          </div>
+        </section>
 
     <!-- ==================== VIEW 1: CARTA DIGITAL CLIENTE (QR MESA / DELIVERY) ==================== -->
     <section id="view-cliente" class="role-view space-y-5">
@@ -671,6 +727,11 @@
             <option value="bajo">Stock bajo</option>
             <option value="optimo">Óptimo</option>
           </select>
+          <select id="inv-filter-lifecycle" class="pos-filter-select" aria-label="Filtrar insumos activos o archivados">
+            <option value="active">Insumos activos</option>
+            <option value="archived">Archivados</option>
+            <option value="ALL">Todos los insumos</option>
+          </select>
           <div class="pos-filter-actions">
             <button type="button" id="btn-open-ingredient" class="pos-btn pos-btn-secondary pos-btn-sm"><i data-lucide="package-plus" aria-hidden="true"></i><span>Nuevo insumo</span></button>
             <button type="button" id="btn-open-recipes" class="pos-btn pos-btn-secondary pos-btn-sm"><i data-lucide="clipboard-list" aria-hidden="true"></i><span>Recetas</span></button>
@@ -688,6 +749,7 @@
                 <th class="text-right">Mínimo</th>
                 <th class="text-right">Costo unit.</th>
                 <th class="text-center">Estado</th>
+                <th><span class="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody id="inv-tbody"></tbody>
@@ -712,6 +774,7 @@
             <option value="ALL">Todos los tipos</option>
             <option value="ENTRADA">Entradas (+)</option>
             <option value="SALIDA">Salidas (-)</option>
+            <option value="CORRECCION">Correcciones</option>
           </select>
           <input id="kardex-filter-date" type="date" class="pos-filter-select" aria-label="Filtrar Kardex por fecha">
           <button type="button" id="btn-kardex-clear" class="pos-btn pos-btn-subtle pos-btn-sm" hidden>Limpiar</button>
@@ -733,6 +796,7 @@
                 <th class="text-right">Ant.</th>
                 <th class="text-right">Cant.</th>
                 <th class="text-right">Saldo</th>
+                <th><span class="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody id="kardex-tbody"></tbody>
@@ -752,6 +816,11 @@
               <i data-lucide="shopping-cart" aria-hidden="true"></i><span>Compras al Kardex</span>
             </button>
           </div>
+          <select id="suppliers-filter-lifecycle" class="pos-filter-select" aria-label="Filtrar proveedores activos o archivados">
+            <option value="active">Proveedores activos</option>
+            <option value="archived">Archivados</option>
+            <option value="ALL">Todos los proveedores</option>
+          </select>
           <div class="pos-dash-cta-group">
             <button type="button" id="btn-open-supplier" class="pos-btn pos-btn-secondary pos-btn-sm"><i data-lucide="user-plus" aria-hidden="true"></i><span>Nuevo proveedor</span></button>
             <button type="button" id="btn-open-purchase" class="pos-btn pos-btn-primary pos-btn-sm"><i data-lucide="plus" aria-hidden="true"></i><span>Registrar compra</span></button>
@@ -1241,16 +1310,15 @@
   <dialog id="business-closed-modal" class="business-closed-modal" aria-labelledby="closed-modal-title" aria-describedby="closed-modal-message">
     <div class="business-closed-modal-card">
       <div class="business-closed-modal-top">
-        <span id="closed-modal-badge" class="business-closed-pill">Local cerrado hoy</span>
+        <span id="closed-modal-badge" class="business-closed-pill">
+          <span id="closed-modal-badge-label" class="business-closed-pill-label">Local cerrado hoy</span>
+        </span>
         <button type="button" id="btn-close-closed-modal" class="business-closed-x" aria-label="Cerrar aviso">
           <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </div>
       <div class="business-closed-modal-body">
-        <div class="business-closed-modal-icon" aria-hidden="true">
-          <i data-lucide="clock"></i>
-        </div>
-        <h2 id="closed-modal-title">Hoy el local está cerrado</h2>
+        <h2 id="closed-modal-title" class="sr-only">Hoy el local está cerrado</h2>
         <p id="closed-modal-message">No se atiende hoy.</p>
         <p class="business-closed-sub">Puedes explorar toda la carta, pero el envío de pedidos está deshabilitado por hoy.</p>
       </div>
@@ -1302,6 +1370,8 @@
       <button type="button" data-close-inventory aria-label="Cerrar"><i data-lucide="x" aria-hidden="true"></i></button>
     </header>
     <form id="inventory-ingredient-form" class="inventory-form">
+      <label for="ingredient-code">Código del insumo</label>
+      <input id="ingredient-code" type="text" readonly placeholder="Se asigna al crear">
       <label for="ingredient-name">Nombre</label>
       <input id="ingredient-name" type="text" maxlength="80" required>
       <label for="ingredient-station">Estación</label>
@@ -1310,8 +1380,27 @@
       <select id="ingredient-unit"><option value="und">Unidades</option><option value="g">Gramos</option><option value="ml">Mililitros</option><option value="porc">Porciones</option><option value="bot">Botellas</option><option value="oz">Onzas</option></select>
       <label for="ingredient-minimum">Stock mínimo</label>
       <input id="ingredient-minimum" type="number" min="0" value="0" max="1000000" required>
+      <label for="ingredient-cost">Costo unitario (S/)</label>
+      <input id="ingredient-cost" type="number" min="0" max="100000" step="0.01" value="0" required>
+      <p>El stock se cambia desde «Ajustar stock» para dejar el movimiento registrado en Kardex.</p>
       <p id="ingredient-error" role="alert"></p>
       <button type="submit" class="admin-tool admin-tool-primary">Crear insumo</button>
+    </form>
+  </dialog>
+
+  <dialog id="kardex-correction-dialog" class="prep-dialog management-dialog" aria-labelledby="kardex-correction-title">
+    <header>
+      <h2 id="kardex-correction-title">Corregir movimiento</h2>
+      <button type="button" data-close-inventory aria-label="Cerrar"><i data-lucide="x" aria-hidden="true"></i></button>
+    </header>
+    <form id="kardex-correction-form" class="p-5 space-y-3 text-sm">
+      <p id="kardex-correction-summary" class="pos-cell-meta"></p>
+      <p class="kardex-correction-note">El registro original se conserva. Se añadirá otro movimiento que compensa su cantidad y saldo.</p>
+      <label for="kardex-correction-reason">Motivo de la corrección</label>
+      <textarea id="kardex-correction-reason" rows="3" maxlength="140" required placeholder="Ej. Se digitó dos veces la compra"></textarea>
+      <input id="kardex-correction-id" type="hidden">
+      <div id="kardex-correction-error" role="alert"></div>
+      <button type="submit" class="admin-tool admin-tool-primary">Registrar corrección</button>
     </form>
   </dialog>
 
@@ -1412,6 +1501,7 @@
       <button type="button" data-close-modal="modal-supplier" aria-label="Cerrar"><i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i></button>
     </header>
     <form id="form-supplier" class="p-5 space-y-3 text-xs">
+      <input id="sup-id" type="hidden">
       <div>
         <label for="sup-name" class="block font-bold text-slate-700 mb-1">Razón Social / Nombre</label>
         <input id="sup-name" type="text" required maxlength="100" placeholder="Ej. Carnes del Sur SAC" class="w-full px-3 py-2 rounded-lg border border-slate-200" />
@@ -1432,7 +1522,7 @@
       </div>
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" data-close-modal="modal-supplier" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-bold">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar proveedor</button>
+        <button id="supplier-submit" type="submit" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar proveedor</button>
       </div>
     </form>
   </dialog>
@@ -1489,7 +1579,7 @@
     import { MENU as DEFAULT_MENU, EXTRAS, WING_FLAVORS } from './catalog.js?v=20261127c';
     import { runBixolon, thermalReceiptText } from './bixolon.js';
     import { formatElapsedMinutesLabel, formatPrepCompletion, orderStations, prepHistory, preparationStartedAt, stationReady } from './preparation.js?v=20261127i';
-    import { automaticTaperCount, priceOrder, isOrderCharge } from './order-pricing.js?v=20261128a';
+    import { automaticTaperCount, priceOrder, isOrderCharge, TAPER_PRICE } from './order-pricing.js?v=20261128a';
     import { receiptLogo } from './receipt-logo.js';
     import { receiptPdf } from './receipt-pdf.js';
     import { menuPages, drinkOptions } from './visual-menu.js?v=20261127c';
@@ -1514,7 +1604,7 @@
       getMoreDrawerGroups,
       getHeaderMeta,
       renderNavBadgeText
-    } from './pos/shell.js?v=20261127i';
+    } from './pos/shell.js?v=20261129-attendance-1';
     import {
       computeDashboardModel,
       renderDashboardHtml,
@@ -1534,7 +1624,7 @@
       renderReportsMobileHtml,
       renderQrTablesGridHtml,
       renderRolesCardsHtml
-    } from './pos/admin-views.js?v=20261127i';
+    } from './pos/admin-views.js?v=20261128-inventory-crud-1';
     import {
       NP_CATEGORIES,
       filterPosProducts,
@@ -1542,7 +1632,7 @@
       renderNuevoPedidoCategoryTabsHtml,
       renderNuevoPedidoProductsHtml,
       renderNuevoPedidoCartItemsHtml
-    } from './pos/order-entry.js?v=20261127i';
+    } from './pos/order-entry.js?v=20261129-manual-tapers-1';
 
     (function () {
       'use strict';
@@ -1639,6 +1729,7 @@
         npCategory: 'Todos',
         npSearch: '',
         npDrawerOpen: false,
+        npManualTapers: 0,
         npPreviewingPdf: false,
         adminFilter: 'POR_APROBAR',
         selectedAdminOrderId: '',
@@ -1647,10 +1738,12 @@
         invSearch: '',
         invStation: 'ALL',
         invStatus: 'ALL',
+        invLifecycle: 'active',
         kardexStation: 'ALL',
         kardexType: 'ALL',
         kardexDate: '',
         suppliersSubtab: 'directory',
+        suppliersLifecycle: 'active',
         cajaSubtab: 'actual',
         boletasSearch: '',
         kdsFullscreen: false,
@@ -1665,7 +1758,12 @@
         reportDate: '',
         reportCache: null,
         reportLoading: false,
-        submittingOrder: false
+        submittingOrder: false,
+        attendanceDate: '',
+        attendanceRecords: [],
+        attendanceLoadedDate: '',
+        attendanceLoading: false,
+        attendanceErrorDate: ''
       };
       try {
         ui.sidebarCollapsed = localStorage.getItem('pos-sidebar-collapsed') === '1';
@@ -2789,7 +2887,7 @@
         if (role === 'cliente') return true;
         if (!staffReady) return false;
         if (['modulos', 'chef', 'configuracion'].includes(role)) return true;
-        return staffArea === 'admin' && ['admin', 'nuevo-pedido', 'gestion', 'qr', 'roles'].includes(role);
+        return staffArea === 'admin' && ['admin', 'nuevo-pedido', 'gestion', 'asistencia', 'qr', 'roles'].includes(role);
       }
 
       function syncStaffHash(role, { pushHistory = false } = {}) {
@@ -2798,6 +2896,7 @@
           : role === 'nuevo-pedido' ? '#nuevo-pedido'
           : role === 'cliente' ? '#carta-admin'
           : role === 'gestion' ? '#gestion=' + ui.gestionSubtab
+          : role === 'asistencia' ? '#asistencia'
           : role === 'chef' ? (scannedPrepCode ? '#chef=' + scannedPrepCode : '#estacion=' + (prepStation === 'BARRA' ? 'barra' : 'cocina'))
           : role === 'qr' ? '#qr'
           : role === 'configuracion' ? '#configuracion'
@@ -2843,6 +2942,7 @@
         else if (ui.role === 'admin') renderAdmin();
         else if (ui.role === 'chef') renderChef();
         else if (ui.role === 'gestion') renderGestion();
+        else if (ui.role === 'asistencia') renderAttendancePage();
         else if (ui.role === 'qr') renderQrPage();
         else if (ui.role === 'configuracion') renderConfigPage();
         else if (ui.role === 'roles') renderRolesPage();
@@ -2973,12 +3073,12 @@
             autoClosingClosedModal = false;
           }
         } else if (closedModalEl) {
-          const badge = bs.isSunday ? 'Domingo · Cerrado' : 'Local cerrado';
+          const badge = bs.isSunday ? 'Domingo Cerrado' : 'Local cerrado';
           const title = bs.isSunday ? 'Cerrado los domingos' : 'Hoy el local está cerrado';
           const detail = bs.message || (bs.isSunday
             ? 'Los domingos no abrimos el local.'
             : 'No se atiende hoy.');
-          document.getElementById('closed-modal-badge').textContent = badge;
+          document.getElementById('closed-modal-badge-label').textContent = badge;
           document.getElementById('closed-modal-title').textContent = title;
           document.getElementById('closed-modal-message').textContent = detail;
           const statusKey = closedStatusKey(bs);
@@ -3225,21 +3325,40 @@
 
         syncNpDeliveryLocationUI();
 
+        if (!units) ui.npManualTapers = 0;
+        const automaticTapers = units ? packaging.tapers : 0;
+        const manualTapers = units ? ui.npManualTapers : 0;
+        const totalTapers = automaticTapers + manualTapers;
         const { total, fee } = priceOrder(ui.clientCart, {
           ...packaging,
+          tapers: totalTapers,
           channel: ui.clientMode,
           paymentMethod: ui.clientDelPay
         });
-        const taperCharge = units ? packaging.tapers : 0;
+        const taperCharge = automaticTapers * TAPER_PRICE;
         const bdEl = document.getElementById('np-order-breakdown');
         if (bdEl) bdEl.hidden = units === 0;
         const subTotalEl = document.getElementById('np-subtotal');
-        if (subTotalEl) subTotalEl.textContent = money(total - taperCharge - fee);
+        if (subTotalEl) subTotalEl.textContent = money(total - taperCharge - manualTapers * TAPER_PRICE - fee);
         const taperRow = document.getElementById('np-taper-charge');
         if (taperRow) {
           taperRow.hidden = !taperCharge;
-          taperRow.querySelector('dt').textContent = `Táperes automáticos (${taperCharge})`;
+          taperRow.querySelector('dt').textContent = `Táperes automáticos (${automaticTapers})`;
           taperRow.querySelector('dd').textContent = money(taperCharge);
+        }
+        const manualTaperControl = document.getElementById('np-manual-taper-control');
+        const manualTaperCount = document.getElementById('np-manual-taper-count');
+        const manualTaperDec = document.getElementById('np-manual-taper-dec');
+        const manualTaperInc = document.getElementById('np-manual-taper-inc');
+        if (manualTaperControl) manualTaperControl.hidden = units === 0;
+        if (manualTaperCount) manualTaperCount.textContent = String(manualTapers);
+        if (manualTaperDec) manualTaperDec.disabled = manualTapers <= 0;
+        if (manualTaperInc) manualTaperInc.disabled = manualTapers >= 99;
+        const manualTaperRow = document.getElementById('np-manual-taper-charge');
+        if (manualTaperRow) {
+          manualTaperRow.hidden = !manualTapers;
+          manualTaperRow.querySelector('dt').textContent = `Táperes añadidos (${manualTapers})`;
+          manualTaperRow.querySelector('dd').textContent = money(manualTapers * TAPER_PRICE);
         }
         const cardRow = document.getElementById('np-card-charge');
         if (cardRow) {
@@ -3287,6 +3406,16 @@
             renderNuevoPedido();
             return;
           }
+          if (event.target.closest('#np-manual-taper-dec')) {
+            ui.npManualTapers = Math.max(0, ui.npManualTapers - 1);
+            renderNuevoPedidoCart();
+            return;
+          }
+          if (event.target.closest('#np-manual-taper-inc')) {
+            ui.npManualTapers = Math.min(99, ui.npManualTapers + 1);
+            renderNuevoPedidoCart();
+            return;
+          }
           if (event.target.closest('#np-open-pdf-btn')) {
             navigatePosRoute('carta');
             return;
@@ -3300,6 +3429,7 @@
           }
           if (event.target.closest('#np-cart-clear')) {
             ui.clientCart = [];
+            ui.npManualTapers = 0;
             clearNpValidation();
             renderNuevoPedidoCart();
             if (window.lucide?.createIcons) lucide.createIcons();
@@ -3385,6 +3515,7 @@
             gpsRetryBtn: document.getElementById('np-btn-gps-retry'),
             packagingFn: npPackaging,
             isStaffCounter: true,
+            manualTapers: () => ui.npManualTapers,
             onSuccess: async newOrder => {
               resetOrderEntry();
               ui.staffOrderEntry = false;
@@ -4320,11 +4451,13 @@
         const suppliers = state.suppliers || [];
         const purchases = state.purchases || [];
 
-        document.getElementById('inv-kpis').innerHTML = renderInventoryKpisHtml(ingredients);
+        const activeIngredients = ingredients.filter(item => !item.archivedAt);
+        document.getElementById('inv-kpis').innerHTML = renderInventoryKpisHtml(activeIngredients);
         const filteredIng = filterIngredients(ingredients, {
           search: ui.invSearch,
           station: ui.invStation,
-          status: ui.invStatus
+          status: ui.invStatus,
+          lifecycle: ui.invLifecycle
         });
         const invRendered = renderInventoryRowsAndCards(filteredIng);
         document.getElementById('inv-tbody').innerHTML = invRendered.tbodyHtml;
@@ -4342,7 +4475,11 @@
         if (supDirPanel) supDirPanel.classList.toggle('hidden', ui.suppliersSubtab !== 'directory');
         if (supPurPanel) supPurPanel.classList.toggle('hidden', ui.suppliersSubtab !== 'purchases');
 
-        const supView = renderSuppliersDirectoryHtml(suppliers);
+        const lifecycleFilter = document.getElementById('suppliers-filter-lifecycle');
+        if (lifecycleFilter) lifecycleFilter.hidden = ui.suppliersSubtab !== 'directory';
+        const filteredSuppliers = suppliers.filter(s => ui.suppliersLifecycle === 'ALL'
+          || (ui.suppliersLifecycle === 'archived' ? Boolean(s.archivedAt) : !s.archivedAt));
+        const supView = renderSuppliersDirectoryHtml(filteredSuppliers);
         const supDesk = document.getElementById('sup-directory-desktop');
         const supMob = document.getElementById('sup-directory-mobile');
         if (supDesk) supDesk.innerHTML = supView.tableHtml;
@@ -4490,6 +4627,7 @@
 
       let currentCartaPage = 0;
       let lastBookView = { showTwoPages: false, left: null, right: null };
+      let activeCartaPageTurn = null;
       let suppressSpotClickUntil = 0;
 
       document.getElementById('carta-brand-icon').innerHTML = burgerIconSvg(24);
@@ -4569,6 +4707,59 @@
         preload.src = `./carta/carta-${index + 1}-720.webp`;
       }
 
+      function clearCartaPageTurn() {
+        if (!activeCartaPageTurn) return;
+        const turn = activeCartaPageTurn;
+        activeCartaPageTurn = null;
+        turn.animation.cancel();
+        turn.element.remove();
+        cartaSheet.inert = false;
+        cartaSheet.removeAttribute('aria-busy');
+      }
+
+      function createCartaPageTurn(frontLeaf, backLeaf, direction, spread) {
+        const turn = document.createElement('div');
+        turn.className = `carta-page-turn carta-page-turn--${direction > 0 ? 'forward' : 'backward'} carta-page-turn--${spread ? 'spread' : 'single'}`;
+        turn.setAttribute('aria-hidden', 'true');
+        turn.inert = true;
+
+        const front = document.createElement('div');
+        front.className = 'carta-page-turn-face carta-page-turn-face--front';
+        front.append(frontLeaf.cloneNode(true));
+
+        const back = document.createElement('div');
+        back.className = 'carta-page-turn-face carta-page-turn-face--back';
+        back.append(backLeaf);
+        turn.append(front, back);
+        return turn;
+      }
+
+      function playCartaPageTurn(element, direction) {
+        if (typeof element?.animate !== 'function') return;
+        cartaSheet.inert = true;
+        cartaSheet.setAttribute('aria-busy', 'true');
+        const turn = {
+          element,
+          animation: element.animate(
+            [
+              { transform: 'rotateY(0deg)' },
+              { transform: `rotateY(${direction > 0 ? -180 : 180}deg)` }
+            ],
+            { duration: 420, easing: 'cubic-bezier(.22,.72,.22,1)', fill: 'forwards' }
+          )
+        };
+        activeCartaPageTurn = turn;
+        const cleanup = () => {
+          if (activeCartaPageTurn !== turn) return;
+          activeCartaPageTurn = null;
+          element.remove();
+          cartaSheet.inert = false;
+          cartaSheet.removeAttribute('aria-busy');
+        };
+        turn.animation.addEventListener('finish', cleanup, { once: true });
+        turn.animation.addEventListener('cancel', cleanup, { once: true });
+      }
+
       function availableBookHeight() {
         const isPublic = document.body.hasAttribute('data-public-menu');
         const headerH = document.querySelector('.carta-header')?.getBoundingClientRect().height || 60;
@@ -4594,7 +4785,9 @@
         });
       }
 
-      function showCartaPage(index, { announce = false } = {}) {
+      function showCartaPage(index, { announce = false, turnDirection = 0 } = {}) {
+        clearCartaPageTurn();
+        const previousView = { ...lastBookView };
         const clamped = Math.max(0, Math.min(menuPages.length - 1, index));
         const canSpread = canSpreadLayout();
         const left = canSpread ? Math.floor(clamped / 2) * 2 : clamped;
@@ -4624,7 +4817,7 @@
         cartaSheet.dataset.bookMode = showTwoPages ? 'spread' : 'single';
         cartaSheet.dataset.remaining = String(Math.max(0, menuPages.length - 1 - (right ?? left)));
 
-        const buildLeaf = (idx, spread, side) => buildMenuPageLeaf({
+        const buildLeaf = (idx, spread, side, onImageError = () => showMenuFormat('list')) => buildMenuPageLeaf({
           page: menuPages[idx],
           index: idx,
           totalPages: menuPages.length,
@@ -4632,8 +4825,28 @@
           side,
           menuById,
           formatMoney: money,
-          onImageError: () => showMenuFormat('list')
+          onImageError
         });
+
+        const oldTurnLeaf = turnDirection > 0
+          ? cartaSheet.querySelector(showTwoPages ? '.carta-page-leaf--right' : '.carta-page-leaf--single')
+          : cartaSheet.querySelector(showTwoPages ? '.carta-page-leaf--left' : '.carta-page-leaf--single');
+        const canAnimateTurn = turnDirection !== 0
+          && document.body.hasAttribute('data-public-menu')
+          && !reducedMotionQuery.matches
+          && previousView.left !== null
+          && previousView.showTwoPages === showTwoPages
+          && oldTurnLeaf
+          && typeof Element.prototype.animate === 'function';
+        let pageTurn = null;
+        if (canAnimateTurn) {
+          const backIndex = turnDirection > 0 ? left : (right ?? left);
+          const backSide = showTwoPages ? (turnDirection > 0 ? 'left' : 'right') : 'single';
+          const backLeaf = buildLeaf(backIndex, showTwoPages, backSide, null);
+          const backImage = backLeaf.querySelector('img');
+          if (backImage) backImage.loading = 'eager';
+          pageTurn = createCartaPageTurn(oldTurnLeaf, backLeaf, turnDirection, showTwoPages);
+        }
 
         if (showTwoPages) {
           const spine = document.createElement('div');
@@ -4646,6 +4859,11 @@
           );
         } else {
           cartaSheet.replaceChildren(buildLeaf(left, false, 'single'));
+        }
+
+        if (pageTurn) {
+          cartaSheet.append(pageTurn);
+          playCartaPageTurn(pageTurn, turnDirection);
         }
 
         if (announce) {
@@ -4664,7 +4882,7 @@
         const base = canSpread ? Math.floor(currentCartaPage / 2) * 2 : currentCartaPage;
         const target = base + step;
         if (target < 0 || target >= menuPages.length) return;
-        showCartaPage(target, { announce: true });
+        showCartaPage(target, { announce: true, turnDirection: delta });
       }
 
       function syncBookLayout() {
@@ -4961,6 +5179,76 @@
           return;
         }
 
+        const ingredientEdit = e.target.closest('[data-ingredient-edit]');
+        if (ingredientEdit) {
+          const ingredient = state.ingredients.find(item => item.id === ingredientEdit.dataset.ingredientEdit);
+          if (ingredient) openIngredientEditor(ingredient);
+          return;
+        }
+        const ingredientArchive = e.target.closest('[data-ingredient-archive]');
+        if (ingredientArchive) {
+          const ingredient = state.ingredients.find(item => item.id === ingredientArchive.dataset.ingredientArchive);
+          if (!ingredient) return;
+          const accepted = await confirmPosAction({
+            title: 'Archivar insumo',
+            message: `Se ocultará “${ingredient.name}” de las operaciones. Su historial de Kardex se conserva. Para archivarlo debe tener stock cero y no estar en recetas.`,
+            confirmLabel: 'Archivar insumo'
+          });
+          if (!accepted) return;
+          const result = await callStaffApi(`/api/inventory/ingredients/${encodeURIComponent(ingredient.id)}`, { method: 'DELETE' });
+          if (result?.ok) showToast('Insumo archivado. Puedes restaurarlo desde el filtro de archivados.');
+          return;
+        }
+        const ingredientRestore = e.target.closest('[data-ingredient-restore]');
+        if (ingredientRestore) {
+          const ingredient = state.ingredients.find(item => item.id === ingredientRestore.dataset.ingredientRestore);
+          if (!ingredient) return;
+          const result = await callStaffApi(`/api/inventory/ingredients/${encodeURIComponent(ingredient.id)}/restore`, { body: {} });
+          if (result?.ok) showToast('Insumo restaurado.');
+          return;
+        }
+
+        const supplierEdit = e.target.closest('[data-supplier-edit]');
+        if (supplierEdit) {
+          const supplier = state.suppliers.find(item => item.id === supplierEdit.dataset.supplierEdit);
+          if (supplier) openSupplierEditor(supplier);
+          return;
+        }
+        const supplierArchive = e.target.closest('[data-supplier-archive]');
+        if (supplierArchive) {
+          const supplier = state.suppliers.find(item => item.id === supplierArchive.dataset.supplierArchive);
+          if (!supplier) return;
+          const accepted = await confirmPosAction({
+            title: 'Archivar proveedor',
+            message: `“${supplier.name}” dejará de aparecer para registrar compras. Las compras anteriores permanecen registradas y podrás restaurarlo después.`,
+            confirmLabel: 'Archivar proveedor'
+          });
+          if (!accepted) return;
+          const result = await callStaffApi(`/api/suppliers/${encodeURIComponent(supplier.id)}`, { method: 'DELETE' });
+          if (result?.ok) showToast('Proveedor archivado. Puedes restaurarlo desde el filtro de archivados.');
+          return;
+        }
+        const supplierRestore = e.target.closest('[data-supplier-restore]');
+        if (supplierRestore) {
+          const supplier = state.suppliers.find(item => item.id === supplierRestore.dataset.supplierRestore);
+          if (!supplier) return;
+          const result = await callStaffApi(`/api/suppliers/${encodeURIComponent(supplier.id)}/restore`, { body: {} });
+          if (result?.ok) showToast('Proveedor restaurado.');
+          return;
+        }
+        const kardexCorrect = e.target.closest('[data-kardex-correct]');
+        if (kardexCorrect) {
+          const movement = state.kardex.find(item => item.id === kardexCorrect.dataset.kardexCorrect)
+            || state.purchases?.map(item => item.kardexMovement).find(item => item?.id === kardexCorrect.dataset.kardexCorrect);
+          if (!movement || movement.corrected || movement.correctionOf) return;
+          document.getElementById('kardex-correction-id').value = movement.id;
+          document.getElementById('kardex-correction-reason').value = '';
+          document.getElementById('kardex-correction-error').textContent = '';
+          document.getElementById('kardex-correction-summary').textContent = `${movement.date} · ${movement.ingName} · ${movement.type} · ${movement.qty > 0 ? '+' : ''}${movement.qty} ${movement.unit} · ${movement.doc}`;
+          document.getElementById('kardex-correction-dialog').showModal();
+          return;
+        }
+
         const backModules = e.target.closest('[data-back-modules]');
         if (backModules) {
           if (canOpenPosView('modulos')) {
@@ -5072,6 +5360,7 @@
           const idx = Number(dec.dataset.ccDec);
           ui.clientCart[idx].qty -= 1;
           if (ui.clientCart[idx].qty <= 0) ui.clientCart.splice(idx, 1);
+          if (ui.role === 'nuevo-pedido' && ui.clientCart.length === 0) ui.npManualTapers = 0;
           renderClientCart();
           if (document.body.hasAttribute('data-public-menu')) {
             (document.querySelector(`#client-cart [data-cc-dec="${idx}"]`) || document.getElementById('btn-close-cart-drawer')).focus({ preventScroll: true });
@@ -5082,6 +5371,7 @@
         const del = e.target.closest('[data-cc-del]');
         if (del) {
           ui.clientCart.splice(Number(del.dataset.ccDel), 1);
+          if (ui.role === 'nuevo-pedido' && ui.clientCart.length === 0) ui.npManualTapers = 0;
           renderClientCart();
           if (document.body.hasAttribute('data-public-menu')) {
             const next = document.querySelector(`#client-cart [data-cc-del="${del.dataset.ccDel}"]`)
@@ -5420,6 +5710,7 @@
 
       function resetOrderEntry() {
         ui.clientCart = [];
+        ui.npManualTapers = 0;
         ui.clientMode = 'MESA';
         ui.npCategory = 'Todos';
         ui.npSearch = '';
@@ -5898,7 +6189,7 @@
 
       async function submitCheckoutOrder({
         formEl, errorEl, submitBtn, labelEl, nameField, phoneField, pickupPhoneField,
-        addressField, addressRefField, paymentField, noteField,
+        addressField, addressRefField, paymentField, noteField, manualTapers,
         gpsLocBtn, gpsRetryBtn, packagingFn, isStaffCounter, onSuccess
       }) {
         if (submitBtn.disabled || !ui.clientCart.length) return;
@@ -5947,6 +6238,7 @@
 
         const draft = {
           ...packagingFn(),
+          ...(isStaffCounter ? { manualTapers: Math.max(0, Math.min(99, Number(manualTapers?.()) || 0)) } : {}),
           channel: ui.clientMode,
           table: ui.clientMesa,
           customer, phone, address, payRef,
@@ -5968,7 +6260,7 @@
         labelEl.textContent = 'Enviando…';
         let newOrder;
         try {
-          const response = await fetch('/api/orders', {
+          const response = await fetch(isStaffCounter ? '/api/admin/orders' : '/api/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...draft, id: pendingOrder.id })
@@ -6210,6 +6502,16 @@
         renderGestion();
         lucide.createIcons();
       });
+      document.getElementById('inv-filter-lifecycle')?.addEventListener('change', event => {
+        ui.invLifecycle = event.target.value;
+        renderGestion();
+        lucide.createIcons();
+      });
+      document.getElementById('suppliers-filter-lifecycle')?.addEventListener('change', event => {
+        ui.suppliersLifecycle = event.target.value;
+        renderGestion();
+        lucide.createIcons();
+      });
       document.getElementById('boletas-search')?.addEventListener('input', event => {
         ui.boletasSearch = event.target.value;
         renderGestion();
@@ -6226,6 +6528,24 @@
       const ingredientUnit = document.getElementById('ingredient-unit');
       const ingredientMinimum = document.getElementById('ingredient-minimum');
       const ingredientError = document.getElementById('ingredient-error');
+      const ingredientCost = document.getElementById('ingredient-cost');
+      const ingredientCode = document.getElementById('ingredient-code');
+      let editingIngredientId = '';
+      function openIngredientEditor(item = null) {
+        editingIngredientId = item?.id || '';
+        ingredientForm.reset();
+        ingredientError.textContent = '';
+        document.getElementById('inventory-ingredient-title').textContent = item ? 'Editar insumo' : 'Nuevo insumo';
+        ingredientForm.querySelector('[type="submit"]').textContent = item ? 'Guardar cambios' : 'Crear insumo';
+        ingredientCode.value = item?.code || '';
+        document.getElementById('ingredient-name').value = item?.name || '';
+        document.getElementById('ingredient-station').value = item?.station || 'COCINA';
+        ingredientUnit.value = item?.unit || 'und';
+        ingredientMinimum.value = item?.minStock ?? 0;
+        ingredientCost.value = item?.cost ?? 0;
+        ingredientMinimum.step = quantityStep(ingredientUnit.value);
+        ingredientDialog.showModal();
+      }
       const quantityStep = unit => ['und', 'bot'].includes(unit) ? '1' : '0.001';
       const adjustmentIngredient = document.getElementById('adj-ing');
       const adjustmentType = document.getElementById('adj-type');
@@ -6258,7 +6578,7 @@
 
       document.getElementById('btn-open-recipes').onclick = () => {
         recipeProduct.replaceChildren(...MENU.filter(product => !product.retired).map(product => new Option(product.name, product.id)));
-        recipeIngredient.replaceChildren(...state.ingredients.map(ingredient => new Option(ingredient.name, ingredient.id)));
+        recipeIngredient.replaceChildren(...state.ingredients.filter(ingredient => !ingredient.archivedAt).map(ingredient => new Option(ingredient.name, ingredient.id)));
         renderRecipe();
         recipeDialog.showModal();
       };
@@ -6290,10 +6610,7 @@
       };
 
       document.getElementById('btn-open-ingredient').onclick = () => {
-        ingredientForm.reset();
-        ingredientMinimum.step = '1';
-        ingredientError.textContent = '';
-        ingredientDialog.showModal();
+        openIngredientEditor();
       };
       ingredientUnit.onchange = () => { ingredientMinimum.step = quantityStep(ingredientUnit.value); };
       ingredientForm.onsubmit = async event => {
@@ -6303,26 +6620,51 @@
           ingredientError.textContent = 'Escribe un nombre de insumo válido.';
           return;
         }
-        if (state.ingredients.some(item => item.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'))) {
+        if (state.ingredients.some(item => !item.archivedAt && item.id !== editingIngredientId && item.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'))) {
           ingredientError.textContent = 'Ya existe un insumo con ese nombre.';
           return;
         }
+        const path = editingIngredientId
+          ? `/api/inventory/ingredients/${encodeURIComponent(editingIngredientId)}`
+          : '/api/inventory/ingredients';
         const button = event.submitter;
         button.disabled = true;
-        const result = await callStaffApi('/api/inventory/ingredients', {
+        const result = await callStaffApi(path, {
+          method: editingIngredientId ? 'PUT' : 'POST',
           body: {
             name,
             station: document.getElementById('ingredient-station').value,
             unit: ingredientUnit.value,
-            minStock: stockQuantity(ingredientMinimum.valueAsNumber)
+            minStock: stockQuantity(ingredientMinimum.valueAsNumber),
+            cost: Number(ingredientCost.value)
           }
         });
         button.disabled = false;
-        ingredientDialog.close();
         if (result?.ok) {
-          showToast('Insumo creado. Usa Ajustar stock para registrar el conteo.');
+          ingredientDialog.close();
+          showToast(editingIngredientId ? 'Cambios del insumo guardados.' : 'Insumo creado. Usa Ajustar stock para registrar el conteo.');
+          editingIngredientId = '';
         }
       };
+
+      document.getElementById('kardex-correction-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const movementId = document.getElementById('kardex-correction-id').value;
+        const reason = document.getElementById('kardex-correction-reason').value.trim();
+        const error = document.getElementById('kardex-correction-error');
+        error.textContent = '';
+        if (!movementId || reason.length < 3) {
+          error.textContent = 'Describe brevemente por qué se corrige este movimiento.';
+          return;
+        }
+        const button = event.submitter;
+        if (button) button.disabled = true;
+        const result = await callStaffApi(`/api/inventory/kardex/${encodeURIComponent(movementId)}/correction`, { body: { reason } });
+        if (button) button.disabled = false;
+        if (!result?.ok) return;
+        document.getElementById('kardex-correction-dialog').close();
+        showToast(`Corrección registrada. Nuevo saldo: ${result.nextStock}.`);
+      });
 
       function updateAdjustmentInputs() {
         const ingredient = state.ingredients.find(item => item.id === adjustmentIngredient.value);
@@ -6336,7 +6678,7 @@
       adjustmentIngredient.onchange = adjustmentType.onchange = updateAdjustmentInputs;
       document.getElementById('btn-open-adjust').addEventListener('click', event => {
         document.getElementById('form-adjust').reset();
-        adjustmentIngredient.replaceChildren(...state.ingredients.map(item => new Option(item.name + ' (' + item.stock + ' ' + item.unit + ')', item.id)));
+        adjustmentIngredient.replaceChildren(...state.ingredients.filter(item => !item.archivedAt).map(item => new Option(item.name + ' (' + item.stock + ' ' + item.unit + ')', item.id)));
         updateAdjustmentInputs();
         event.currentTarget.focus({ preventScroll: true });
         openModal('modal-adjust');
@@ -6360,33 +6702,52 @@
       });
 
       document.getElementById('btn-open-supplier')?.addEventListener('click', event => {
-        document.getElementById('form-supplier').reset();
+        openSupplierEditor();
         event.currentTarget.focus({ preventScroll: true });
-        openModal('modal-supplier');
       });
+
+      function openSupplierEditor(supplier = null) {
+        const form = document.getElementById('form-supplier');
+        form.reset();
+        document.getElementById('sup-id').value = supplier?.id || '';
+        document.getElementById('supplier-dialog-title').textContent = supplier ? 'Editar proveedor' : 'Nuevo proveedor';
+        document.getElementById('supplier-submit').textContent = supplier ? 'Guardar cambios' : 'Guardar proveedor';
+        document.getElementById('sup-name').value = supplier?.name || '';
+        document.getElementById('sup-ruc').value = supplier?.ruc === '-' ? '' : supplier?.ruc || '';
+        document.getElementById('sup-cat').value = supplier?.category === 'Insumos' ? '' : supplier?.category || '';
+        document.getElementById('sup-contact').value = supplier?.contact === '-' ? '' : supplier?.contact || '';
+        openModal('modal-supplier');
+      }
 
       document.getElementById('form-supplier')?.addEventListener('submit', async event => {
         event.preventDefault();
+        const id = document.getElementById('sup-id').value;
         const name = document.getElementById('sup-name').value.trim();
         const ruc = document.getElementById('sup-ruc').value.trim();
         const category = document.getElementById('sup-cat').value.trim();
         const contact = document.getElementById('sup-contact').value.trim();
         if (!name) return;
+        if (state.suppliers.some(item => !item.archivedAt && item.id !== id && item.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'))) {
+          showToast('Ya existe un proveedor activo con ese nombre.', 'err');
+          return;
+        }
         const btn = event.submitter;
         if (btn) btn.disabled = true;
-        const result = await callStaffApi('/api/suppliers', {
+        const result = await callStaffApi(id ? `/api/suppliers/${encodeURIComponent(id)}` : '/api/suppliers', {
+          method: id ? 'PUT' : 'POST',
           body: { name, ruc, category, contact }
         });
         if (btn) btn.disabled = false;
         if (!result?.ok) return;
         closeModal('modal-supplier');
-        showToast('Proveedor registrado.');
+        showToast(id ? 'Proveedor actualizado.' : 'Proveedor registrado.');
       });
 
       document.getElementById('btn-open-purchase').addEventListener('click', event => {
-        const suppliers = state.suppliers?.length ? state.suppliers : [{ name: 'Proveedor directo' }];
+        const activeSuppliers = (state.suppliers || []).filter(s => !s.archivedAt);
+        const suppliers = activeSuppliers.length ? activeSuppliers : [{ name: 'Proveedor directo' }];
         document.getElementById('pur-sup').innerHTML = suppliers.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
-        document.getElementById('pur-ing').innerHTML = state.ingredients.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.unit})</option>`).join('');
+        document.getElementById('pur-ing').innerHTML = state.ingredients.filter(i => !i.archivedAt).map(i => `<option value="${escapeHtml(i.id)}">${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`).join('');
         event.currentTarget.focus({ preventScroll: true });
         openModal('modal-purchase');
       });
@@ -6584,7 +6945,7 @@
       });
 
       document.getElementById('btn-export-kardex').addEventListener('click', () => {
-        const rows = [['Fecha', 'Insumo', 'Tipo', 'Documento', 'Saldo Ant', 'Cantidad', 'Saldo Act', 'Unidad'], ...state.kardex.map(k => [k.date, `"${k.ingName}"`, k.type, `"${k.doc}"`, k.prev, k.qty, k.next, k.unit])];
+        const rows = [['Fecha', 'Insumo', 'Estación', 'Tipo', 'Documento', 'Saldo Ant', 'Cantidad', 'Saldo Act', 'Unidad'], ...state.kardex.map(k => [k.date, `"${k.ingName}"`, k.station || '', k.type, `"${k.doc}"`, k.prev, k.qty, k.next, k.unit])];
         const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -6614,6 +6975,7 @@
           params.has('nuevo-pedido') ||
           params.has('carta-admin') ||
           params.has('gestion') ||
+          params.has('asistencia') ||
           params.has('qr') ||
           params.has('configuracion') ||
           params.has('roles') ||
@@ -6650,6 +7012,8 @@
               const sub = params.get('gestion');
               if (['inventario', 'kardex', 'proveedores', 'caja'].includes(sub)) ui.gestionSubtab = sub;
               switchRole('gestion');
+            } else if (params.has('asistencia') && canOpenPosView('asistencia')) {
+              switchRole('asistencia');
             } else if (params.has('qr') && canOpenPosView('qr')) {
               switchRole('qr');
             } else if (params.has('configuracion') && canOpenPosView('configuracion')) {
@@ -6920,6 +7284,148 @@
         const root = document.getElementById('pos-roles-root');
         if (root) root.innerHTML = renderRolesCardsHtml();
       }
+
+      let attendanceRequestId = 0;
+      const limaTimeNow = () => new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).format(new Date());
+      const limaDateNow = () => {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(new Date()).map(part => [part.type, part.value]));
+        return `${parts.year}-${parts.month}-${parts.day}`;
+      };
+
+      function renderAttendanceRecords() {
+        const list = document.getElementById('attendance-list');
+        const empty = document.getElementById('attendance-empty');
+        const count = document.getElementById('attendance-day-count');
+        if (!list || !empty || !count) return;
+        const records = ui.attendanceRecords || [];
+        count.textContent = `${records.length} ${records.length === 1 ? 'ingreso' : 'ingresos'}`;
+        list.innerHTML = records.map((record, index) => `
+          <article class="attendance-record">
+            <span class="attendance-order-number" aria-label="Orden ${index + 1}">${String(index + 1).padStart(2, '0')}</span>
+            <div class="attendance-record-copy">
+              <strong>${escapeHtml(record.employeeName)}</strong>
+              ${record.note ? `<span>${escapeHtml(record.note)}</span>` : ''}
+            </div>
+            <time datetime="${escapeHtml(record.date)}T${escapeHtml(record.clockIn)}">${escapeHtml(record.clockIn)}</time>
+          </article>
+        `).join('');
+        empty.hidden = records.length > 0;
+      }
+
+      async function loadAttendanceRecords(date) {
+        if (!staffReady || staffArea !== 'admin' || ui.attendanceLoading) return;
+        const requestId = ++attendanceRequestId;
+        ui.attendanceLoading = true;
+        document.getElementById('attendance-load-status').textContent = 'Cargando ingresos…';
+        try {
+          const response = await fetch(`/api/attendance?date=${encodeURIComponent(date)}`, { cache: 'no-store' });
+          if (response.status === 401) {
+            location.replace(staffLoginUrl(location.hash));
+            return;
+          }
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudieron consultar los ingresos.');
+          if (requestId !== attendanceRequestId || ui.attendanceDate !== date) return;
+          ui.attendanceRecords = result.records || [];
+          ui.attendanceLoadedDate = date;
+          ui.attendanceErrorDate = '';
+          document.getElementById('attendance-load-status').textContent = '';
+          renderAttendanceRecords();
+        } catch (error) {
+          if (requestId !== attendanceRequestId) return;
+          ui.attendanceErrorDate = date;
+          document.getElementById('attendance-load-status').textContent = error.message || 'No se pudieron consultar los ingresos.';
+        } finally {
+          if (requestId === attendanceRequestId) {
+            ui.attendanceLoading = false;
+            if (ui.role === 'asistencia') renderAttendancePage();
+          }
+        }
+      }
+
+      function renderAttendancePage() {
+        if (!staffReady || staffArea !== 'admin') return;
+        const dateInput = document.getElementById('attendance-date');
+        const timeInput = document.getElementById('attendance-time');
+        if (!ui.attendanceDate) ui.attendanceDate = ui.businessStatus?.businessDate || limaDateNow();
+        if (dateInput && dateInput.value !== ui.attendanceDate) dateInput.value = ui.attendanceDate;
+        if (timeInput && !timeInput.value) timeInput.value = limaTimeNow();
+        const dateLabel = document.getElementById('attendance-list-date');
+        if (dateLabel) {
+          const date = new Date(`${ui.attendanceDate}T12:00:00Z`);
+          dateLabel.textContent = `Entradas del ${new Intl.DateTimeFormat('es-PE', {
+            timeZone: 'America/Lima', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          }).format(date)}`;
+        }
+        if (ui.attendanceLoadedDate === ui.attendanceDate) renderAttendanceRecords();
+        else if (!ui.attendanceLoading && ui.attendanceErrorDate !== ui.attendanceDate) {
+          void loadAttendanceRecords(ui.attendanceDate);
+        }
+      }
+
+      document.getElementById('attendance-date')?.addEventListener('change', event => {
+        ui.attendanceDate = event.currentTarget.value;
+        ui.attendanceLoadedDate = '';
+        ui.attendanceErrorDate = '';
+        ui.attendanceRecords = [];
+        renderAttendancePage();
+      });
+      document.getElementById('attendance-refresh')?.addEventListener('click', () => {
+        ui.attendanceLoadedDate = '';
+        ui.attendanceErrorDate = '';
+        void loadAttendanceRecords(ui.attendanceDate || limaDateNow());
+      });
+      document.getElementById('attendance-form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!staffReady || staffArea !== 'admin') return;
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const submit = document.getElementById('attendance-submit');
+        const dateField = document.getElementById('attendance-date');
+        const status = document.getElementById('attendance-form-status');
+        const payload = {
+          date: ui.attendanceDate || limaDateNow(),
+          employeeName: document.getElementById('attendance-name').value.trim(),
+          clockIn: document.getElementById('attendance-time').value,
+          note: document.getElementById('attendance-note').value.trim()
+        };
+        submit.disabled = true;
+        dateField.disabled = true;
+        submit.querySelector('span').textContent = 'Guardando…';
+        status.textContent = '';
+        try {
+          const response = await fetch('/api/attendance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.status === 401) {
+            location.replace(staffLoginUrl(location.hash));
+            return;
+          }
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudo guardar el ingreso.');
+          form.reset();
+          document.getElementById('attendance-time').value = limaTimeNow();
+          status.textContent = 'Ingreso guardado.';
+          attendanceRequestId += 1;
+          ui.attendanceLoading = false;
+          ui.attendanceLoadedDate = '';
+          ui.attendanceErrorDate = '';
+          await loadAttendanceRecords(payload.date);
+          showToast(`Ingreso de ${payload.employeeName} guardado.`);
+        } catch (error) {
+          status.textContent = error.message || 'No se pudo guardar el ingreso.';
+        } finally {
+          submit.disabled = false;
+          dateField.disabled = false;
+          submit.querySelector('span').textContent = 'Guardar ingreso';
+        }
+      });
 
       function updateStaffNavigation() {
         const isAdmin = staffReady && staffArea === 'admin';

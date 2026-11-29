@@ -14,6 +14,9 @@ const chefPassword = 'local-chef-fixture-only';
 crypto.subtle.timingSafeEqual ??= timingSafeEqual;
 
 function createFixture(t) {
+  // These regression cases exercise API behavior, not the store's Sunday closure rule.
+  // Freeze a normal open-business day so the suite is deterministic on every weekday.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T16:00:00.000Z') });
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
   for (const name of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {

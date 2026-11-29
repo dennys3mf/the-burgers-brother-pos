@@ -85,7 +85,7 @@ export function computeDashboardModel(state, { staffArea, activeShift, businessS
     .filter(o => staffArea === 'admin' || o.status === 'EN_COCINA')
     .sort((a, b) => (activePriority[a.status] ?? 9) - (activePriority[b.status] ?? 9));
 
-  const ingredients = state?.ingredients || [];
+  const ingredients = (state?.ingredients || []).filter(i => !i.archivedAt);
   const lowStockCount = ingredients.filter(i => i.stock <= i.minStock).length;
 
   const movements = state?.caja?.movements || [];
@@ -477,9 +477,12 @@ export function ingredientStatusMeta(item) {
   return { label: 'Óptimo', tone: 'success', key: 'optimo' };
 }
 
-export function filterIngredients(ingredients, { search = '', station = 'ALL', status = 'ALL' } = {}) {
+export function filterIngredients(ingredients, { search = '', station = 'ALL', status = 'ALL', lifecycle = 'active' } = {}) {
   const q = String(search || '').trim().toLocaleLowerCase('es');
   return (ingredients || []).filter(item => {
+    const archived = Boolean(item.archivedAt);
+    if (lifecycle === 'active' && archived) return false;
+    if (lifecycle === 'archived' && !archived) return false;
     if (station !== 'ALL' && item.station !== station) return false;
     const st = ingredientStatusMeta(item);
     if (status !== 'ALL' && st.key !== status) return false;
@@ -522,7 +525,7 @@ export function renderInventoryRowsAndCards(filtered) {
         <h3>No se encontraron insumos</h3>
         <p>Ajusta los filtros o crea un nuevo insumo.</p>
       </div>`;
-    return { tbodyHtml: `<tr><td colspan="7">${empty}</td></tr>`, mobileHtml: empty };
+    return { tbodyHtml: `<tr><td colspan="8">${empty}</td></tr>`, mobileHtml: empty };
   }
 
   const tbodyHtml = filtered.map(item => {
@@ -535,7 +538,12 @@ export function renderInventoryRowsAndCards(filtered) {
         <td class="text-right pos-num-cell" data-tone="${item.stock <= item.minStock ? st.tone : 'normal'}">${item.stock} ${escapeHtml(item.unit)}</td>
         <td class="text-right pos-num-cell pos-muted-cell">${item.minStock} ${escapeHtml(item.unit)}</td>
         <td class="text-right pos-num-cell">${money(item.cost)}</td>
-        <td class="text-center"><span class="pos-badge" data-tone="${st.tone}">${st.label}</span></td>
+        <td class="text-center">${item.archivedAt
+          ? '<span class="pos-badge" data-tone="neutral">Archivado</span>'
+          : `<span class="pos-badge" data-tone="${st.tone}">${st.label}</span>`}</td>
+        <td><div class="inventory-row-actions">${item.archivedAt
+          ? `<button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" data-ingredient-restore="${escapeHtml(item.id)}">Restaurar</button>`
+          : `<button type="button" class="pos-btn pos-btn-subtle pos-btn-sm" data-ingredient-edit="${escapeHtml(item.id)}">Editar</button><button type="button" class="pos-btn pos-btn-danger pos-btn-sm" data-ingredient-archive="${escapeHtml(item.id)}">Archivar</button>`}</div></td>
       </tr>
     `;
   }).join('');
@@ -552,7 +560,7 @@ export function renderInventoryRowsAndCards(filtered) {
               <span class="pos-station-chip" data-station="${escapeHtml(item.station)}">${escapeHtml(item.station)}</span>
             </div>
           </div>
-          <span class="pos-badge" data-tone="${st.tone}">${st.label}</span>
+          <span class="pos-badge" data-tone="${item.archivedAt ? 'neutral' : st.tone}">${item.archivedAt ? 'Archivado' : st.label}</span>
         </div>
         <div class="pos-mobile-card-main">
           <span>Stock actual</span>
@@ -566,6 +574,9 @@ export function renderInventoryRowsAndCards(filtered) {
             <div><dt>Valorización</dt><dd>${money(item.stock * item.cost)}</dd></div>
           </dl>
         </details>
+        <div class="inventory-row-actions">${item.archivedAt
+          ? `<button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" data-ingredient-restore="${escapeHtml(item.id)}">Restaurar insumo</button>`
+          : `<button type="button" class="pos-btn pos-btn-subtle pos-btn-sm" data-ingredient-edit="${escapeHtml(item.id)}">Editar</button><button type="button" class="pos-btn pos-btn-danger pos-btn-sm" data-ingredient-archive="${escapeHtml(item.id)}">Archivar</button>`}</div>
       </article>
     `;
   }).join('');
@@ -591,10 +602,11 @@ export function filterKardexMovements(kardex, ingredients, { search = '', statio
   const stationByIngName = new Map((ingredients || []).map(i => [String(i.name || '').toLocaleLowerCase('es'), i.station]));
 
   return (kardex || []).filter(k => {
-    const ingStation = stationByIngId.get(k.ingId) || stationByIngName.get(String(k.ingName || '').toLocaleLowerCase('es')) || '';
+    const ingStation = k.station || stationByIngId.get(k.ingId) || stationByIngName.get(String(k.ingName || '').toLocaleLowerCase('es')) || '';
     if (station !== 'ALL' && ingStation !== station) return false;
     if (type === 'ENTRADA' && k.qty < 0) return false;
     if (type === 'SALIDA' && k.qty >= 0) return false;
+    if (type === 'CORRECCION' && k.type !== 'CORRECCION') return false;
     if (date && normalizeKardexDate(k.date) !== date) return false;
     if (!q) return true;
     return [k.ingName, k.doc, k.type, k.date].some(v => String(v || '').toLocaleLowerCase('es').includes(q));
@@ -609,30 +621,33 @@ export function renderKardexRowsAndCards(movements, ingredients) {
         <h3>No se encontraron movimientos</h3>
         <p>Prueba cambiando el filtro de fecha, estación o búsqueda.</p>
       </div>`;
-    return { tbodyHtml: `<tr><td colspan="8">${empty}</td></tr>`, mobileHtml: empty };
+    return { tbodyHtml: `<tr><td colspan="9">${empty}</td></tr>`, mobileHtml: empty };
   }
 
   const stationByIngId = new Map((ingredients || []).map(i => [i.id, i.station]));
   const tbodyHtml = movements.map(k => {
     const isEntry = k.qty >= 0;
-    const stName = stationByIngId.get(k.ingId) || '—';
+    const stName = k.station || stationByIngId.get(k.ingId) || '—';
     return `
       <tr>
         <td class="pos-muted-cell whitespace-nowrap">${escapeHtml(k.date)}</td>
         <td><strong class="pos-cell-title">${escapeHtml(k.ingName)}</strong></td>
         <td><span class="pos-station-chip" data-station="${escapeHtml(stName)}">${escapeHtml(stName)}</span></td>
-        <td><span class="pos-badge" data-tone="${isEntry ? 'success' : 'warning'}">${escapeHtml(k.type)}</span></td>
+        <td><span class="pos-badge" data-tone="${k.type === 'CORRECCION' ? 'neutral' : isEntry ? 'success' : 'warning'}">${escapeHtml(k.type)}</span>${k.corrected ? '<div class="pos-cell-meta">Corregido</div>' : ''}</td>
         <td class="pos-cell-meta">${escapeHtml(k.doc)}</td>
         <td class="text-right pos-num-cell pos-muted-cell">${k.prev} ${escapeHtml(k.unit)}</td>
         <td class="text-right pos-num-cell" data-tone="${isEntry ? 'success' : 'error'}">${isEntry ? `+${k.qty}` : k.qty} ${escapeHtml(k.unit)}</td>
         <td class="text-right pos-num-cell"><strong>${k.next} ${escapeHtml(k.unit)}</strong></td>
+        <td>${k.correctionOf || k.corrected || !k.ingredientId
+          ? '<span class="pos-cell-meta">—</span>'
+          : `<button type="button" class="pos-btn pos-btn-subtle pos-btn-sm" data-kardex-correct="${escapeHtml(k.id)}">Corregir</button>`}</td>
       </tr>
     `;
   }).join('');
 
   const mobileHtml = movements.map(k => {
     const isEntry = k.qty >= 0;
-    const stName = stationByIngId.get(k.ingId) || '—';
+    const stName = k.station || stationByIngId.get(k.ingId) || '—';
     return `
       <article class="pos-mobile-card">
         <div class="pos-mobile-card-top">
@@ -643,7 +658,7 @@ export function renderKardexRowsAndCards(movements, ingredients) {
               <span class="pos-station-chip" data-station="${escapeHtml(stName)}">${escapeHtml(stName)}</span>
             </div>
           </div>
-          <span class="pos-badge" data-tone="${isEntry ? 'success' : 'warning'}">${escapeHtml(k.type)}</span>
+          <span class="pos-badge" data-tone="${k.type === 'CORRECCION' ? 'neutral' : isEntry ? 'success' : 'warning'}">${escapeHtml(k.type)}</span>
         </div>
         <div class="pos-mobile-card-main">
           <span class="pos-truncate-doc">${escapeHtml(k.doc)}</span>
@@ -657,6 +672,9 @@ export function renderKardexRowsAndCards(movements, ingredients) {
             <div><dt>Documento</dt><dd>${escapeHtml(k.doc)}</dd></div>
           </dl>
         </details>
+        ${k.correctionOf || k.corrected || !k.ingredientId
+          ? (k.corrected ? '<span class="pos-cell-meta">Movimiento corregido</span>' : '')
+          : `<button type="button" class="pos-btn pos-btn-subtle pos-btn-sm" data-kardex-correct="${escapeHtml(k.id)}">Corregir movimiento</button>`}
       </article>
     `;
   }).join('');

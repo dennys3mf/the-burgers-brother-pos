@@ -5,6 +5,15 @@ Entorno probado: Servidor local Cloudflare Pages (`npx wrangler pages dev public
 
 ---
 
+## Registro adicional — 2026-11-29
+
+- `npm test`: **21/21 aprobadas**, `fail: 0`.
+- `node --check` en los módulos API/POS modificados y `git diff --check`: sin errores.
+- Se amplió la cobertura automatizada para edición/archivo recuperable de insumos, edición de proveedores, movimientos compensatorios de Kardex y aislamiento del estilo POS staff respecto a la carta pública.
+- Se agregó `public/pos/pos-ui.css` para foco visible, botones táctiles, diálogos administrativos y distribución móvil de filtros/tarjetas. En esta revalidación no se generaron capturas nuevas; la matriz visual Chromium documentada abajo corresponde a la pasada anterior del 27/11.
+
+---
+
 ## 1. Suite de Pruebas Automatizadas (`npm test`)
 
 Ejecución posterior a la última edición en [public/brand.css](file:///d:/the-burgers-brother-cloudflare/the-burgers-brother-pos/public/brand.css), [public/index.html](file:///d:/the-burgers-brother-cloudflare/the-burgers-brother-pos/public/index.html), [public/pos/shell.js](file:///d:/the-burgers-brother-cloudflare/the-burgers-brother-pos/public/pos/shell.js), [public/pos/views.js](file:///d:/the-burgers-brother-cloudflare/the-burgers-brother-pos/public/pos/views.js) y [public/pos/admin-views.js](file:///d:/the-burgers-brother-cloudflare/the-burgers-brother-pos/public/pos/admin-views.js):
