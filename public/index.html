@@ -85,7 +85,7 @@
   </style>
 <link rel="stylesheet" href="./brand.css?v=20261128-inventory-crud-1">
 <link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-control-polish-1">
-<link rel="stylesheet" href="./carta-publica.css?v=20261128-pan-x">
+<link rel="stylesheet" href="./carta-publica.css?v=20261129-book-page-turn">
 <link rel="stylesheet" href="./carta-publica-pedido.css?v=20261129-closed-modal-refine-4">
 </head>
 <body data-public-menu class="antialiased overflow-x-hidden">
@@ -4533,6 +4533,7 @@
 
       let currentCartaPage = 0;
       let lastBookView = { showTwoPages: false, left: null, right: null };
+      let activeCartaPageTurn = null;
       let suppressSpotClickUntil = 0;
 
       document.getElementById('carta-brand-icon').innerHTML = burgerIconSvg(24);
@@ -4612,6 +4613,59 @@
         preload.src = `./carta/carta-${index + 1}-720.webp`;
       }
 
+      function clearCartaPageTurn() {
+        if (!activeCartaPageTurn) return;
+        const turn = activeCartaPageTurn;
+        activeCartaPageTurn = null;
+        turn.animation.cancel();
+        turn.element.remove();
+        cartaSheet.inert = false;
+        cartaSheet.removeAttribute('aria-busy');
+      }
+
+      function createCartaPageTurn(frontLeaf, backLeaf, direction, spread) {
+        const turn = document.createElement('div');
+        turn.className = `carta-page-turn carta-page-turn--${direction > 0 ? 'forward' : 'backward'} carta-page-turn--${spread ? 'spread' : 'single'}`;
+        turn.setAttribute('aria-hidden', 'true');
+        turn.inert = true;
+
+        const front = document.createElement('div');
+        front.className = 'carta-page-turn-face carta-page-turn-face--front';
+        front.append(frontLeaf.cloneNode(true));
+
+        const back = document.createElement('div');
+        back.className = 'carta-page-turn-face carta-page-turn-face--back';
+        back.append(backLeaf);
+        turn.append(front, back);
+        return turn;
+      }
+
+      function playCartaPageTurn(element, direction) {
+        if (typeof element?.animate !== 'function') return;
+        cartaSheet.inert = true;
+        cartaSheet.setAttribute('aria-busy', 'true');
+        const turn = {
+          element,
+          animation: element.animate(
+            [
+              { transform: 'rotateY(0deg)' },
+              { transform: `rotateY(${direction > 0 ? -180 : 180}deg)` }
+            ],
+            { duration: 420, easing: 'cubic-bezier(.22,.72,.22,1)', fill: 'forwards' }
+          )
+        };
+        activeCartaPageTurn = turn;
+        const cleanup = () => {
+          if (activeCartaPageTurn !== turn) return;
+          activeCartaPageTurn = null;
+          element.remove();
+          cartaSheet.inert = false;
+          cartaSheet.removeAttribute('aria-busy');
+        };
+        turn.animation.addEventListener('finish', cleanup, { once: true });
+        turn.animation.addEventListener('cancel', cleanup, { once: true });
+      }
+
       function availableBookHeight() {
         const isPublic = document.body.hasAttribute('data-public-menu');
         const headerH = document.querySelector('.carta-header')?.getBoundingClientRect().height || 60;
@@ -4637,7 +4691,9 @@
         });
       }
 
-      function showCartaPage(index, { announce = false } = {}) {
+      function showCartaPage(index, { announce = false, turnDirection = 0 } = {}) {
+        clearCartaPageTurn();
+        const previousView = { ...lastBookView };
         const clamped = Math.max(0, Math.min(menuPages.length - 1, index));
         const canSpread = canSpreadLayout();
         const left = canSpread ? Math.floor(clamped / 2) * 2 : clamped;
@@ -4667,7 +4723,7 @@
         cartaSheet.dataset.bookMode = showTwoPages ? 'spread' : 'single';
         cartaSheet.dataset.remaining = String(Math.max(0, menuPages.length - 1 - (right ?? left)));
 
-        const buildLeaf = (idx, spread, side) => buildMenuPageLeaf({
+        const buildLeaf = (idx, spread, side, onImageError = () => showMenuFormat('list')) => buildMenuPageLeaf({
           page: menuPages[idx],
           index: idx,
           totalPages: menuPages.length,
@@ -4675,8 +4731,28 @@
           side,
           menuById,
           formatMoney: money,
-          onImageError: () => showMenuFormat('list')
+          onImageError
         });
+
+        const oldTurnLeaf = turnDirection > 0
+          ? cartaSheet.querySelector(showTwoPages ? '.carta-page-leaf--right' : '.carta-page-leaf--single')
+          : cartaSheet.querySelector(showTwoPages ? '.carta-page-leaf--left' : '.carta-page-leaf--single');
+        const canAnimateTurn = turnDirection !== 0
+          && document.body.hasAttribute('data-public-menu')
+          && !reducedMotionQuery.matches
+          && previousView.left !== null
+          && previousView.showTwoPages === showTwoPages
+          && oldTurnLeaf
+          && typeof Element.prototype.animate === 'function';
+        let pageTurn = null;
+        if (canAnimateTurn) {
+          const backIndex = turnDirection > 0 ? left : (right ?? left);
+          const backSide = showTwoPages ? (turnDirection > 0 ? 'left' : 'right') : 'single';
+          const backLeaf = buildLeaf(backIndex, showTwoPages, backSide, null);
+          const backImage = backLeaf.querySelector('img');
+          if (backImage) backImage.loading = 'eager';
+          pageTurn = createCartaPageTurn(oldTurnLeaf, backLeaf, turnDirection, showTwoPages);
+        }
 
         if (showTwoPages) {
           const spine = document.createElement('div');
@@ -4689,6 +4765,11 @@
           );
         } else {
           cartaSheet.replaceChildren(buildLeaf(left, false, 'single'));
+        }
+
+        if (pageTurn) {
+          cartaSheet.append(pageTurn);
+          playCartaPageTurn(pageTurn, turnDirection);
         }
 
         if (announce) {
@@ -4707,7 +4788,7 @@
         const base = canSpread ? Math.floor(currentCartaPage / 2) * 2 : currentCartaPage;
         const target = base + step;
         if (target < 0 || target >= menuPages.length) return;
-        showCartaPage(target, { announce: true });
+        showCartaPage(target, { announce: true, turnDirection: delta });
       }
 
       function syncBookLayout() {

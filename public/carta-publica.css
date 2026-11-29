@@ -138,6 +138,46 @@ body[data-public-menu] #carta-sheet {
   border-radius: 6px;
   background: var(--menu-bg);
   box-shadow: none;
+  perspective: 1800px;
+  transform-style: preserve-3d;
+}
+body[data-public-menu] .carta-page-turn {
+  position: absolute;
+  inset-block: 0;
+  z-index: 4;
+  width: 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  pointer-events: none;
+}
+body[data-public-menu] .carta-page-turn--forward { inset-inline-end: 0; transform-origin: left center; }
+body[data-public-menu] .carta-page-turn--backward { inset-inline-start: 0; transform-origin: right center; }
+body[data-public-menu] .carta-page-turn--single { inset-inline: 0; width: 100%; }
+body[data-public-menu] .carta-page-turn-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background: var(--menu-bg);
+}
+body[data-public-menu] .carta-page-turn-face--back { transform: rotateY(180deg); }
+body[data-public-menu] .carta-page-turn-face > .carta-page-leaf {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+body[data-public-menu] .carta-page-turn-face::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+body[data-public-menu] .carta-page-turn--forward .carta-page-turn-face::after {
+  background: linear-gradient(90deg, rgb(0 0 0 / 42%), transparent 20%, transparent 82%, rgb(255 246 226 / 8%));
+}
+body[data-public-menu] .carta-page-turn--backward .carta-page-turn-face::after {
+  background: linear-gradient(270deg, rgb(0 0 0 / 42%), transparent 20%, transparent 82%, rgb(255 246 226 / 8%));
 }
 body[data-public-menu] .carta-page-leaf--single { border-radius: 5px; }
 body[data-public-menu] .carta-page-leaf--left { border-radius: 5px 0 0 5px; }
@@ -415,6 +455,7 @@ body[data-public-menu] #public-sidebar-toggle { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body[data-public-menu] .carta-page-turn { display: none; }
   body[data-public-menu] .carta-category-sheet,
   body[data-public-menu] .carta-order-btn.is-updated,
   body[data-public-menu] .carta-mobile-nav .is-updated { animation: none; }

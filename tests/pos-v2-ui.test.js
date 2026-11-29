@@ -218,6 +218,14 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(posUiCss, /\.pos-kpi-grid\.is-3\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
+  assert.match(html, /carta-publica\.css\?v=20261129-book-page-turn/);
+  assert.match(html, /function createCartaPageTurn/);
+  assert.match(html, /function playCartaPageTurn/);
+  assert.match(html, /duration: 420/);
+  assert.match(html, /showCartaPage\(target, \{ announce: true, turnDirection: delta \}\)/);
+  assert.match(publicCss, /\.carta-page-turn--forward\s*\{[^}]*transform-origin:\s*left center/s);
+  assert.match(publicCss, /\.carta-page-turn-face--back\s*\{[^}]*rotateY\(180deg\)/);
+  assert.match(publicCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.carta-page-turn \{ display: none; \}/);
   assert.match(html, /id="business-closed-modal"/);
   assert.match(html, /business-closed-modal-top[\s\S]*business-closed-pill[\s\S]*business-closed-x[\s\S]*business-closed-modal-body/);
   assert.doesNotMatch(html, /business-closed-pill-icon/);
@@ -240,7 +248,6 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(buildAssets, /node_modules\/gsap\/dist\/gsap\.min\.js/);
   assert.match(gsapBundle.slice(0, 180), /GSAP 3\.15\.1/);
   assert.doesNotMatch(html, /triggerBookFlip|cartaBookFlip|gsap\.timeline/);
-  assert.doesNotMatch(css, /carta-flip|carta-turn-/);
   assert.doesNotMatch(publicCss, /carta-book-flip|carta-flip/);
 });
 
