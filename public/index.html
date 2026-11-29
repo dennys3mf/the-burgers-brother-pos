@@ -83,7 +83,7 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
-<link rel="stylesheet" href="./brand.css?v=20261128-inventory-crud-1">
+<link rel="stylesheet" href="./brand.css?v=20261129-admin-catalog-1">
 <link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-employees-1">
 <link rel="stylesheet" href="./carta-publica.css?v=20261129-book-page-turn">
 <link rel="stylesheet" href="./carta-publica-pedido.css?v=20261129-closed-modal-refine-4">
@@ -369,8 +369,8 @@
                 <div id="carta-list" hidden class="carta-explore-panel">
                   <div id="admin-catalog-toolbar" class="admin-catalog-toolbar" hidden>
                     <div>
-                      <strong>Catálogo de ventas</strong>
-                      <p>Edita nombres, precios y disponibilidad. Los cambios se reflejan en la carta pública y en los nuevos pedidos.</p>
+                      <strong>Catálogo de productos</strong>
+                      <p>Administra productos, precios y disponibilidad. Los cambios aplican a la carta pública y a los próximos pedidos.</p>
                     </div>
                     <button type="button" id="btn-catalog-new" class="pos-btn pos-btn-primary"><i data-lucide="plus" aria-hidden="true"></i><span>Nuevo producto</span></button>
                   </div>
@@ -1624,7 +1624,7 @@
       getMoreDrawerGroups,
       getHeaderMeta,
       renderNavBadgeText
-    } from './pos/shell.js?v=20261129-attendance-1';
+    } from './pos/shell.js?v=20261129-admin-catalog-1';
     import {
       computeDashboardModel,
       renderDashboardHtml,
@@ -2389,12 +2389,17 @@
           return;
         }
         if (routeId === 'carta') {
-          ui.npPreviewingPdf = ui.role === 'nuevo-pedido' || ui.npPreviewingPdf;
+          const isAdminCatalog = staffArea === 'admin';
+          ui.npPreviewingPdf = false;
           ui.staffOrderEntry = false;
-          if (!ui.npPreviewingPdf) ui.clientMode = 'MESA';
+          ui.adminCatalogMode = isAdminCatalog;
+          ui.clientMode = 'MESA';
+          ui.clientCategory = 'Todos';
+          ui.clientSearch = '';
+          document.getElementById('client-search').value = '';
           ui.kdsFullscreen = false;
           staffMenu = true;
-          showMenuFormat('visual');
+          showMenuFormat(isAdminCatalog ? 'list' : 'visual');
           switchRole('cliente', { pushHistory: true });
           window.scrollTo(0, 0);
           return;
@@ -2530,7 +2535,7 @@
         const profileShort = isAdmin ? 'Nicol' : 'Cocina';
         const profileRole = isAdmin ? 'Admin' : 'Estaciones';
         const profileFull = isAdmin ? 'Nicol · Admin' : 'Cocina';
-        const headerMeta = getHeaderMeta(activeNavId, { businessStatus: ui.businessStatus, prepFilter });
+        const headerMeta = getHeaderMeta(activeNavId, { businessStatus: ui.businessStatus, prepFilter, staffArea });
 
         const asideHtml = `
           <div>
@@ -3585,7 +3590,11 @@
         const isStaffClient = staffMenu || ui.staffOrderEntry;
         const isAdminCatalog = Boolean(ui.adminCatalogMode && staffMenu && staffArea === 'admin' && !ui.staffOrderEntry);
         document.body.toggleAttribute('data-admin-catalog', isAdminCatalog);
-        document.getElementById('carta-title').textContent = isAdminCatalog ? 'Administrar carta' : 'La carta';
+        document.getElementById('carta-title').textContent = isAdminCatalog ? 'Catálogo de productos' : 'La carta';
+        if (isAdminCatalog) {
+          cartaVisual.hidden = true;
+          cartaListEl.hidden = false;
+        }
         document.getElementById('client-cart').hidden = isAdminCatalog;
         document.getElementById('carta-mobile-nav').hidden = isAdminCatalog;
         document.getElementById('carta-cart-link').hidden = isAdminCatalog;
@@ -3679,7 +3688,8 @@
                   <div class="carta-product-card-head">
                     <h3>${escapeHtml(m.name)}</h3>
                     ${isPublic ? '' : `<span class="carta-station-tag ${m.station === 'COCINA' ? 'is-kitchen' : 'is-bar'}">${escapeHtml(m.station)}</span>`}
-                    ${isAdminCatalog && m.retired ? '<span class="pos-badge" data-tone="warning">No disponible</span>' : ''}
+                    ${isAdminCatalog ? `<span class="pos-badge pos-badge-sm" data-tone="neutral">${escapeHtml(m.cat)}</span>` : ''}
+                    ${isAdminCatalog ? `<span class="pos-badge pos-badge-sm" data-tone="${m.retired ? 'warning' : 'success'}">${m.retired ? 'No disponible' : 'Disponible'}</span>` : ''}
                   </div>
                   <p class="carta-product-card-desc">${escapeHtml(m.desc)}</p>
                 </div>
@@ -3689,7 +3699,7 @@
                 </div>
               </article>
             `).join('')
-          : '<p class="carta-explore-empty">No encontramos platos que coincidan con tu búsqueda.</p>';
+          : `<p class="carta-explore-empty">${isAdminCatalog ? 'No encontramos productos con esos filtros.' : 'No encontramos platos que coincidan con tu búsqueda.'}</p>`;
 
         if (isPublic) syncPublicCategoryState();
       }
@@ -7027,6 +7037,9 @@
               ui.staffOrderEntry = false;
               ui.adminCatalogMode = staffArea === 'admin';
               ui.clientMode = 'MESA';
+              ui.clientCategory = 'Todos';
+              ui.clientSearch = '';
+              document.getElementById('client-search').value = '';
               showMenuFormat(ui.adminCatalogMode ? 'list' : 'visual');
               staffMenu = true;
               switchRole('cliente');
