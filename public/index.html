@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <script>
-    if (/^#(?:admin|modulos|personal|nuevo-pedido|carta-admin|gestion(?:=|$)|qr|configuracion|roles|chef(?:=|$)|estacion=)/.test(location.hash)) {
+    if (/^#(?:admin|modulos|personal|asistencia|nuevo-pedido|carta-admin|gestion(?:=|$)|qr|configuracion|roles|chef(?:=|$)|estacion=)/.test(location.hash)) {
       document.documentElement.setAttribute('data-staff-loading', '');
     }
   </script>
@@ -84,7 +84,7 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
 <link rel="stylesheet" href="./brand.css?v=20261128-inventory-crud-1">
-<link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-control-polish-1">
+<link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-tapers-1">
 <link rel="stylesheet" href="./carta-publica.css?v=20261129-book-page-turn">
 <link rel="stylesheet" href="./carta-publica-pedido.css?v=20261129-closed-modal-refine-4">
 </head>
@@ -191,6 +191,61 @@
         </section>
 
         <section id="view-nuevo-pedido" class="role-view hidden" aria-labelledby="pos-header-title"></section>
+
+        <section id="view-asistencia" class="role-view hidden" aria-labelledby="attendance-title">
+          <div class="attendance-page">
+            <header class="attendance-page-head">
+              <div class="attendance-heading-icon" aria-hidden="true"><i data-lucide="user-check"></i></div>
+              <div>
+                <h1 id="attendance-title">Ingreso del personal</h1>
+                <p>Registra la hora de llegada y revisa el orden de ingreso de cada jornada.</p>
+              </div>
+            </header>
+
+            <div class="attendance-toolbar pos-card">
+              <label for="attendance-date">Fecha de trabajo</label>
+              <input id="attendance-date" type="date" required>
+              <span id="attendance-day-count" class="attendance-count">0 ingresos</span>
+            </div>
+
+            <div class="attendance-layout">
+              <form id="attendance-form" class="pos-card attendance-form">
+                <div class="pos-card-header">
+                  <h2>Registrar ingreso</h2>
+                </div>
+                <label for="attendance-name">Nombre del personal</label>
+                <input id="attendance-name" name="employeeName" type="text" required minlength="2" maxlength="80" autocomplete="off" placeholder="Nombre y apellido">
+                <label for="attendance-time">Hora de ingreso</label>
+                <input id="attendance-time" name="clockIn" type="time" required step="60">
+                <label for="attendance-note">Nota <span>(opcional)</span></label>
+                <input id="attendance-note" name="note" type="text" maxlength="160" autocomplete="off" placeholder="Ej. Turno de cocina">
+                <p id="attendance-form-status" class="attendance-form-status" role="status" aria-live="polite"></p>
+                <button id="attendance-submit" type="submit" class="pos-btn pos-btn-primary">
+                  <i data-lucide="plus" aria-hidden="true"></i><span>Guardar ingreso</span>
+                </button>
+              </form>
+
+              <section class="pos-card attendance-records" aria-labelledby="attendance-list-title">
+                <div class="pos-card-header">
+                  <div>
+                    <h2 id="attendance-list-title">Orden de ingreso</h2>
+                    <p id="attendance-list-date">Entradas de la jornada seleccionada</p>
+                  </div>
+                  <button type="button" id="attendance-refresh" class="pos-btn pos-btn-secondary pos-btn-sm" aria-label="Actualizar ingresos">
+                    <i data-lucide="refresh-cw" aria-hidden="true"></i><span>Actualizar</span>
+                  </button>
+                </div>
+                <div id="attendance-list" class="attendance-record-list" aria-live="polite"></div>
+                <div id="attendance-empty" class="attendance-empty" hidden>
+                  <i data-lucide="calendar-clock" aria-hidden="true"></i>
+                  <strong>Sin ingresos registrados</strong>
+                  <span>Los ingresos de esta fecha aparecerán aquí, ordenados por hora.</span>
+                </div>
+                <p id="attendance-load-status" class="attendance-load-status" role="status" aria-live="polite"></p>
+              </section>
+            </div>
+          </div>
+        </section>
 
     <!-- ==================== VIEW 1: CARTA DIGITAL CLIENTE (QR MESA / DELIVERY) ==================== -->
     <section id="view-cliente" class="role-view space-y-5">
@@ -1524,7 +1579,7 @@
     import { MENU as DEFAULT_MENU, EXTRAS, WING_FLAVORS } from './catalog.js?v=20261127c';
     import { runBixolon, thermalReceiptText } from './bixolon.js';
     import { formatElapsedMinutesLabel, formatPrepCompletion, orderStations, prepHistory, preparationStartedAt, stationReady } from './preparation.js?v=20261127i';
-    import { automaticTaperCount, priceOrder, isOrderCharge } from './order-pricing.js?v=20261128a';
+    import { automaticTaperCount, priceOrder, isOrderCharge, TAPER_PRICE } from './order-pricing.js?v=20261128a';
     import { receiptLogo } from './receipt-logo.js';
     import { receiptPdf } from './receipt-pdf.js';
     import { menuPages, drinkOptions } from './visual-menu.js?v=20261127c';
@@ -1549,7 +1604,7 @@
       getMoreDrawerGroups,
       getHeaderMeta,
       renderNavBadgeText
-    } from './pos/shell.js?v=20261127i';
+    } from './pos/shell.js?v=20261129-attendance-1';
     import {
       computeDashboardModel,
       renderDashboardHtml,
@@ -1577,7 +1632,7 @@
       renderNuevoPedidoCategoryTabsHtml,
       renderNuevoPedidoProductsHtml,
       renderNuevoPedidoCartItemsHtml
-    } from './pos/order-entry.js?v=20261127i';
+    } from './pos/order-entry.js?v=20261129-manual-tapers-1';
 
     (function () {
       'use strict';
@@ -1674,6 +1729,7 @@
         npCategory: 'Todos',
         npSearch: '',
         npDrawerOpen: false,
+        npManualTapers: 0,
         npPreviewingPdf: false,
         adminFilter: 'POR_APROBAR',
         selectedAdminOrderId: '',
@@ -1702,7 +1758,12 @@
         reportDate: '',
         reportCache: null,
         reportLoading: false,
-        submittingOrder: false
+        submittingOrder: false,
+        attendanceDate: '',
+        attendanceRecords: [],
+        attendanceLoadedDate: '',
+        attendanceLoading: false,
+        attendanceErrorDate: ''
       };
       try {
         ui.sidebarCollapsed = localStorage.getItem('pos-sidebar-collapsed') === '1';
@@ -2826,7 +2887,7 @@
         if (role === 'cliente') return true;
         if (!staffReady) return false;
         if (['modulos', 'chef', 'configuracion'].includes(role)) return true;
-        return staffArea === 'admin' && ['admin', 'nuevo-pedido', 'gestion', 'qr', 'roles'].includes(role);
+        return staffArea === 'admin' && ['admin', 'nuevo-pedido', 'gestion', 'asistencia', 'qr', 'roles'].includes(role);
       }
 
       function syncStaffHash(role, { pushHistory = false } = {}) {
@@ -2835,6 +2896,7 @@
           : role === 'nuevo-pedido' ? '#nuevo-pedido'
           : role === 'cliente' ? '#carta-admin'
           : role === 'gestion' ? '#gestion=' + ui.gestionSubtab
+          : role === 'asistencia' ? '#asistencia'
           : role === 'chef' ? (scannedPrepCode ? '#chef=' + scannedPrepCode : '#estacion=' + (prepStation === 'BARRA' ? 'barra' : 'cocina'))
           : role === 'qr' ? '#qr'
           : role === 'configuracion' ? '#configuracion'
@@ -2880,6 +2942,7 @@
         else if (ui.role === 'admin') renderAdmin();
         else if (ui.role === 'chef') renderChef();
         else if (ui.role === 'gestion') renderGestion();
+        else if (ui.role === 'asistencia') renderAttendancePage();
         else if (ui.role === 'qr') renderQrPage();
         else if (ui.role === 'configuracion') renderConfigPage();
         else if (ui.role === 'roles') renderRolesPage();
@@ -3262,21 +3325,40 @@
 
         syncNpDeliveryLocationUI();
 
+        if (!units) ui.npManualTapers = 0;
+        const automaticTapers = units ? packaging.tapers : 0;
+        const manualTapers = units ? ui.npManualTapers : 0;
+        const totalTapers = automaticTapers + manualTapers;
         const { total, fee } = priceOrder(ui.clientCart, {
           ...packaging,
+          tapers: totalTapers,
           channel: ui.clientMode,
           paymentMethod: ui.clientDelPay
         });
-        const taperCharge = units ? packaging.tapers : 0;
+        const taperCharge = automaticTapers * TAPER_PRICE;
         const bdEl = document.getElementById('np-order-breakdown');
         if (bdEl) bdEl.hidden = units === 0;
         const subTotalEl = document.getElementById('np-subtotal');
-        if (subTotalEl) subTotalEl.textContent = money(total - taperCharge - fee);
+        if (subTotalEl) subTotalEl.textContent = money(total - taperCharge - manualTapers * TAPER_PRICE - fee);
         const taperRow = document.getElementById('np-taper-charge');
         if (taperRow) {
           taperRow.hidden = !taperCharge;
-          taperRow.querySelector('dt').textContent = `Táperes automáticos (${taperCharge})`;
+          taperRow.querySelector('dt').textContent = `Táperes automáticos (${automaticTapers})`;
           taperRow.querySelector('dd').textContent = money(taperCharge);
+        }
+        const manualTaperControl = document.getElementById('np-manual-taper-control');
+        const manualTaperCount = document.getElementById('np-manual-taper-count');
+        const manualTaperDec = document.getElementById('np-manual-taper-dec');
+        const manualTaperInc = document.getElementById('np-manual-taper-inc');
+        if (manualTaperControl) manualTaperControl.hidden = units === 0;
+        if (manualTaperCount) manualTaperCount.textContent = String(manualTapers);
+        if (manualTaperDec) manualTaperDec.disabled = manualTapers <= 0;
+        if (manualTaperInc) manualTaperInc.disabled = manualTapers >= 99;
+        const manualTaperRow = document.getElementById('np-manual-taper-charge');
+        if (manualTaperRow) {
+          manualTaperRow.hidden = !manualTapers;
+          manualTaperRow.querySelector('dt').textContent = `Táperes añadidos (${manualTapers})`;
+          manualTaperRow.querySelector('dd').textContent = money(manualTapers * TAPER_PRICE);
         }
         const cardRow = document.getElementById('np-card-charge');
         if (cardRow) {
@@ -3324,6 +3406,16 @@
             renderNuevoPedido();
             return;
           }
+          if (event.target.closest('#np-manual-taper-dec')) {
+            ui.npManualTapers = Math.max(0, ui.npManualTapers - 1);
+            renderNuevoPedidoCart();
+            return;
+          }
+          if (event.target.closest('#np-manual-taper-inc')) {
+            ui.npManualTapers = Math.min(99, ui.npManualTapers + 1);
+            renderNuevoPedidoCart();
+            return;
+          }
           if (event.target.closest('#np-open-pdf-btn')) {
             navigatePosRoute('carta');
             return;
@@ -3337,6 +3429,7 @@
           }
           if (event.target.closest('#np-cart-clear')) {
             ui.clientCart = [];
+            ui.npManualTapers = 0;
             clearNpValidation();
             renderNuevoPedidoCart();
             if (window.lucide?.createIcons) lucide.createIcons();
@@ -3422,6 +3515,7 @@
             gpsRetryBtn: document.getElementById('np-btn-gps-retry'),
             packagingFn: npPackaging,
             isStaffCounter: true,
+            manualTapers: () => ui.npManualTapers,
             onSuccess: async newOrder => {
               resetOrderEntry();
               ui.staffOrderEntry = false;
@@ -5266,6 +5360,7 @@
           const idx = Number(dec.dataset.ccDec);
           ui.clientCart[idx].qty -= 1;
           if (ui.clientCart[idx].qty <= 0) ui.clientCart.splice(idx, 1);
+          if (ui.role === 'nuevo-pedido' && ui.clientCart.length === 0) ui.npManualTapers = 0;
           renderClientCart();
           if (document.body.hasAttribute('data-public-menu')) {
             (document.querySelector(`#client-cart [data-cc-dec="${idx}"]`) || document.getElementById('btn-close-cart-drawer')).focus({ preventScroll: true });
@@ -5276,6 +5371,7 @@
         const del = e.target.closest('[data-cc-del]');
         if (del) {
           ui.clientCart.splice(Number(del.dataset.ccDel), 1);
+          if (ui.role === 'nuevo-pedido' && ui.clientCart.length === 0) ui.npManualTapers = 0;
           renderClientCart();
           if (document.body.hasAttribute('data-public-menu')) {
             const next = document.querySelector(`#client-cart [data-cc-del="${del.dataset.ccDel}"]`)
@@ -5614,6 +5710,7 @@
 
       function resetOrderEntry() {
         ui.clientCart = [];
+        ui.npManualTapers = 0;
         ui.clientMode = 'MESA';
         ui.npCategory = 'Todos';
         ui.npSearch = '';
@@ -6092,7 +6189,7 @@
 
       async function submitCheckoutOrder({
         formEl, errorEl, submitBtn, labelEl, nameField, phoneField, pickupPhoneField,
-        addressField, addressRefField, paymentField, noteField,
+        addressField, addressRefField, paymentField, noteField, manualTapers,
         gpsLocBtn, gpsRetryBtn, packagingFn, isStaffCounter, onSuccess
       }) {
         if (submitBtn.disabled || !ui.clientCart.length) return;
@@ -6141,6 +6238,7 @@
 
         const draft = {
           ...packagingFn(),
+          ...(isStaffCounter ? { manualTapers: Math.max(0, Math.min(99, Number(manualTapers?.()) || 0)) } : {}),
           channel: ui.clientMode,
           table: ui.clientMesa,
           customer, phone, address, payRef,
@@ -6162,7 +6260,7 @@
         labelEl.textContent = 'Enviando…';
         let newOrder;
         try {
-          const response = await fetch('/api/orders', {
+          const response = await fetch(isStaffCounter ? '/api/admin/orders' : '/api/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...draft, id: pendingOrder.id })
@@ -6877,6 +6975,7 @@
           params.has('nuevo-pedido') ||
           params.has('carta-admin') ||
           params.has('gestion') ||
+          params.has('asistencia') ||
           params.has('qr') ||
           params.has('configuracion') ||
           params.has('roles') ||
@@ -6913,6 +7012,8 @@
               const sub = params.get('gestion');
               if (['inventario', 'kardex', 'proveedores', 'caja'].includes(sub)) ui.gestionSubtab = sub;
               switchRole('gestion');
+            } else if (params.has('asistencia') && canOpenPosView('asistencia')) {
+              switchRole('asistencia');
             } else if (params.has('qr') && canOpenPosView('qr')) {
               switchRole('qr');
             } else if (params.has('configuracion') && canOpenPosView('configuracion')) {
@@ -7183,6 +7284,148 @@
         const root = document.getElementById('pos-roles-root');
         if (root) root.innerHTML = renderRolesCardsHtml();
       }
+
+      let attendanceRequestId = 0;
+      const limaTimeNow = () => new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).format(new Date());
+      const limaDateNow = () => {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(new Date()).map(part => [part.type, part.value]));
+        return `${parts.year}-${parts.month}-${parts.day}`;
+      };
+
+      function renderAttendanceRecords() {
+        const list = document.getElementById('attendance-list');
+        const empty = document.getElementById('attendance-empty');
+        const count = document.getElementById('attendance-day-count');
+        if (!list || !empty || !count) return;
+        const records = ui.attendanceRecords || [];
+        count.textContent = `${records.length} ${records.length === 1 ? 'ingreso' : 'ingresos'}`;
+        list.innerHTML = records.map((record, index) => `
+          <article class="attendance-record">
+            <span class="attendance-order-number" aria-label="Orden ${index + 1}">${String(index + 1).padStart(2, '0')}</span>
+            <div class="attendance-record-copy">
+              <strong>${escapeHtml(record.employeeName)}</strong>
+              ${record.note ? `<span>${escapeHtml(record.note)}</span>` : ''}
+            </div>
+            <time datetime="${escapeHtml(record.date)}T${escapeHtml(record.clockIn)}">${escapeHtml(record.clockIn)}</time>
+          </article>
+        `).join('');
+        empty.hidden = records.length > 0;
+      }
+
+      async function loadAttendanceRecords(date) {
+        if (!staffReady || staffArea !== 'admin' || ui.attendanceLoading) return;
+        const requestId = ++attendanceRequestId;
+        ui.attendanceLoading = true;
+        document.getElementById('attendance-load-status').textContent = 'Cargando ingresos…';
+        try {
+          const response = await fetch(`/api/attendance?date=${encodeURIComponent(date)}`, { cache: 'no-store' });
+          if (response.status === 401) {
+            location.replace(staffLoginUrl(location.hash));
+            return;
+          }
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudieron consultar los ingresos.');
+          if (requestId !== attendanceRequestId || ui.attendanceDate !== date) return;
+          ui.attendanceRecords = result.records || [];
+          ui.attendanceLoadedDate = date;
+          ui.attendanceErrorDate = '';
+          document.getElementById('attendance-load-status').textContent = '';
+          renderAttendanceRecords();
+        } catch (error) {
+          if (requestId !== attendanceRequestId) return;
+          ui.attendanceErrorDate = date;
+          document.getElementById('attendance-load-status').textContent = error.message || 'No se pudieron consultar los ingresos.';
+        } finally {
+          if (requestId === attendanceRequestId) {
+            ui.attendanceLoading = false;
+            if (ui.role === 'asistencia') renderAttendancePage();
+          }
+        }
+      }
+
+      function renderAttendancePage() {
+        if (!staffReady || staffArea !== 'admin') return;
+        const dateInput = document.getElementById('attendance-date');
+        const timeInput = document.getElementById('attendance-time');
+        if (!ui.attendanceDate) ui.attendanceDate = ui.businessStatus?.businessDate || limaDateNow();
+        if (dateInput && dateInput.value !== ui.attendanceDate) dateInput.value = ui.attendanceDate;
+        if (timeInput && !timeInput.value) timeInput.value = limaTimeNow();
+        const dateLabel = document.getElementById('attendance-list-date');
+        if (dateLabel) {
+          const date = new Date(`${ui.attendanceDate}T12:00:00Z`);
+          dateLabel.textContent = `Entradas del ${new Intl.DateTimeFormat('es-PE', {
+            timeZone: 'America/Lima', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          }).format(date)}`;
+        }
+        if (ui.attendanceLoadedDate === ui.attendanceDate) renderAttendanceRecords();
+        else if (!ui.attendanceLoading && ui.attendanceErrorDate !== ui.attendanceDate) {
+          void loadAttendanceRecords(ui.attendanceDate);
+        }
+      }
+
+      document.getElementById('attendance-date')?.addEventListener('change', event => {
+        ui.attendanceDate = event.currentTarget.value;
+        ui.attendanceLoadedDate = '';
+        ui.attendanceErrorDate = '';
+        ui.attendanceRecords = [];
+        renderAttendancePage();
+      });
+      document.getElementById('attendance-refresh')?.addEventListener('click', () => {
+        ui.attendanceLoadedDate = '';
+        ui.attendanceErrorDate = '';
+        void loadAttendanceRecords(ui.attendanceDate || limaDateNow());
+      });
+      document.getElementById('attendance-form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!staffReady || staffArea !== 'admin') return;
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const submit = document.getElementById('attendance-submit');
+        const dateField = document.getElementById('attendance-date');
+        const status = document.getElementById('attendance-form-status');
+        const payload = {
+          date: ui.attendanceDate || limaDateNow(),
+          employeeName: document.getElementById('attendance-name').value.trim(),
+          clockIn: document.getElementById('attendance-time').value,
+          note: document.getElementById('attendance-note').value.trim()
+        };
+        submit.disabled = true;
+        dateField.disabled = true;
+        submit.querySelector('span').textContent = 'Guardando…';
+        status.textContent = '';
+        try {
+          const response = await fetch('/api/attendance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.status === 401) {
+            location.replace(staffLoginUrl(location.hash));
+            return;
+          }
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudo guardar el ingreso.');
+          form.reset();
+          document.getElementById('attendance-time').value = limaTimeNow();
+          status.textContent = 'Ingreso guardado.';
+          attendanceRequestId += 1;
+          ui.attendanceLoading = false;
+          ui.attendanceLoadedDate = '';
+          ui.attendanceErrorDate = '';
+          await loadAttendanceRecords(payload.date);
+          showToast(`Ingreso de ${payload.employeeName} guardado.`);
+        } catch (error) {
+          status.textContent = error.message || 'No se pudo guardar el ingreso.';
+        } finally {
+          submit.disabled = false;
+          dateField.disabled = false;
+          submit.querySelector('span').textContent = 'Guardar ingreso';
+        }
+      });
 
       function updateStaffNavigation() {
         const isAdmin = staffReady && staffArea === 'admin';

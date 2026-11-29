@@ -106,6 +106,18 @@ function clean(value, limit) {
     .replace(/[<>&"'\x60]/g, char => ({ '<': '‹', '>': '›', '&': '＆', '"': '”', "'": '’', '\x60': '’' })[char]) : '';
 }
 
+function validAttendanceDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function validAttendanceTime(value) {
+  if (typeof value !== 'string' || !/^\d{2}:\d{2}$/.test(value)) return false;
+  const [hour, minute] = value.split(':').map(Number);
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+}
+
 function normalizeCatalogProduct(body, existing) {
   const name = clean(body.name, 80);
   const cat = clean(body.cat, 60);
@@ -175,7 +187,7 @@ function formatDeliveryAddress(draft) {
   return clean(draft.address, 240);
 }
 
-function orderDraft(draft, clock, menuById = defaultMenuById) {
+function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0 } = {}) {
   if (!draft || typeof draft.id !== 'string' || !uuid.test(draft.id) ||
       !['MESA', 'DELIVERY', 'RECOJO'].includes(draft.channel)) {
     throw new RangeError('Revisa los datos y los productos del pedido.');
@@ -205,7 +217,8 @@ function orderDraft(draft, clock, menuById = defaultMenuById) {
   }
 
   const items = validateOrderItems(draft.items, { menuById });
-  const tapers = delivery || takeaway ? automaticTaperCount(items) : 0;
+  const automaticTapers = delivery || takeaway ? automaticTaperCount(items) : 0;
+  const tapers = automaticTapers + manualTapers;
   const num = draft.id.replace(/-/g, '').slice(0, 12).toUpperCase();
   return {
     id: draft.id,
@@ -254,13 +267,13 @@ async function currentRevision(db) {
   return { revision: row?.revision || null, updatedAt: row?.updated_at || null };
 }
 
-async function createOrder(db, draft, now = new Date(), menuById = defaultMenuById) {
+async function createOrder(db, draft, now = new Date(), menuById = defaultMenuById, options = {}) {
   const clock = limaClock(now);
   const businessStatus = await getBusinessStatus(db, now);
   if (!businessStatus.open) {
     return reject(businessStatus.message, 403, { closed: true, businessStatus });
   }
-  const order = orderDraft(draft, clock, menuById);
+  const order = orderDraft(draft, clock, menuById, options);
   const shift = await ensureTodayOpenShift(db, clock.businessDate, clock.iso);
   const nextRevision = crypto.randomUUID();
 
@@ -487,6 +500,47 @@ export async function onRequest({ request, env }) {
     }
 
     if (role !== 'admin') return reject('Solo Admin puede acceder a esta sección.', 403);
+
+    if (path === '/api/admin/orders' && method === 'POST') {
+      const draft = await input(request, 24000) || {};
+      const manualTapers = draft.manualTapers ?? 0;
+      if (typeof manualTapers !== 'number' || !Number.isInteger(manualTapers) || manualTapers < 0 || manualTapers > 99) {
+        return reject('La cantidad de táperes adicionales debe ser un número entero entre 0 y 99.', 400);
+      }
+      const menuById = new Map((await loadCatalogProducts(db, { includeRetired: false })).map(product => [product.id, product]));
+      return await createOrder(db, draft, now, menuById, { manualTapers });
+    }
+
+    if (path === '/api/attendance' && method === 'GET') {
+      const date = url.searchParams.get('date');
+      if (!validAttendanceDate(date)) return reject('Selecciona una fecha válida para consultar los ingresos.', 400);
+      const { results } = await db.prepare(
+        'SELECT id, employee_name, business_date, clock_in, note, created_iso FROM staff_attendance WHERE business_date = ? ORDER BY clock_in ASC, created_iso ASC'
+      ).bind(date).all();
+      return json({ ok: true, date, records: results.map(row => ({
+        id: row.id,
+        employeeName: row.employee_name,
+        date: row.business_date,
+        clockIn: row.clock_in,
+        note: row.note,
+        createdAt: row.created_iso
+      })) });
+    }
+
+    if (path === '/api/attendance' && method === 'POST') {
+      const body = await input(request, 2048) || {};
+      const employeeName = clean(body.employeeName, 80);
+      const note = clean(body.note, 160);
+      if (employeeName.length < 2 || !validAttendanceDate(body.date) || !validAttendanceTime(body.clockIn)) {
+        return reject('Ingresa el nombre, la fecha y una hora de ingreso válidos.', 400);
+      }
+      const id = crypto.randomUUID();
+      const createdAt = clock.iso;
+      await db.prepare(
+        'INSERT INTO staff_attendance (id, business_date, employee_name, clock_in, note, created_iso) VALUES (?, ?, ?, ?, ?, ?)'
+      ).bind(id, body.date, employeeName, body.clockIn, note, createdAt).run();
+      return json({ ok: true, record: { id, date: body.date, employeeName, clockIn: body.clockIn, note, createdAt } }, 201);
+    }
 
     if (path === '/api/catalog' && method === 'GET') {
       return json({ ok: true, products: await loadCatalogProducts(db) });

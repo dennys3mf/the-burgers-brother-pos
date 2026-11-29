@@ -231,3 +231,91 @@ body[data-staff-shell] :where(button):disabled {
     transform: none;
   }
 }
+
+/* Staff-only manual packaging control in the dedicated Admin order builder. */
+.pos-np-manual-taper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-md);
+  background: var(--pos-bg);
+}
+.pos-np-manual-taper > div:first-child { display: grid; gap: 2px; }
+.pos-np-manual-taper strong { color: var(--pos-text-primary); font-size: 13px; }
+.pos-np-manual-taper > div:first-child span { color: var(--pos-text-secondary); font-size: 12px; }
+.pos-np-manual-taper-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.pos-np-manual-taper-stepper button {
+  width: 40px;
+  min-height: 40px;
+  border: 1px solid var(--pos-border);
+  border-radius: 10px;
+  background: var(--pos-surface);
+  color: var(--pos-text-primary);
+  font-size: 20px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.pos-np-manual-taper-stepper button:disabled { opacity: .45; cursor: not-allowed; }
+.pos-np-manual-taper-stepper output { min-width: 1.5rem; text-align: center; font-weight: 800; }
+
+/* Daily arrival log for Admin. */
+body[data-staff-shell] #view-asistencia { width: 100%; max-width: none; margin: 0; }
+.attendance-page { display: grid; gap: 18px; width: min(100%, 1120px); margin-inline: auto; }
+.attendance-page-head { display: flex; align-items: center; gap: 14px; }
+.attendance-heading-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  flex: none;
+  border-radius: 16px;
+  background: var(--pos-primary-soft, #f6e9d2);
+  color: var(--pos-accent-ink, #805322);
+}
+.attendance-heading-icon svg { width: 24px; height: 24px; }
+.attendance-page-head h1 { margin: 0; color: var(--pos-text-primary); font-size: clamp(22px, 3vw, 30px); font-weight: 850; line-height: 1.2; }
+.attendance-page-head p { margin: 4px 0 0; color: var(--pos-text-secondary); font-size: 14px; line-height: 1.45; }
+.attendance-toolbar { display: flex; align-items: center; gap: 12px; }
+.attendance-toolbar label { color: var(--pos-text-primary); font-size: 13px; font-weight: 800; }
+.attendance-toolbar input { width: min(100%, 210px); min-height: 44px; padding-inline: 10px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); color: var(--pos-text-primary); }
+.attendance-count { margin-inline-start: auto; padding: 6px 10px; border-radius: 999px; background: var(--pos-surface-2); color: var(--pos-text-secondary); font-size: 12px; font-weight: 750; }
+.attendance-layout { display: grid; grid-template-columns: minmax(260px, .75fr) minmax(0, 1.5fr); align-items: start; gap: 16px; }
+.attendance-form { display: grid; gap: 9px; }
+.attendance-form .pos-card-header, .attendance-records .pos-card-header { margin-bottom: 5px; }
+.attendance-form h2, .attendance-records h2 { margin: 0; color: var(--pos-text-primary); font-size: 17px; font-weight: 850; }
+.attendance-form label { margin-top: 4px; color: var(--pos-text-primary); font-size: 13px; font-weight: 750; }
+.attendance-form label span { color: var(--pos-text-secondary); font-weight: 500; }
+.attendance-form input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); color: var(--pos-text-primary); }
+.attendance-form-status, .attendance-load-status { min-height: 1.25em; margin: 0; color: var(--pos-text-secondary); font-size: 12px; }
+.attendance-records .pos-card-header > div > p { margin: 3px 0 0; color: var(--pos-text-secondary); font-size: 12px; }
+.attendance-record-list { display: grid; gap: 8px; }
+.attendance-record { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--pos-border); border-radius: var(--pos-radius-md); background: var(--pos-surface); }
+.attendance-order-number { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; background: var(--pos-surface-2); color: var(--pos-text-secondary); font-size: 12px; font-weight: 850; }
+.attendance-record-copy { display: grid; min-width: 0; gap: 3px; }
+.attendance-record-copy strong { overflow-wrap: anywhere; color: var(--pos-text-primary); font-size: 14px; }
+.attendance-record-copy > span { color: var(--pos-text-secondary); font-size: 12px; }
+.attendance-record time { color: var(--pos-text-primary); font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.attendance-empty { display: grid; justify-items: center; gap: 8px; padding: 34px 18px; color: var(--pos-text-secondary); text-align: center; }
+.attendance-empty[hidden] { display: none; }
+.attendance-empty svg { width: 28px; height: 28px; color: var(--pos-accent-ink, #805322); }
+.attendance-empty strong { color: var(--pos-text-primary); font-size: 14px; }
+.attendance-empty span { max-width: 36ch; font-size: 13px; line-height: 1.45; }
+
+@media (max-width: 760px) {
+  .attendance-page { gap: 12px; }
+  .attendance-layout { grid-template-columns: 1fr; }
+  .attendance-toolbar { flex-wrap: wrap; }
+  .attendance-toolbar input { flex: 1 1 180px; }
+  .attendance-records .pos-card-header { align-items: flex-start; }
+  .attendance-records .pos-card-header .pos-btn { min-height: 42px; padding-inline: 9px; }
+  .attendance-record { gap: 9px; padding: 9px; }
+}
