@@ -219,10 +219,10 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
   assert.match(html, /id="business-closed-modal"/);
-  assert.match(html, /business-closed-modal-top[\s\S]*business-closed-pill[\s\S]*business-closed-modal-body/);
+  assert.match(html, /business-closed-modal-top[\s\S]*business-closed-pill[\s\S]*business-closed-x[\s\S]*business-closed-modal-body/);
   assert.doesNotMatch(html, /business-closed-pill-icon/);
   assert.match(html, /getElementById\('closed-modal-badge-label'\)\.textContent = badge/);
-  assert.match(html, /carta-publica-pedido\.css\?v=20261129-closed-modal-tab-3/);
+  assert.match(html, /carta-publica-pedido\.css\?v=20261129-closed-modal-refine-4/);
   assert.match(publicOrderCss, /body\[data-public-menu\]\s+\.business-closed-pill\s*\{[^}]*background:\s*var\(--menu-error\)/s);
   assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*border-inline-start:\s*0/);
   assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*margin-inline-start:\s*calc\(-1\.25rem - 1px\)/);

@@ -438,52 +438,82 @@ body[data-public-menu] :is(#modal-customize, #client-cart) :is(.ph, .ph-fill, .p
 
 /* Public order tracking and availability. */
 body[data-public-menu] .business-closed-modal-card {
-  border: 1px solid var(--menu-border);
+  border: 1px solid color-mix(in srgb, var(--menu-primary) 38%, var(--menu-border));
   background: var(--menu-surface);
   color: var(--menu-text);
-  box-shadow: 0 24px 48px rgb(0 0 0 / 36%);
+  box-shadow: 0 24px 52px rgb(0 0 0 / 42%);
 }
 
 body[data-public-menu] .business-closed-modal-top {
-  min-height: 44px;
-  justify-content: flex-end;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+}
+
+body[data-public-menu] .business-closed-modal-top .business-closed-x {
+  width: 46px;
+  height: 46px;
+  border: 1px solid color-mix(in srgb, var(--menu-primary) 35%, var(--menu-border));
+  border-radius: 50%;
+  background: var(--menu-elevated);
+  color: var(--menu-text);
+}
+
+body[data-public-menu] .business-closed-modal-top .business-closed-x:hover {
+  border-color: var(--menu-primary);
+  background: var(--menu-elevated);
+  color: var(--menu-primary);
 }
 
 body[data-public-menu] .business-closed-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   align-self: start;
-  width: min(78%, 18rem);
-  min-height: 68px;
+  width: min(74%, 17rem);
+  min-height: 62px;
   margin-inline-start: calc(-1.25rem - 1px);
-  padding: .85rem 1rem .85rem 2.4rem;
+  padding: .75rem .85rem .75rem 2rem;
   overflow: hidden;
   border: 2px solid var(--menu-error);
   border-inline-start: 0;
-  border-radius: 0 .7rem .7rem 0;
+  border-radius: 0 .8rem .8rem 0;
   background: var(--menu-error);
   color: #fff;
   text-transform: none;
   letter-spacing: normal;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  box-shadow: 0 5px 16px rgb(0 0 0 / 22%);
 }
 
 body[data-public-menu] .business-closed-pill-label {
   display: block;
   color: #fff;
-  font-size: 1rem;
+  font-size: 1.02rem;
   font-weight: 850;
-  line-height: 1.2;
-  text-align: center;
+  letter-spacing: -.015em;
+  line-height: 1.25;
+  text-align: left;
   white-space: nowrap;
 }
 
 body[data-public-menu] .business-closed-modal-body {
   justify-items: start;
-  gap: .65rem;
-  padding: .25rem 1.15rem .35rem;
+  gap: .7rem;
+  padding: .2rem 1rem .35rem;
   text-align: left;
+}
+
+body[data-public-menu] .business-closed-modal-body p {
+  font-size: .96rem;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+body[data-public-menu] .business-closed-modal-body .business-closed-sub {
+  font-size: .86rem;
+  line-height: 1.5;
+  font-weight: 450;
 }
 
 body[data-public-menu] :is(.client-tracker-code, .checkout-tracker-copy, .business-closed-modal-body p) {
@@ -497,6 +527,34 @@ body[data-public-menu] :is(.client-tracker-modal-sub, .client-tracker-empty, .bu
 body[data-public-menu] .business-closed-modal-cta {
   width: min(78%, 20rem);
   justify-self: center;
+  min-height: 52px;
+  border-radius: .85rem;
+  font-weight: 850;
+  box-shadow: 0 7px 18px rgb(239 179 66 / 14%);
+}
+
+@media (max-width: 420px) {
+  body[data-public-menu] .business-closed-modal-top {
+    min-height: 58px;
+  }
+
+  body[data-public-menu] .business-closed-pill {
+    width: min(72%, 17rem);
+    min-height: 58px;
+    padding-inline-start: 1.45rem;
+  }
+
+  body[data-public-menu] .business-closed-pill-label {
+    font-size: .94rem;
+  }
+
+  body[data-public-menu] .business-closed-modal-body {
+    padding-inline: .55rem;
+  }
+
+  body[data-public-menu] .business-closed-modal-cta {
+    width: 88%;
+  }
 }
 
 body[data-public-menu] :is(.client-tracker-item, .checkout-tracker-bar) {
