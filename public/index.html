@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="./brand.css?v=20261128-inventory-crud-1">
 <link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-control-polish-1">
 <link rel="stylesheet" href="./carta-publica.css?v=20261128-pan-x">
-<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261129-closed-status-red-2">
+<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261129-closed-modal-tab-3">
 </head>
 <body data-public-menu class="antialiased overflow-x-hidden">
 
@@ -1255,19 +1255,15 @@
   <dialog id="business-closed-modal" class="business-closed-modal" aria-labelledby="closed-modal-title" aria-describedby="closed-modal-message">
     <div class="business-closed-modal-card">
       <div class="business-closed-modal-top">
-        <span id="closed-modal-badge" class="business-closed-pill">
-          <span class="business-closed-pill-icon" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
-          <span id="closed-modal-badge-label" class="business-closed-pill-label">Local cerrado hoy</span>
-        </span>
         <button type="button" id="btn-close-closed-modal" class="business-closed-x" aria-label="Cerrar aviso">
           <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </div>
+      <span id="closed-modal-badge" class="business-closed-pill">
+        <span id="closed-modal-badge-label" class="business-closed-pill-label">Local cerrado hoy</span>
+      </span>
       <div class="business-closed-modal-body">
-        <div class="business-closed-modal-icon" aria-hidden="true">
-          <i data-lucide="clock"></i>
-        </div>
-        <h2 id="closed-modal-title">Hoy el local está cerrado</h2>
+        <h2 id="closed-modal-title" class="sr-only">Hoy el local está cerrado</h2>
         <p id="closed-modal-message">No se atiende hoy.</p>
         <p class="business-closed-sub">Puedes explorar toda la carta, pero el envío de pedidos está deshabilitado por hoy.</p>
       </div>
@@ -3014,7 +3010,7 @@
             autoClosingClosedModal = false;
           }
         } else if (closedModalEl) {
-          const badge = bs.isSunday ? 'Domingo · Cerrado' : 'Local cerrado';
+          const badge = bs.isSunday ? 'Domingo Cerrado' : 'Local cerrado';
           const title = bs.isSunday ? 'Cerrado los domingos' : 'Hoy el local está cerrado';
           const detail = bs.message || (bs.isSunday
             ? 'Los domingos no abrimos el local.'
