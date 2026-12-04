@@ -32,7 +32,7 @@ export function resolveActiveNavId({ role, staffOrderEntry, gestionSubtab, prepS
   if (role === 'modulos') return 'inicio';
   if (role === 'admin') return 'pedidos';
   if (role === 'nuevo-pedido' || (role === 'cliente' && staffOrderEntry)) return 'nuevo-pedido';
-  if (role === 'cliente') return 'carta';
+  if (role === 'cliente' || role === 'carta-admin') return 'carta';
   if (role === 'chef') {
     if (prepFilter === 'ready') return prepStation === 'BARRA' ? 'barra' : 'cocina';
     return prepStation === 'BARRA' ? 'barra' : 'cocina';
