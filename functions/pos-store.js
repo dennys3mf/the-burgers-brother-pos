@@ -435,24 +435,38 @@ export function revisionBumpStatement(db, nextRevision) {
   ).bind(nextRevision);
 }
 
+/** Orders still active this many hours after they were created are treated as forgotten. */
+export const OPEN_ORDER_CARRY_OVER_HOURS = 6;
+
 /**
- * Automatically finalizes previous-day open orders and closes open shifts whose Lima business_date is before today (past 00:00).
+ * Closes open shifts whose Lima business_date is before today (past 00:00) and settles previous-day active orders.
+ * Recent active orders (created less than OPEN_ORDER_CARRY_OVER_HOURS ago, e.g. still cooking at 00:05)
+ * move to today's business day so staff can finish and charge them. Older ones are forgotten orders:
+ * paid ones become ENTREGADO and unpaid ones CANCELADO. A paid order is never cancelled.
  */
 export async function reconcileOpenShifts(db, now = new Date()) {
   const clock = limaClock(now);
   const { results: expiredOrders } = await db.prepare(
-    `SELECT id, status, payment_status, business_date
+    `SELECT id, status, payment_status, business_date, created_iso
      FROM pos_orders
      WHERE status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
        AND (business_date < ? OR business_date IS NULL)`
   ).bind(clock.businessDate).all();
 
   if (expiredOrders.length) {
+    const carryOverSince = now.getTime() - OPEN_ORDER_CARRY_OVER_HOURS * 3600 * 1000;
     const orderStatements = expiredOrders.map(ord => {
+      const createdMs = Date.parse(ord.created_iso || '');
+      if (Number.isFinite(createdMs) && createdMs >= carryOverSince) {
+        return db.prepare(
+          `UPDATE pos_orders
+           SET business_date = ?,
+               shift_id = NULL
+           WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')`
+        ).bind(clock.businessDate, ord.id);
+      }
       const closedAt = ord.business_date ? limaMidnightAfterIso(ord.business_date) : clock.iso;
-      const nextStatus = ord.payment_status === 'PAGADO' && ['EN_COCINA', 'LISTO_CHEF'].includes(ord.status)
-        ? 'ENTREGADO'
-        : 'CANCELADO';
+      const nextStatus = ord.payment_status === 'PAGADO' ? 'ENTREGADO' : 'CANCELADO';
       return db.prepare(
         `UPDATE pos_orders
          SET status = ?,

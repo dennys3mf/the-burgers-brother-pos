@@ -82,6 +82,7 @@ test('navigation shell strictly enforces Admin vs Cocina role permissions withou
   assert.equal(resolveActiveNavId({ role: 'chef', prepStation: 'BARRA', prepFilter: 'pending' }), 'barra');
   assert.equal(resolveActiveNavId({ role: 'gestion', gestionSubtab: 'kardex' }), 'kardex');
   assert.equal(resolveActiveNavId({ role: 'qr' }), 'qr');
+  assert.equal(resolveActiveNavId({ role: 'carta-admin' }), 'carta');
   assert.equal(renderNavBadgeText('pedidos', { pendingCount: 3 }), '3');
   assert.equal(getHeaderMeta('cocina', { prepFilter: 'ready' }).title, 'Cocina · Terminados');
   const beforeMidnightMeta = getHeaderMeta('inicio', { now: new Date('2026-11-26T23:59:00-05:00') });
@@ -1023,8 +1024,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261204-hooks-fix-1/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261204-hooks-fix-1/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261204-carta-nav-1/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261204-carta-nav-1/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {

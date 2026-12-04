@@ -640,8 +640,8 @@ test('inventory CRUD archives safely and Kardex corrects with an immutable count
 
 test('previous-day orders reset to 0 in POS and kitchen at 00:00 Lima while preserving historical reports', async t => {
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
-  // Thursday 2026-11-26 23:40 Lima (UTC-5) = 2026-11-27T04:40:00.000Z
-  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T04:40:00.000Z') });
+  // Thursday 2026-11-26 17:00 Lima (UTC-5): more than 6h before midnight, so leftovers count as forgotten
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T22:00:00.000Z') });
   const admin = await signInAdmin();
   assert.equal((await call('/api/shifts/open', {
     method: 'POST', cookie: admin, body: { openingAmount: 50 }
@@ -749,6 +749,43 @@ test('previous-day orders reset to 0 in POS and kitchen at 00:00 Lima while pres
   const day3State = await (await call('/api/state', { cookie: day3Admin })).json();
   assert.equal(day3State.state.orders.length, 0);
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM pos_orders').get().cnt, 5);
+});
+
+test('orders still active right after 00:00 Lima move to the new day instead of being cancelled, and paid ones are never cancelled', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 23:40 Lima
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T04:40:00.000Z') });
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
+
+  const cookingId = crypto.randomUUID();
+  const paidPendingId = crypto.randomUUID();
+  for (const body of [
+    { id: cookingId, channel: 'MESA', table: 'Mesa 2', customer: 'Mario', items: [{ menuId: 'm1', qty: 1 }] },
+    { id: paidPendingId, channel: 'MESA', table: 'Mesa 5', customer: 'Rosa', items: [{ menuId: 'm1', qty: 1 }] }
+  ]) {
+    assert.equal((await call('/api/orders', { method: 'POST', body })).status, 201);
+  }
+  assert.equal((await call(`/api/orders/${cookingId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  // A forgotten order from the afternoon that the customer already paid but nobody approved
+  sqlite.prepare("UPDATE pos_orders SET payment_status = 'PAGADO', created_iso = '2026-11-26T20:00:00.000Z' WHERE id = ?").run(paidPendingId);
+
+  // Friday 2026-11-27 00:05 Lima
+  t.mock.timers.setTime(Date.parse('2026-11-27T05:05:00.000Z'));
+  const state = await (await call('/api/state', { cookie: admin })).json();
+  assert.equal(state.businessStatus.businessDate, '2026-11-27');
+  assert.deepEqual(state.state.orders.map(order => order.id), [cookingId]);
+  assert.equal(state.state.orders[0].status, 'EN_COCINA');
+  assert.equal((await (await call(`/api/orders/${paidPendingId}`)).json()).status, 'ENTREGADO');
+
+  // The carried-over order can still be finished and charged once the new day's cash register opens
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
+  assert.equal((await call('/api/kitchen/complete', { method: 'POST', cookie: admin, body: { id: cookingId, station: 'COCINA' } })).status, 200);
+  const pay = await call(`/api/orders/${cookingId}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Efectivo' } });
+  assert.equal(pay.status, 200);
+  const row = sqlite.prepare('SELECT status, payment_status, business_date FROM pos_orders WHERE id = ?').get(cookingId);
+  assert.equal(row.payment_status, 'PAGADO');
+  assert.equal(row.business_date, '2026-11-27');
 });
 
 test('delivery checkout saves before WhatsApp with sequential TBB- code, no payment ref required, and Confirmar pago transitions to EN_COCINA', async t => {

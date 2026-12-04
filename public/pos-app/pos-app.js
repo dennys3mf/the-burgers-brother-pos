@@ -26399,7 +26399,7 @@ function Oy(e, t) {
 	return !!(e && t && e.scopes.includes(t));
 }
 function ky({ role: e, staffOrderEntry: t, gestionSubtab: n, prepStation: r, prepFilter: i }) {
-	return e === "modulos" ? "inicio" : e === "admin" ? "pedidos" : e === "nuevo-pedido" || e === "cliente" && t ? "nuevo-pedido" : e === "cliente" ? "carta" : e === "chef" ? r === "BARRA" ? "barra" : "cocina" : e === "gestion" ? [
+	return e === "modulos" ? "inicio" : e === "admin" ? "pedidos" : e === "nuevo-pedido" || e === "cliente" && t ? "nuevo-pedido" : e === "cliente" || e === "carta-admin" ? "carta" : e === "chef" ? r === "BARRA" ? "barra" : "cocina" : e === "gestion" ? [
 		"inventario",
 		"kardex",
 		"proveedores",
