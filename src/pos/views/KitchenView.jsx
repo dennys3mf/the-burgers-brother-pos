@@ -171,7 +171,7 @@ export function KitchenView() {
                     </Badge>
                   </Group>
 
-                  <Title order={4} fz={17} fw={800} lh={1.3}>
+                  <Title order={4} fz={16} fw={800} lh={1.3}>
                     {orderOriginText(order)} · {order.customer}
                   </Title>
 

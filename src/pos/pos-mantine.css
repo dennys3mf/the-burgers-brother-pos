@@ -39,7 +39,7 @@
 }
 
 #mantine-pos-root .mantine-Table-th {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -685,7 +685,7 @@
   border-radius: 13px;
   background-color: var(--mantine-color-brandGold-filled);
   color: #18181b;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -893,7 +893,7 @@ body[data-mantine-pos] {
   border-bottom: 1px solid var(--pos-border);
 }
 .pos-od-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -917,7 +917,7 @@ body[data-mantine-pos] {
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   background-color: var(--pos-subtle);
 }

@@ -429,7 +429,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                       <IconWallet size={17} />
                     </ThemeIcon>
                   </Group>
-                  <Title order={2} fz={28} fw={800} className="pos-num pos-cash-expected-value">
+                  <Title order={2} fz={24} fw={800} className="pos-num pos-cash-expected-value">
                     {money(model.expectedCash)}
                   </Title>
                   <Text size="xs" opacity={0.85} mt={4}>
@@ -462,7 +462,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                       <IconPackage size={17} />
                     </ThemeIcon>
                   </Group>
-                  <Title order={2} fz={28} fw={800} c={model.lowStockCount > 0 ? 'orange' : 'teal'} className="pos-num">
+                  <Title order={2} fz={24} fw={800} c={model.lowStockCount > 0 ? 'orange' : 'teal'} className="pos-num">
                     {model.lowStockCount}
                   </Title>
                   <Text size="xs" c="dimmed" mt={4}>

@@ -1,5 +1,8 @@
 import { createTheme } from '@mantine/core';
 
+// Brand typeface. Plus Jakarta Sans (free, OFL) until a Gilroy webfont licence is available.
+export const POS_FONT_FAMILY = '"Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
 export const burgersGoldPalette = [
   '#fff8eb',
   '#fdecc8',
@@ -128,21 +131,22 @@ export function getPosMantineTheme(colorScheme = 'dark') {
       sm: 'none',
       md: isDark ? '0 8px 24px rgba(0, 0, 0, 0.35)' : '0 8px 24px rgba(43, 36, 30, 0.08)',
     },
-    fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    fontFamily: POS_FONT_FAMILY,
     fontSizes: {
       xs: '12px',
       sm: '14px',
       md: '16px',
-      lg: '18px',
-      xl: '22px',
+      lg: '20px',
+      xl: '24px',
     },
     headings: {
-      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      fontFamily: POS_FONT_FAMILY,
       fontWeight: '700',
       sizes: {
-        h1: { fontSize: '28px', lineHeight: '1.18' },
-        h2: { fontSize: '23px', lineHeight: '1.22' },
-        h3: { fontSize: '19px', lineHeight: '1.28' },
+        // Type scale: Heading 1 24 / Heading 2 20 / Heading 3 16 / Body 1 14 / Body 2 12.
+        h1: { fontSize: '24px', lineHeight: '1.2' },
+        h2: { fontSize: '20px', lineHeight: '1.25' },
+        h3: { fontSize: '16px', lineHeight: '1.3' },
         h4: { fontSize: '16px', lineHeight: '1.35' },
         h5: { fontSize: '14px', lineHeight: '1.4' },
       },

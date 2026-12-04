@@ -1,4 +1,5 @@
 import React from 'react';
+import { productIllustrationPath } from '../../../public/product-illustrations.js';
 
 /**
  * Flat SVG illustration per catalog product, built from its own recipe text so each item is
@@ -437,7 +438,31 @@ export function productArtSpec(product) {
   return fallbackSpec(product);
 }
 
+/**
+ * Catalog products use the shared drawing from public/product-illustrations.js (the same file the
+ * public menu shows). The inline sketch below only covers products added later without one.
+ */
 export function ProductArt({ product, height = 72 }) {
+  const src = productIllustrationPath(product?.id);
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        height={height}
+        width={Math.round((height * 320) / 200)}
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+        className="pos-product-art"
+      />
+    );
+  }
+  return <SketchArt product={product} height={height} />;
+}
+
+function SketchArt({ product, height }) {
   const [kind, spec] = productArtSpec(product);
   const Comp = { burger: Burger, wings: Wings, salchi: Salchi, drink: Drink, cocktail: Cocktail }[kind];
   return (

@@ -41,7 +41,7 @@ export function ModuleHeader({ title, subtitle, meta, helpTitle, helpText, actio
         <Box style={{ flex: '1 1 280px', minWidth: 0 }}>
           {/* On phones this row is the only header: 52 px with title and help. */}
           <Group gap="xs" align="center" wrap="nowrap" className="pos-module-bar">
-            <Title order={1} fz={{ base: 20, sm: 26 }} fw={800} lh={1.15} style={{ letterSpacing: '-0.02em' }} lineClamp={1}>
+            <Title order={1} fz={{ base: 20, sm: 24 }} fw={800} lh={1.15} style={{ letterSpacing: '-0.02em' }} lineClamp={1}>
               {title}
             </Title>
             {meta}
@@ -132,7 +132,7 @@ export function KpiStatCard({
         )}
       </Group>
 
-      <Title order={2} mt="xs" fz={{ base: 24, sm: 28 }} fw={800} lh={1.08} c={valueColor} className="pos-num">
+      <Title order={2} mt="xs" fz={24} fw={800} lh={1.08} c={valueColor} className="pos-num">
         {value}
       </Title>
 

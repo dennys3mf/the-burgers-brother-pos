@@ -47,7 +47,7 @@ export function SideNav({
         <Avatar src={brand.logo} radius="md" size={34} alt="" className="pos-sidenav-logo" />
         {!compact && (
           <Box className="pos-sidenav-brand">
-            <Text fz={13} fw={800} lh={1.2} lineClamp={2}>
+            <Text fz={14} fw={800} lh={1.2} lineClamp={2}>
               {brand.name}
             </Text>
             {brand.caption && (
