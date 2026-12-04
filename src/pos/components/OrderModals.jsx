@@ -41,7 +41,8 @@ export function PrintOrderModal() {
 
   useEffect(() => {
     if (!printOrder) return;
-    setTab(printOrder.boletaNum ? 'boleta' : 'comanda');
+    // Pedidos opens either document on purpose (printKind); other callers keep the old default.
+    setTab(printOrder.printKind || (printOrder.boletaNum ? 'boleta' : 'comanda'));
   }, [printOrder]);
 
   const previewText = useMemo(() => buildThermalPreviewText(printOrder, tab), [printOrder, tab]);
@@ -79,7 +80,9 @@ export function PrintOrderModal() {
     <Modal
       opened={Boolean(printOrder)}
       onClose={() => setPrintOrder(null)}
-      title={`Imprimir · ${printOrder.code}${printOrder.boletaNum ? ` (${printOrder.boletaNum})` : ''}`}
+      title={`${tab === 'boleta' ? 'Ticket de consumo' : 'Comanda de preparación'} · ${printOrder.code}${
+        tab === 'boleta' && printOrder.boletaNum ? ` (${printOrder.boletaNum})` : ''
+      }`}
       size="md"
     >
       <Stack gap="sm">
@@ -87,7 +90,7 @@ export function PrintOrderModal() {
           value={tab}
           onChange={setTab}
           data={[
-            { label: 'Comanda Cocina', value: 'comanda' },
+            { label: 'Comanda de preparación', value: 'comanda' },
             { label: 'Ticket de consumo', value: 'boleta' },
           ]}
         />

@@ -256,9 +256,9 @@
 @media (min-width: 62em) {
   .pos-sticky-aside {
     position: sticky;
-    top: 84px;
-    /* A long order scrolls inside its own panel so the total and Send stay reachable */
-    max-height: calc(100dvh - 100px);
+    top: 0;
+    /* A long panel scrolls on its own so its footer stays reachable */
+    max-height: calc(100dvh - 2 * var(--mantine-spacing-lg));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -469,6 +469,7 @@
 /* Compact order rows (Pedidos master list): separators instead of nested cards */
 .pos-order-row {
   cursor: pointer;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--pos-border);
   transition: background-color 150ms ease;
 }
@@ -800,5 +801,251 @@
   .pos-mobile-cart-jump {
     left: calc(272px + 12px);
     bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ------------------------------------------------------------------
+   App frame. From 48em the sidebar and the main column are both exactly one
+   viewport tall and only the main column scrolls: the document never grows,
+   so the background is the same colour everywhere and the sidebar (with the
+   profile at its foot) never stretches or repeats.
+   ------------------------------------------------------------------ */
+html:has(body[data-mantine-pos]),
+body[data-mantine-pos] {
+  background-color: #f5f6f8 !important;
+}
+[data-mantine-color-scheme='dark']:has(body[data-mantine-pos]),
+[data-mantine-color-scheme='dark'] body[data-mantine-pos] {
+  background-color: #111111 !important;
+}
+#mantine-pos-root .mantine-AppShell-main {
+  background-color: transparent;
+}
+
+/* Sidebar: menu groups keep their natural height; the list scrolls only when it does not fit. */
+.pos-sidebar-nav {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-inline: calc(var(--mantine-spacing-md) * -1);
+  padding-inline: var(--mantine-spacing-md);
+  padding-bottom: var(--mantine-spacing-sm);
+}
+#mantine-pos-root .mantine-AppShell-navbar {
+  height: 100dvh;
+  top: 0;
+}
+
+@media (min-width: 48em) {
+  #mantine-pos-root {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #mantine-pos-root .mantine-AppShell-root {
+    height: 100dvh;
+    min-height: 0;
+  }
+  #mantine-pos-root .mantine-AppShell-main {
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Pedidos: master-detail. From 62em the list and the detail are two
+   viewport-tall panels that scroll on their own; the detail footer with
+   the actions is always visible.
+   ------------------------------------------------------------------ */
+.pos-orders-list,
+.pos-order-detail {
+  background-color: var(--pos-card);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--mantine-radius-md);
+}
+.pos-orders-head {
+  margin-bottom: var(--mantine-spacing-md);
+}
+.pos-orders-list-head {
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--pos-border);
+}
+.pos-orders-list-scroll .pos-order-row:last-child {
+  border-bottom: 0;
+}
+
+.pos-delay {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+.pos-delay[data-level='warn'] {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--mantine-color-orange-9);
+  background-color: var(--mantine-color-orange-light);
+}
+.pos-delay[data-level='late'] {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--mantine-color-white);
+  background-color: var(--mantine-color-red-7);
+}
+[data-mantine-color-scheme='dark'] .pos-delay[data-level='warn'] {
+  color: var(--mantine-color-orange-3);
+}
+
+.pos-order-detail {
+  display: flex;
+  flex-direction: column;
+}
+.pos-order-detail-body {
+  padding: 4px 20px 8px;
+}
+.pos-od-section {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--pos-border);
+}
+.pos-od-section:last-child {
+  border-bottom: 0;
+}
+.pos-od-meta {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--pos-border);
+}
+.pos-od-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+  margin-bottom: 2px;
+}
+.pos-od-line {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pos-border-soft, var(--pos-border));
+}
+.pos-od-line:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.pos-od-qty {
+  flex-shrink: 0;
+  min-width: 30px;
+  height: 24px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  background-color: var(--pos-subtle);
+}
+.pos-od-note {
+  color: var(--mantine-color-orange-9);
+}
+[data-mantine-color-scheme='dark'] .pos-od-note {
+  color: var(--mantine-color-orange-3);
+}
+.pos-od-kv {
+  padding: 4px 0;
+}
+.pos-order-detail-foot {
+  padding: 10px 20px;
+  border-top: 1px solid var(--pos-border);
+  background-color: var(--pos-card);
+  border-radius: 0 0 var(--mantine-radius-md) var(--mantine-radius-md);
+}
+.pos-order-detail-foot.pos-detail-actions-sticky {
+  margin: 0;
+  border-radius: 0;
+}
+.pos-order-detail-back {
+  align-self: flex-start;
+  margin: 4px 0 0 8px;
+}
+
+@media (min-width: 62em) {
+  .pos-orders {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 2 * var(--mantine-spacing-lg));
+  }
+  .pos-orders-split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    gap: var(--mantine-spacing-md);
+  }
+  .pos-orders-list {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pos-orders-list-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .pos-order-detail {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pos-order-detail-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Small desktops and landscape tablets: the detail gets the larger share and the
+   secondary Comanda button folds into the ⋯ menu. */
+@media (min-width: 62em) and (max-width: 74.99em) {
+  .pos-orders-split {
+    grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.25fr);
+  }
+  .pos-od-secondary,
+  .pos-orders-count {
+    display: none;
+  }
+  .pos-orders-list-head {
+    justify-content: flex-end;
+  }
+}
+.pos-od-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Phones: list and detail are full-width surfaces without an outer frame. */
+@media (max-width: 47.99em) {
+  .pos-orders-list,
+  .pos-order-detail {
+    border-radius: 0;
+    border-inline: 0;
+    margin-inline: calc(var(--mantine-spacing-sm) * -1);
+  }
+  .pos-order-detail-body {
+    padding-inline: 16px;
+  }
+  .pos-orders-list-head {
+    padding-inline: 16px 12px;
   }
 }

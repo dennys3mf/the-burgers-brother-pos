@@ -1,15 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Badge,
+  ActionIcon,
+  Anchor,
   Box,
   Button,
   Card,
-  Divider,
-  Grid,
   Group,
+  Menu,
   Modal,
-  Paper,
-  ScrollArea,
+  NumberInput,
+  Popover,
   SegmentedControl,
   Select,
   Stack,
@@ -20,10 +20,16 @@ import {
 import { useMediaQuery } from '@mantine/hooks';
 import {
   IconArrowLeft,
+  IconArrowsSort,
   IconCash,
   IconCheck,
+  IconChefHat,
+  IconCircleCheck,
+  IconCircleDashed,
   IconClipboardList,
   IconClock,
+  IconClockCog,
+  IconDots,
   IconMapPin,
   IconNote,
   IconPencil,
@@ -39,15 +45,69 @@ import {
   extractMapsUrl,
   formatElapsedFromOrder,
   formatOrderDateParts,
-  getOrderStatusMeta,
   money,
   orderOriginText,
   stripMapsUrl,
 } from '../../../public/pos/views.js';
-import { orderStations, stationReady } from '../../../public/preparation.js';
-import { EmptyState, ModuleHeader, NoteCallout, stationBadgeColor, TONE_COLOR, ToolbarCard } from '../components/PosUi.jsx';
+import {
+  ACTIVE_ORDER_STATUSES,
+  DEFAULT_DELAY_THRESHOLDS,
+  normalizeDelayThresholds,
+  ORDER_SORT_OPTIONS,
+  orderActionPolicy,
+  orderDelayLevel,
+  orderPaymentSummary,
+  orderPrepStatus,
+  orderStationSplit,
+  sortOrders,
+} from '../../../public/pos/order-board.js';
+import { orderStations } from '../../../public/preparation.js';
+import { EmptyState, ModuleHeader, TONE_COLOR } from '../components/PosUi.jsx';
 
-const ACTIVE_ORDER_STATUSES = ['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'];
+// Per-browser display preferences; never sent to the server.
+const DELAY_STORAGE_KEY = 'tbb.pos.orders.delay';
+const SORT_STORAGE_KEY = 'tbb.pos.orders.sort';
+
+function readStored(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* private mode: the preference lasts for this session only */
+  }
+}
+
+const toneText = tone => (tone === 'neutral' ? 'dimmed' : `${TONE_COLOR[tone] || 'gray'}.7`);
+
+function DelayTag({ level, children }) {
+  return (
+    <span className="pos-delay" data-level={level}>
+      <IconClock size={12} stroke={2} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+function KvRow({ label, children, c, fw = 600 }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" className="pos-od-kv">
+      <Text size="sm" c="dimmed">
+        {label}
+      </Text>
+      <Text size="sm" fw={fw} c={c} className="pos-num" ta="right">
+        {children}
+      </Text>
+    </Group>
+  );
+}
 
 export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) {
   const { state, nowMs, navigate, selectedOrderId, setSelectedOrderId, setPrintOrder, syncNow, notify, triggerCue } = usePos();
@@ -56,8 +116,16 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
   // Default to active orders; history stays one tap away. Display filter only.
   const [statusFilter, setStatusFilter] = useState('ACTIVE');
   const [search, setSearch] = useState('');
+  const [sortMode, setSortMode] = useState(() => {
+    const stored = readStored(SORT_STORAGE_KEY, 'priority');
+    return ORDER_SORT_OPTIONS.some(o => o.value === stored) ? stored : 'priority';
+  });
+  const [delay, setDelay] = useState(() => normalizeDelayThresholds(readStored(DELAY_STORAGE_KEY, DEFAULT_DELAY_THRESHOLDS)));
   const [busyAction, setBusyAction] = useState(false);
   const [cancelConfirmOrder, setCancelConfirmOrder] = useState(null);
+
+  useEffect(() => writeStored(SORT_STORAGE_KEY, sortMode), [sortMode]);
+  useEffect(() => writeStored(DELAY_STORAGE_KEY, delay), [delay]);
 
   const activeCount = useMemo(
     () => (state.orders || []).filter(o => ACTIVE_ORDER_STATUSES.includes(o.status)).length,
@@ -75,7 +143,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
 
   const filtered = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('es');
-    return (state.orders || []).filter(o => {
+    const matches = (state.orders || []).filter(o => {
       if (statusFilter === 'ACTIVE') {
         if (!ACTIVE_ORDER_STATUSES.includes(o.status)) return false;
       } else if (statusFilter === 'CANCELADO') {
@@ -87,7 +155,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
       return [o.code, o.customer, o.table, o.phone, o.address]
         .some(val => String(val || '').toLocaleLowerCase('es').includes(q));
     });
-  }, [state.orders, statusFilter, search]);
+    return sortOrders(matches, sortMode, nowMs, delay);
+  }, [state.orders, statusFilter, search, sortMode, nowMs, delay]);
 
   const activeOrder = useMemo(() => {
     if (!filtered.length) return null;
@@ -101,7 +170,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
       await syncNow({ force: true });
       triggerCue('action-success');
       notify('Pedido aprobado', `${order.code} pasó a preparación.`, 'teal');
-      if (res?.order) setPrintOrder(res.order);
+      if (res?.order) setPrintOrder({ ...res.order, printKind: 'comanda' });
     } catch (err) {
       triggerCue('error');
       notify('Error al aprobar', err.message, 'red');
@@ -117,7 +186,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
       await syncNow({ force: true });
       triggerCue('action-success');
       notify('Pedido despachado', `${order.code} entregado (${res?.order?.boletaNum || 'Boleta emitida'}).`, 'teal');
-      if (res?.order) setPrintOrder(res.order);
+      if (res?.order) setPrintOrder({ ...res.order, printKind: 'boleta' });
     } catch (err) {
       triggerCue('error');
       notify('Error al despachar', err.message, 'red');
@@ -153,49 +222,393 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     { label: `Todos (${(state.orders || []).length})`, value: 'ALL' },
   ];
 
+  const showList = !isMobileLayout || !mobileShowDetail;
+  const showDetail = !isMobileLayout || mobileShowDetail;
+
+  const delaySettings = (
+    <Popover width={240} position="bottom-end" shadow="md" withinPortal>
+      <Popover.Target>
+        <ActionIcon variant="default" size={36} aria-label="Umbrales de demora">
+          <IconClockCog size={18} />
+        </ActionIcon>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap="xs">
+          <Text size="sm" fw={700}>
+            Indicador de demora
+          </Text>
+          <NumberInput
+            label="Atención desde (min)"
+            size="sm"
+            min={1}
+            max={600}
+            value={delay.warn}
+            onChange={v => setDelay(prev => normalizeDelayThresholds({ ...prev, warn: v }))}
+          />
+          <NumberInput
+            label="Demora desde (min)"
+            size="sm"
+            min={2}
+            max={600}
+            value={delay.late}
+            onChange={v => setDelay(prev => normalizeDelayThresholds({ ...prev, late: v }))}
+          />
+          <Button variant="subtle" size="xs" onClick={() => setDelay(DEFAULT_DELAY_THRESHOLDS)}>
+            Restablecer ({DEFAULT_DELAY_THRESHOLDS.warn} / {DEFAULT_DELAY_THRESHOLDS.late} min)
+          </Button>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  );
+
+  const renderRow = order => {
+    const prep = orderPrepStatus(order);
+    const pay = orderPaymentSummary(order);
+    const level = orderDelayLevel(order, nowMs, delay);
+    const isSelected = activeOrder?.id === order.id;
+    const dateInfo = formatOrderDateParts(order);
+    const elapsed = level ? formatElapsedFromOrder(order, nowMs) : '';
+    const itemNotes = (order.items || []).filter(it => it && it.note).map(it => it.note);
+    const noteSnippet = order.note || itemNotes.join(' · ');
+    return (
+      <Box
+        key={order.id}
+        role="listitem"
+        tabIndex={0}
+        className="pos-order-row"
+        data-delay={level || undefined}
+        data-selected={!isMobileLayout && isSelected ? 'true' : undefined}
+        aria-current={!isMobileLayout && isSelected ? 'true' : undefined}
+        onClick={() => openOrder(order.id)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openOrder(order.id);
+          }
+        }}
+      >
+        <Group justify="space-between" wrap="nowrap" gap="xs">
+          <Text size="sm" fw={700} truncate>
+            {orderOriginText(order)} · {order.customer}
+          </Text>
+          <Text size="sm" fw={800} className="pos-num" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+            {money(order.total)}
+          </Text>
+        </Group>
+        <Group gap={8} wrap="nowrap" mt={4} className="pos-order-row-meta">
+          {level ? (
+            <DelayTag level={level}>{elapsed}</DelayTag>
+          ) : (
+            <Text size="xs" c="dimmed" className="pos-num" style={{ flexShrink: 0 }}>
+              {dateInfo.date} {dateInfo.time}
+            </Text>
+          )}
+          <Text size="xs" fw={600} c={toneText(prep.tone)} truncate>
+            {prep.label}
+          </Text>
+          {(pay.paid || pay.pending > 0) && (
+            <Text size="xs" c={pay.paid ? 'teal.7' : 'dimmed'} ml="auto" style={{ flexShrink: 0 }}>
+              {pay.paid ? 'Pagado' : 'Por cobrar'}
+            </Text>
+          )}
+        </Group>
+        {noteSnippet && (
+          <Group gap={4} wrap="nowrap" mt={2} title={noteSnippet}>
+            <IconNote size={12} style={{ flexShrink: 0 }} color="var(--mantine-color-dimmed)" aria-hidden="true" />
+            <Text size="xs" c="dimmed" truncate>
+              {noteSnippet}
+            </Text>
+          </Group>
+        )}
+      </Box>
+    );
+  };
+
+  const renderDetail = order => {
+    const prep = orderPrepStatus(order);
+    const pay = orderPaymentSummary(order);
+    const policy = orderActionPolicy(order);
+    const level = orderDelayLevel(order, nowMs, delay);
+    const split = orderStationSplit(order);
+    const multiStation = orderStations(order).length > 1;
+    const isDel = order.channel === 'DELIVERY';
+    const mapsUrl = isDel ? extractMapsUrl(order.address) : '';
+    const cleanAddr = isDel ? stripMapsUrl(order.address) || order.address : '';
+    const dateInfo = formatOrderDateParts(order);
+    const elapsed = formatElapsedFromOrder(order, nowMs);
+    const finished = !ACTIVE_ORDER_STATUSES.includes(order.status);
+    const voided = ['CANCELADO', 'RECHAZADO'].includes(order.status);
+    const canCollect =
+      !isDel && !pay.paid && !order.paymentRef && ['POR_APROBAR', 'EN_COCINA'].includes(order.status);
+
+    // The comanda goes to Cocina/Barra (no prices); the ticket de consumo is the customer's document.
+    const printComanda = () => setPrintOrder({ ...order, printKind: 'comanda' });
+    const printTicket = () => setPrintOrder({ ...order, printKind: 'boleta' });
+
+    let primary = null;
+    if (order.status === 'POR_APROBAR' && isDel) {
+      primary = (
+        <Button color="teal" h={44} leftSection={<IconCheck size={18} />} onClick={() => onOpenDeliveryVerify(order)}>
+          Confirmar pago
+        </Button>
+      );
+    } else if (order.status === 'POR_APROBAR') {
+      primary = (
+        <Button h={44} loading={busyAction} leftSection={<IconPrinter size={18} />} onClick={() => handleApproveMesaOrRecojo(order)}>
+          Aprobar e imprimir
+        </Button>
+      );
+    } else if (order.status === 'LISTO_CHEF' && !pay.paid) {
+      primary = (
+        <Button color="teal" h={44} leftSection={<IconCash size={18} />} onClick={() => onOpenCollect(order)}>
+          Cobrar y entregar
+        </Button>
+      );
+    } else if (order.status === 'LISTO_CHEF') {
+      primary = (
+        <Button color="teal" h={44} loading={busyAction} leftSection={<IconCheck size={18} />} onClick={() => handleDeliver(order)}>
+          Despachar + ticket
+        </Button>
+      );
+    } else if (order.status === 'EN_COCINA' && canCollect) {
+      primary = (
+        <Button color="teal" h={44} leftSection={<IconCash size={18} />} onClick={() => onOpenCollect(order)}>
+          Cobrar en caja
+        </Button>
+      );
+    } else if (pay.paid && !voided) {
+      primary = (
+        <Button h={44} leftSection={<IconReceipt size={18} />} onClick={printTicket}>
+          Ver ticket {order.boletaNum || ''}
+        </Button>
+      );
+    }
+
+    return (
+      <>
+        <Box className="pos-order-detail-body" key={order.id}>
+          <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md" className="pos-od-section">
+            <Box style={{ minWidth: 0 }}>
+              <Text size="xs" c="dimmed" truncate>
+                {orderOriginText(order)} · {finished || !elapsed ? `${dateInfo.date} ${dateInfo.time}` : `hace ${elapsed}`}
+              </Text>
+              <Title order={2} fz={{ base: 20, sm: 22 }} fw={800} lh={1.2} mt={2} lineClamp={2}>
+                {order.customer}
+              </Title>
+              <Group gap={6} mt={6} wrap="nowrap">
+                {pay.paid ? (
+                  <IconCircleCheck size={16} color="var(--mantine-color-teal-7)" aria-hidden="true" />
+                ) : (
+                  <IconCircleDashed size={16} color="var(--mantine-color-dimmed)" aria-hidden="true" />
+                )}
+                <Text size="sm" fw={600} c={pay.paid ? 'teal.7' : 'dimmed'}>
+                  {pay.label}
+                </Text>
+              </Group>
+            </Box>
+            <Box ta="right" style={{ flexShrink: 0 }}>
+              <Text size="xs" c="dimmed">
+                Total del pedido
+              </Text>
+              <Text fz={{ base: 24, sm: 28 }} fw={800} lh={1.15} className="pos-num" style={{ whiteSpace: 'nowrap' }}>
+                {money(order.total)}
+              </Text>
+              <Group gap={6} justify="flex-end" mt={4} wrap="nowrap">
+                {level && level !== 'ok' && <DelayTag level={level}>{elapsed}</DelayTag>}
+                <Text size="sm" fw={700} c={toneText(prep.tone)}>
+                  {prep.label}
+                </Text>
+              </Group>
+            </Box>
+          </Group>
+
+          <Text size="xs" c="dimmed" className="pos-od-meta">
+            <span className="pos-mono">{order.code}</span>
+            {!finished ? ` · ${dateInfo.time}` : ''}
+            {order.boletaNum ? ` · Ticket ${order.boletaNum}` : ''}
+            {split.length > 0 && ` · ${split.map(s => `${s.label} ${s.ready ? 'lista' : 'en preparación'}`).join(' · ')}`}
+          </Text>
+
+          {(order.phone || cleanAddr || order.note) && (
+            <Stack gap={6} className="pos-od-section">
+              {order.phone && <KvRow label="Teléfono">{order.phone}</KvRow>}
+              {cleanAddr && (
+                <Box>
+                  <Text size="sm" c="dimmed">
+                    Entrega
+                  </Text>
+                  <Text size="sm">{cleanAddr}</Text>
+                  {mapsUrl && (
+                    <Anchor href={mapsUrl} target="_blank" rel="noopener noreferrer" size="sm" fw={600} className="pos-od-link">
+                      <IconMapPin size={14} aria-hidden="true" />
+                      Abrir en Google Maps
+                    </Anchor>
+                  )}
+                </Box>
+              )}
+              {order.note && (
+                <Text size="sm" className="pos-od-note">
+                  <strong>Nota del pedido:</strong> {order.note}
+                </Text>
+              )}
+            </Stack>
+          )}
+
+          <Box className="pos-od-section">
+            <Text className="pos-od-label">Productos</Text>
+            <Box role="list" aria-label="Productos del pedido">
+              {(order.items || []).map((it, idx) => {
+                const extras = (it.extras || []).map(e => e.name || e);
+                const detail = [
+                  it.flavors?.length ? it.flavors.join(', ') : '',
+                  extras.length ? `+ ${extras.join(', ')}` : '',
+                  multiStation && it.station && it.station !== 'SERVICIO' ? (it.station === 'BARRA' ? 'Barra' : 'Cocina') : '',
+                ].filter(Boolean);
+                return (
+                  <Group key={`${it.menuId}-${idx}`} role="listitem" className="pos-od-line" wrap="nowrap" align="flex-start" gap="sm">
+                    <span className="pos-od-qty pos-num">{it.qty}×</span>
+                    <Box style={{ flex: 1, minWidth: 0 }}>
+                      <Text size="sm" fw={700} lh={1.3}>
+                        {it.name}
+                      </Text>
+                      {detail.length > 0 && (
+                        <Text size="xs" c="dimmed" lh={1.35}>
+                          {detail.join(' · ')}
+                        </Text>
+                      )}
+                      {it.note && (
+                        <Text size="xs" lh={1.35} className="pos-od-note">
+                          {it.note}
+                        </Text>
+                      )}
+                    </Box>
+                    <Text size="sm" fw={700} className="pos-num" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      {money((Number(it.qty) || 0) * (Number(it.unitPrice) || 0))}
+                    </Text>
+                  </Group>
+                );
+              })}
+            </Box>
+          </Box>
+
+          {!voided && (
+            <Box className="pos-od-section pos-od-pay">
+              <Text className="pos-od-label">Pago</Text>
+              <KvRow label="Método de pago" fw={500}>
+                {pay.paid || isDel ? pay.method || '—' : 'Pendiente'}
+              </KvRow>
+              {order.paymentRef && (
+                <KvRow label="Operación" fw={500}>
+                  <span className="pos-mono">{order.paymentRef}</span>
+                </KvRow>
+              )}
+              <KvRow label="Importe pagado">{money(pay.paidAmount)}</KvRow>
+              {pay.cashReceived !== null && <KvRow label="Efectivo recibido">{money(pay.cashReceived)}</KvRow>}
+              {pay.cashChange !== null && <KvRow label="Vuelto">{money(pay.cashChange)}</KvRow>}
+              <KvRow label="Saldo pendiente" c={pay.pending > 0 ? 'orange.8' : 'teal.7'} fw={700}>
+                {money(pay.pending)}
+              </KvRow>
+            </Box>
+          )}
+        </Box>
+
+        <Group
+          justify="space-between"
+          wrap="nowrap"
+          gap="xs"
+          className={`pos-order-detail-foot${isMobileLayout ? ' pos-detail-actions-sticky' : ''}`}
+        >
+          <Group gap="xs" wrap="nowrap">
+            {!voided && (
+              <Menu position="top-start" shadow="md" width={250} withinPortal>
+                <Menu.Target>
+                  <ActionIcon variant="default" size={44} aria-label="Más acciones del pedido">
+                    <IconDots size={20} />
+                  </ActionIcon>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Label>Imprimir</Menu.Label>
+                  <Menu.Item leftSection={<IconChefHat size={16} />} onClick={printComanda}>
+                    Comanda de preparación
+                  </Menu.Item>
+                  <Menu.Item leftSection={<IconReceipt size={16} />} onClick={printTicket}>
+                    Ticket de consumo
+                  </Menu.Item>
+                  {policy.canEdit && (
+                    <>
+                      <Menu.Divider />
+                      <Menu.Label>Pedido</Menu.Label>
+                      <Menu.Item leftSection={<IconPencil size={16} />} onClick={() => onOpenEdit(order)}>
+                        {policy.editLimited ? 'Editar nota o para llevar' : 'Editar pedido'}
+                      </Menu.Item>
+                      {policy.canCancel && (
+                        <Menu.Item color="red" leftSection={<IconX size={16} />} onClick={() => setCancelConfirmOrder(order)}>
+                          Cancelar pedido
+                        </Menu.Item>
+                      )}
+                      {policy.cancelBlocked && (
+                        <Menu.Item disabled leftSection={<IconX size={16} />}>
+                          Cancelar: ya está pagado
+                        </Menu.Item>
+                      )}
+                    </>
+                  )}
+                </Menu.Dropdown>
+              </Menu>
+            )}
+            {order.status === 'EN_COCINA' && (
+              <Button variant="default" h={44} className="pos-od-secondary" leftSection={<IconChefHat size={18} />} onClick={printComanda}>
+                Comanda
+              </Button>
+            )}
+            {canCollect && order.status === 'POR_APROBAR' && (
+              <Button variant="default" h={44} leftSection={<IconCash size={18} />} onClick={() => onOpenCollect(order)}>
+                Cobrar en caja
+              </Button>
+            )}
+          </Group>
+          {primary}
+        </Group>
+      </>
+    );
+  };
+
   return (
-    <Stack gap="md">
-      {(!isMobileLayout || !mobileShowDetail) && (
-        <>
+    <Box className="pos-orders" data-view={isMobileLayout ? (mobileShowDetail ? 'detail' : 'list') : 'split'}>
+      {showList && (
+        <Box className="pos-orders-head">
           <ModuleHeader
             title="Pedidos"
-            subtitle="Aprueba comandas QR/Delivery, edita productos, cobra y emite tickets"
             actions={
               <Button visibleFrom="sm" size="sm" leftSection={<IconPlus size={16} />} onClick={() => navigate('nuevo-pedido')}>
                 Nuevo pedido
               </Button>
             }
           />
-
-          <ToolbarCard>
-            <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-              <SegmentedControl
-                visibleFrom="sm"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                data={statusOptions}
-              />
-              <Select
-                hiddenFrom="sm"
-                w="100%"
-                aria-label="Filtrar pedidos por estado"
-                value={statusFilter}
-                onChange={v => v && setStatusFilter(v)}
-                data={statusOptions}
-                allowDeselect={false}
-              />
-              {(state.orders || []).length > 0 && (
-                <TextInput
-                  leftSection={<IconSearch size={16} />}
-                  placeholder="Buscar cliente, código TBB/BB o mesa..."
-                  value={search}
-                  onChange={e => setSearch(e.currentTarget.value)}
-                  w={{ base: '100%', sm: 290 }}
-                />
-              )}
-            </Group>
-          </ToolbarCard>
-        </>
+          <Group gap="xs" wrap="nowrap" mt="sm" className="pos-orders-toolbar">
+            <SegmentedControl visibleFrom="lg" value={statusFilter} onChange={setStatusFilter} data={statusOptions} />
+            <Select
+              hiddenFrom="lg"
+              w={{ base: 150, sm: 200 }}
+              style={{ flexShrink: 0 }}
+              aria-label="Filtrar pedidos por estado"
+              value={statusFilter}
+              onChange={v => v && setStatusFilter(v)}
+              data={statusOptions}
+              allowDeselect={false}
+            />
+            <TextInput
+              leftSection={<IconSearch size={16} />}
+              placeholder="Cliente, código o mesa"
+              aria-label="Buscar pedidos"
+              value={search}
+              onChange={e => setSearch(e.currentTarget.value)}
+              style={{ flex: 1, minWidth: 0 }}
+              maw={{ lg: 300 }}
+              ml={{ lg: 'auto' }}
+            />
+          </Group>
+        </Box>
       )}
 
       {filtered.length === 0 ? (
@@ -203,417 +616,63 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
           <EmptyState
             icon={IconClipboardList}
             title="No hay pedidos"
-            description={
-              (state.orders || []).length === 0
-                ? 'Los nuevos pedidos de salón QR, Delivery o mostrador aparecerán aquí.'
-                : 'No encontramos pedidos con ese filtro o búsqueda.'
-            }
+            description={(state.orders || []).length === 0 ? '' : 'Sin resultados para este filtro.'}
             action={
               (state.orders || []).length === 0 ? (
                 <Button size="xs" leftSection={<IconPlus size={14} />} onClick={() => navigate('nuevo-pedido')}>
-                  Crear pedido en mostrador
+                  Nuevo pedido
                 </Button>
               ) : null
             }
           />
         </Card>
       ) : (
-        <Grid gutter="md" align="flex-start">
-          {(!isMobileLayout || !mobileShowDetail) && (
-            <Grid.Col span={{ base: 12, md: 5, lg: 4 }}>
-              <Card p={0}>
-                <ScrollArea h={isMobileLayout ? undefined : 'calc(100dvh - 280px)'}>
-                  <Stack gap={0} role="list" aria-label="Pedidos">
-                    {filtered.map(order => {
-                      const st = getOrderStatusMeta(order);
-                      const dataTone =
-                        st.tone === 'error'
-                          ? 'error'
-                          : st.tone === 'warning'
-                          ? 'warning'
-                          : st.tone === 'success'
-                          ? 'success'
-                          : 'accent';
-                      const isSelected = activeOrder?.id === order.id;
-                      const dateInfo = formatOrderDateParts(order);
-                      const elapsed = formatElapsedFromOrder(order, nowMs) || dateInfo.time;
-                      const itemNotes = (order.items || []).filter(it => it && it.note).map(it => it.note);
-                      const noteSnippet = order.note || itemNotes.join(' · ');
-                      return (
-                        <Box
-                          key={order.id}
-                          role="listitem"
-                          px="md"
-                          py="sm"
-                          tabIndex={0}
-                          className="pos-order-row"
-                          data-tone={dataTone}
-                          data-selected={!isMobileLayout && isSelected ? 'true' : undefined}
-                          aria-current={!isMobileLayout && isSelected ? 'true' : undefined}
-                          onClick={() => openOrder(order.id)}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              openOrder(order.id);
-                            }
-                          }}
-                        >
-                          <Group justify="space-between" wrap="nowrap" mb={4} gap="xs">
-                            <Text size="sm" fw={700} truncate>
-                              {orderOriginText(order)} · {order.customer}
-                            </Text>
-                            <Text size="sm" fw={800} className="pos-num" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                              {money(order.total)}
-                            </Text>
-                          </Group>
-                          <Group justify="space-between" align="center" gap="xs" wrap="nowrap">
-                            <Badge size="xs" color={TONE_COLOR[st.tone] || 'brandGold'} variant="light" style={{ flexShrink: 0 }}>
-                              {st.label}
-                            </Badge>
-                            <Text size="xs" c="dimmed" className="pos-mono" truncate>
-                              {order.code} {elapsed ? `· ${elapsed}` : ''}
-                            </Text>
-                          </Group>
-                          {noteSnippet && (
-                            <Group gap={6} mt={6} wrap="nowrap" title={noteSnippet}>
-                              <IconNote size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
-                              <Text size="xs" truncate>
-                                Nota: {noteSnippet}
-                              </Text>
-                            </Group>
-                          )}
-                        </Box>
-                      );
-                    })}
-                  </Stack>
-                </ScrollArea>
-              </Card>
-            </Grid.Col>
+        <Box className="pos-orders-split">
+          {showList && (
+            <Box component="section" className="pos-orders-list" aria-label="Listado de pedidos">
+              <Group justify="space-between" wrap="nowrap" gap="xs" className="pos-orders-list-head">
+                <Text size="xs" c="dimmed" fw={600} className="pos-orders-count" style={{ whiteSpace: 'nowrap' }}>
+                  {filtered.length} {filtered.length === 1 ? 'pedido' : 'pedidos'}
+                </Text>
+                <Group gap={6} wrap="nowrap">
+                  <Select
+                    size="sm"
+                    w={150}
+                    aria-label="Ordenar pedidos"
+                    leftSection={<IconArrowsSort size={14} />}
+                    value={sortMode}
+                    onChange={v => v && setSortMode(v)}
+                    data={ORDER_SORT_OPTIONS}
+                    allowDeselect={false}
+                  />
+                  {delaySettings}
+                </Group>
+              </Group>
+              <Box role="list" aria-label="Pedidos" className="pos-orders-list-scroll">
+                {filtered.map(renderRow)}
+              </Box>
+            </Box>
           )}
 
-        {(!isMobileLayout || mobileShowDetail) && (
-          <Grid.Col span={{ base: 12, md: 7, lg: 8 }} className={!isMobileLayout ? 'pos-sticky-aside' : undefined}>
-            {isMobileLayout && (
-              <Button
-                variant="default"
-                size="sm"
-                h={40}
-                mb="sm"
-                leftSection={<IconArrowLeft size={16} />}
-                onClick={() => setMobileShowDetail(false)}
-              >
-                Volver a pedidos
-              </Button>
-            )}
-            {!activeOrder ? (
-              <Card p="xl">
-                <EmptyState
-                  icon={IconClipboardList}
-                  title="Selecciona un pedido"
-                  description="Toca cualquier orden de la izquierda para revisar productos, aprobar, cobrar o imprimir."
-                />
-              </Card>
-            ) : (
-              (() => {
-                const st = getOrderStatusMeta(activeOrder);
-                const isDel = activeOrder.channel === 'DELIVERY';
-                const mapsUrl = isDel ? extractMapsUrl(activeOrder.address) : '';
-                const cleanAddr = isDel ? stripMapsUrl(activeOrder.address) || activeOrder.address : '';
-                const dateInfo = formatOrderDateParts(activeOrder);
-                const elapsed = formatElapsedFromOrder(activeOrder, nowMs);
-                const canEdit = ['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(activeOrder.status);
-                const canCancel = ['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(activeOrder.status);
-                const canCollect =
-                  !isDel &&
-                  activeOrder.paymentStatus !== 'PAGADO' &&
-                  !activeOrder.paymentRef &&
-                  ['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(activeOrder.status);
-                const payHint =
-                  activeOrder.paymentStatus === 'PAGADO'
-                    ? `${activeOrder.paymentMethod} pagado`
-                    : isDel
-                    ? 'Por confirmar pago'
-                    : activeOrder.channel === 'RECOJO'
-                    ? 'Pago al recoger'
-                    : 'Pago en mesa';
-
-                return (
-                  <Card p={{ base: 'md', sm: 'lg' }}>
-                    <Stack gap="md">
-                      {/* 1. Hero Header Band */}
-                      <Paper p="sm" radius="md" withBorder className="pos-surface-subtle">
-                        <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-                          <Box style={{ flex: '1 1 200px', minWidth: 0 }}>
-                            <Group gap="xs" mb={6} wrap="wrap">
-                              <Badge
-                                size="md"
-                                color={TONE_COLOR[st.tone] || 'brandGold'}
-                                variant="filled"
-                                style={{ flexShrink: 0, maxWidth: 'none' }}
-                              >
-                                {st.label}
-                              </Badge>
-                              <Badge variant="light" color="brandGold">
-                                {orderOriginText(activeOrder)}
-                              </Badge>
-                              {elapsed && (
-                                <Badge variant="outline" color="gray" leftSection={<IconClock size={12} />} className="pos-num">
-                                  {elapsed}
-                                </Badge>
-                              )}
-                            </Group>
-                            <Title order={3} fz={{ base: 19, sm: 22 }} fw={800}>
-                              {activeOrder.customer}
-                            </Title>
-                            <Text size="xs" c="dimmed" mt={2}>
-                              <span className="pos-mono">{activeOrder.code}</span> · {dateInfo.date} {dateInfo.time}
-                              {activeOrder.boletaNum ? ` · ${activeOrder.boletaNum}` : ''}
-                            </Text>
-                          </Box>
-
-                          <Box ta={{ base: 'left', sm: 'right' }} style={{ flexShrink: 0 }}>
-                            <Title order={2} fz={{ base: 24, sm: 28 }} fw={800} className="pos-num" style={{ whiteSpace: 'nowrap' }}>
-                              {money(activeOrder.total)}
-                            </Title>
-                            <Badge color={activeOrder.paymentStatus === 'PAGADO' ? 'teal' : 'orange'} variant="light" mt={4}>
-                              {payHint}
-                            </Badge>
-                          </Box>
-                        </Group>
-                      </Paper>
-
-                      {activeOrder.status === 'EN_COCINA' && (
-                        <Group gap="xs">
-                          {orderStations(activeOrder).map(area => {
-                            const ready = stationReady(activeOrder, area);
-                            return (
-                              <Badge key={area} color={ready ? 'teal' : 'orange'} variant="light" size="md">
-                                {area === 'BARRA' ? 'Barra' : 'Cocina'}: {ready ? 'lista' : 'en preparación'}
-                              </Badge>
-                            );
-                          })}
-                        </Group>
-                      )}
-
-                      {/* 2. Logistics & Order Note Band */}
-                      {(isDel || activeOrder.phone || cleanAddr || activeOrder.paymentRef || activeOrder.note) && (
-                        <Paper p="sm" className="pos-surface-subtle" withBorder>
-                          <Stack gap={6}>
-                            {activeOrder.phone && (
-                              <Text size="sm">
-                                <strong>Teléfono:</strong> {activeOrder.phone}
-                              </Text>
-                            )}
-                            {cleanAddr && (
-                              <Text size="sm">
-                                <strong>Entrega:</strong> {cleanAddr}
-                              </Text>
-                            )}
-                            {mapsUrl && (
-                              <Button
-                                component="a"
-                                href={mapsUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                variant="light"
-                                size="xs"
-                                w="fit-content"
-                                leftSection={<IconMapPin size={14} />}
-                              >
-                                Abrir ubicación exacta en Google Maps
-                              </Button>
-                            )}
-                            {activeOrder.paymentRef && (
-                              <Text size="sm">
-                                <strong>Operación ({activeOrder.paymentMethod}):</strong>{' '}
-                                <span className="pos-mono">{activeOrder.paymentRef}</span>
-                              </Text>
-                            )}
-                            {activeOrder.note && (
-                              <NoteCallout mt={2}>
-                                <strong>Nota del pedido:</strong> {activeOrder.note}
-                              </NoteCallout>
-                            )}
-                          </Stack>
-                        </Paper>
-                      )}
-
-                      {/* 3. Items Band */}
-                      <Divider label={`Detalle del pedido (${(activeOrder.items || []).length})`} labelPosition="left" />
-
-                      <Stack gap="xs" className="pos-well">
-                        {(activeOrder.items || []).map((it, idx) => (
-                          <Paper key={`${it.menuId}-${idx}`} p="sm" withBorder className="pos-order-item-card" data-tone="neutral">
-                            <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
-                              <Box style={{ flex: 1, minWidth: 0 }}>
-                                <Group gap="xs" wrap="wrap">
-                                  <Badge variant="filled" color="brandGold" size="sm" className="pos-num">
-                                    {it.qty}×
-                                  </Badge>
-                                  <Text size="sm" fw={700}>
-                                    {it.name}
-                                  </Text>
-                                  {it.station && (
-                                    <Badge size="xs" color={stationBadgeColor(it.station)} variant="dot">
-                                      {it.station}
-                                    </Badge>
-                                  )}
-                                </Group>
-                                {it.flavors?.length > 0 && (
-                                  <Text size="xs" c="dimmed" mt={4}>
-                                    Sabores: {it.flavors.join(', ')}
-                                  </Text>
-                                )}
-                                {it.extras?.length > 0 && (
-                                  <Text size="xs" c="dimmed">
-                                    Extras: {it.extras.map(e => e.name || e).join(', ')}
-                                  </Text>
-                                )}
-                                {it.note && (
-                                  <NoteCallout mt={6}>
-                                    Nota: {it.note}
-                                  </NoteCallout>
-                                )}
-                              </Box>
-                              <Text size="sm" fw={800} className="pos-num" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                {money((Number(it.qty) || 0) * (Number(it.unitPrice) || 0))}
-                              </Text>
-                            </Group>
-                          </Paper>
-                        ))}
-                      </Stack>
-
-                      <Divider />
-
-                      {/* 4. Action Footer (sticky on narrow screens so the main action stays in reach) */}
-                      <Group
-                        justify="space-between"
-                        align="center"
-                        wrap="wrap"
-                        gap="xs"
-                        className={isMobileLayout ? 'pos-detail-actions-sticky' : undefined}
-                      >
-                        <Group gap="xs" wrap="wrap">
-                          {!['CANCELADO', 'RECHAZADO'].includes(activeOrder.status) && (
-                            <Button
-                              variant="default"
-                              size="sm"
-                              h={38}
-                              leftSection={<IconPrinter size={16} />}
-                              onClick={() => setPrintOrder(activeOrder)}
-                            >
-                              Ver comanda / ticket
-                            </Button>
-                          )}
-                          {canCollect && activeOrder.status !== 'LISTO_CHEF' && (
-                            <Button
-                              variant="light"
-                              color="teal"
-                              size="sm"
-                              h={38}
-                              leftSection={<IconCash size={16} />}
-                              onClick={() => onOpenCollect(activeOrder)}
-                            >
-                              Cobrar en caja
-                            </Button>
-                          )}
-                          {canEdit && (
-                            <Button
-                              variant="default"
-                              size="sm"
-                              h={38}
-                              leftSection={<IconPencil size={16} />}
-                              onClick={() => onOpenEdit(activeOrder)}
-                            >
-                              Editar comanda
-                            </Button>
-                          )}
-                          {canCancel && (
-                            <Button
-                              variant="subtle"
-                              color="red"
-                              size="sm"
-                              h={38}
-                              leftSection={<IconX size={16} />}
-                              onClick={() => setCancelConfirmOrder(activeOrder)}
-                            >
-                              Cancelar
-                            </Button>
-                          )}
-                        </Group>
-
-                        <Group gap="xs" w={{ base: '100%', sm: 'auto' }}>
-                          {activeOrder.status === 'POR_APROBAR' && isDel && (
-                            <Button
-                              color="teal"
-                              size="md"
-                              h={44}
-                              fullWidth={isMobileLayout}
-                              leftSection={<IconCheck size={18} />}
-                              onClick={() => onOpenDeliveryVerify(activeOrder)}
-                            >
-                              Confirmar pago
-                            </Button>
-                          )}
-                          {activeOrder.status === 'POR_APROBAR' && !isDel && (
-                            <Button
-                              size="md"
-                              h={44}
-                              fullWidth={isMobileLayout}
-                              loading={busyAction}
-                              leftSection={<IconPrinter size={18} />}
-                              onClick={() => handleApproveMesaOrRecojo(activeOrder)}
-                            >
-                              Aprobar e imprimir
-                            </Button>
-                          )}
-                          {activeOrder.status === 'LISTO_CHEF' && activeOrder.paymentStatus !== 'PAGADO' && (
-                            <Button
-                              color="teal"
-                              size="md"
-                              h={44}
-                              fullWidth={isMobileLayout}
-                              leftSection={<IconCash size={18} />}
-                              onClick={() => onOpenCollect(activeOrder)}
-                            >
-                              Cobrar y entregar
-                            </Button>
-                          )}
-                          {activeOrder.status === 'LISTO_CHEF' && activeOrder.paymentStatus === 'PAGADO' && (
-                            <Button
-                              color="teal"
-                              size="md"
-                              h={44}
-                              fullWidth={isMobileLayout}
-                              loading={busyAction}
-                              leftSection={<IconCheck size={18} />}
-                              onClick={() => handleDeliver(activeOrder)}
-                            >
-                              Despachar + ticket
-                            </Button>
-                          )}
-                          {activeOrder.status === 'ENTREGADO' && (
-                            <Button
-                              variant="default"
-                              size="md"
-                              h={44}
-                              fullWidth={isMobileLayout}
-                              leftSection={<IconReceipt size={18} />}
-                              onClick={() => setPrintOrder(activeOrder)}
-                            >
-                              Ver ticket {activeOrder.boletaNum || ''}
-                            </Button>
-                          )}
-                        </Group>
-                      </Group>
-                    </Stack>
-                  </Card>
-                );
-              })()
-            )}
-            </Grid.Col>
+          {showDetail && (
+            <Box component="section" className="pos-order-detail" aria-label="Detalle del pedido">
+              {isMobileLayout && (
+                <Button
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  h={44}
+                  className="pos-order-detail-back"
+                  leftSection={<IconArrowLeft size={16} />}
+                  onClick={() => setMobileShowDetail(false)}
+                >
+                  Volver a pedidos
+                </Button>
+              )}
+              {activeOrder ? renderDetail(activeOrder) : <EmptyState icon={IconClipboardList} title="Selecciona un pedido" />}
+            </Box>
           )}
-        </Grid>
+        </Box>
       )}
 
       <Modal
@@ -624,8 +683,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
       >
         <Stack gap="md">
           <Text size="sm">
-            ¿Estás seguro de cancelar el pedido de <strong>{cancelConfirmOrder?.customer}</strong>? Si ya estaba en
-            cocina, el stock descontado no se devuelve solo: ajústalo en Inventario si hace falta.
+            Se cancela el pedido de <strong>{cancelConfirmOrder?.customer}</strong>. Si ya estaba en preparación, el
+            stock descontado no se devuelve solo: ajústalo en Inventario si hace falta.
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setCancelConfirmOrder(null)} disabled={busyAction}>
@@ -637,6 +696,6 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
           </Group>
         </Stack>
       </Modal>
-    </Stack>
+    </Box>
   );
 }
