@@ -30,6 +30,8 @@
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="geo.region" content="PE-ARE" />
   <meta name="geo.placename" content="Socabaya, Arequipa" />
+  <meta name="geo.position" content="-16.451688;-71.528563" />
+  <meta name="ICBM" content="-16.451688, -71.528563" />
   <meta name="theme-color" content="#111111" />
   <link rel="alternate" type="text/plain" title="Información para asistentes de IA (llms.txt)" href="https://theburgersbrother.com/llms.txt" />
   <meta property="og:type" content="website" />
@@ -72,6 +74,7 @@
       "alternateName": [
         "The Burgers Brothers",
         "The Burgers Brothers Aqp Sede Socabaya",
+        "The Burgers Brother Aqp",
         "The Burgers Brother Arequipa",
         "The Burgers Brothers Socabaya"
       ],
@@ -102,6 +105,11 @@
         "addressCountry": "PE",
         "postalCode": "04009"
       },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": -16.451688,
+        "longitude": -71.528563
+      },
       "areaServed": [
         {
           "@type": "AdministrativeArea",
@@ -112,7 +120,10 @@
           "name": "Arequipa"
         }
       ],
+      "hasMap": "https://share.google/YtlJrrkzEi0sh7QV8",
       "sameAs": [
+        "https://www.google.com/search?kgmid=/g/11wk6gvkvv",
+        "https://share.google/YtlJrrkzEi0sh7QV8",
         "https://www.instagram.com/theburgersbrothersaqp/",
         "https://www.tiktok.com/@theburgersbrothers"
       ],
@@ -689,9 +700,8 @@
   <script defer src="./vendor/lucide.min.js"></script>
   <script defer src="./vendor/qrcode.js"></script>
   <script defer src="./vendor/gsap.min.js?v=20261128-gsap-3.15.1"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
   <style>
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -8110,7 +8120,7 @@
           const link = document.createElement('link');
           link.id = 'mantine-pos-stylesheet';
           link.rel = 'stylesheet';
-          link.href = './pos-app/pos-app.css?v=20261204-tipografia';
+          link.href = './pos-app/pos-app.css?v=20261204-seo-fuentes';
           link.onload = () => resolve();
           link.onerror = () => resolve();
           document.head.appendChild(link);
@@ -8127,7 +8137,7 @@
         try {
           mantinePosLoading ||= Promise.all([
             ensureMantinePosCss(),
-            import('./pos-app/pos-app.js?v=20261204-tipografia')
+            import('./pos-app/pos-app.js?v=20261204-seo-fuentes')
           ]).then(([, mod]) => {
             mantinePosModule = mod;
             return mod;

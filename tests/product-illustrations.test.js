@@ -36,5 +36,9 @@ test('POS and public menu share the 12/14/16/20/24 type scale', () => {
     assert.deepEqual(off, [], `${file} uses sizes outside the scale`);
   }
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(html, /family=Plus\+Jakarta\+Sans/);
+  // Las fuentes se sirven desde el propio sitio (la CSP ya no permite Google Fonts).
+  assert.match(html, /href="\/fonts\/fonts\.css"/);
+  assert.doesNotMatch(html, /fonts\.googleapis\.com/);
+  const fontsCss = readFileSync(new URL('../public/fonts/fonts.css', import.meta.url), 'utf8');
+  assert.match(fontsCss, /font-family: 'Plus Jakarta Sans'/);
 });

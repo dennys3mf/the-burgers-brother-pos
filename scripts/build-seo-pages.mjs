@@ -183,7 +183,19 @@ function renderSubPage(route) {
     '@context': 'https://schema.org',
     '@graph': [
       {
+        '@type': 'WebPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: route.title,
+        description: route.description,
+        inLanguage: 'es-PE',
+        isPartOf: { '@id': `${ORIGIN}/#website` },
+        about: { '@id': `${ORIGIN}/#restaurant` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` }
+      },
+      {
         '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${ORIGIN}/` },
           { '@type': 'ListItem', position: 2, name: route.navLabel, item: canonical }
