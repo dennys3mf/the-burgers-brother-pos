@@ -332,7 +332,7 @@ export function CajaView() {
                       : 'Cuenta el efectivo para vuelto, escríbelo en la casilla y pulsa Abrir caja.'}
                   </Text>
                   {!closedToday && lastClosedShift && (
-                    <Text size="11px" c="dimmed" mt={4}>
+                    <Text size="12px" c="dimmed" mt={4}>
                       Último cierre ({lastClosedShift.businessDate}): esperado {money(lastClosedShift.expectedCash)}
                       {lastClosedShift.countedCash != null ? ` · contado ${money(lastClosedShift.countedCash)}` : ''}
                     </Text>
@@ -380,7 +380,7 @@ export function CajaView() {
 
                   {!businessStatus.isSunday && !activeShift && (
                     <Box className="pos-caja-divider-col">
-                      <Text size="11px" fw={700} c="dimmed" tt="uppercase" mb={4}>
+                      <Text size="12px" fw={700} c="dimmed" tt="uppercase" mb={4}>
                         Pedidos QR / Delivery
                       </Text>
                       <Button
@@ -432,7 +432,7 @@ export function CajaView() {
                     <IconWallet size={17} />
                   </ThemeIcon>
                 </Group>
-                <Title order={2} mt="xs" fz={{ base: 24, sm: 28 }} fw={800} lh={1.08} className="pos-num pos-cash-expected-value">
+                <Title order={2} mt="xs" fz={24} fw={800} lh={1.08} className="pos-num pos-cash-expected-value">
                   {money(expectedCash)}
                 </Title>
                 <Text size="xs" opacity={0.85} mt="xs">

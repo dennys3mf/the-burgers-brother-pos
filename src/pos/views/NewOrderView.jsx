@@ -583,7 +583,7 @@ export function NewOrderView() {
               <Text size="sm" fw={700}>
                 Total
               </Text>
-              <Text fz={26} fw={800} className="pos-num">
+              <Text fz={24} fw={800} className="pos-num">
                 {money(pricing.total)}
               </Text>
             </Group>

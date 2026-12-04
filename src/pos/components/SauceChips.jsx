@@ -6,7 +6,7 @@ import { FRIES_SAUCES } from '../../../public/catalog.js';
 export function SauceChips({ value = [], onChange, mt = 6 }) {
   return (
     <Group gap={4} mt={mt} wrap="wrap" align="center">
-      <Text size="11px" c="dimmed" fw={600} mr={2}>
+      <Text size="12px" c="dimmed" fw={600} mr={2}>
         Cremas:
       </Text>
       <Chip.Group multiple value={value} onChange={vals => onChange(FRIES_SAUCES.filter(s => vals.includes(s)))}>

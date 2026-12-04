@@ -44,7 +44,8 @@ body[data-public-menu] {
   color-scheme: dark;
   color: var(--menu-text);
   background: var(--menu-bg);
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --tbb-font: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--tbb-font);
 }
 
 body[data-public-menu] .menu-browser :is(button, a, input, select):focus-visible,
@@ -100,7 +101,7 @@ body[data-public-menu] .carta-brand-copy {
 body[data-public-menu] .carta-header-title {
   margin: 0;
   color: var(--menu-text);
-  font: 800 0.875rem/1.15 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font: 800 0.875rem/1.15 var(--tbb-font);
   letter-spacing: 0.015em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -176,7 +177,7 @@ body[data-public-menu] .carta-mode-switch button {
   border-radius: var(--menu-radius-sm);
   background: transparent;
   color: var(--menu-muted);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   transition: color var(--menu-transition) ease, background-color var(--menu-transition) ease, transform var(--menu-fast) ease;
 }
@@ -208,7 +209,7 @@ body[data-public-menu] .carta-order-btn {
   border-radius: var(--menu-radius-sm);
   background: var(--menu-primary);
   color: var(--menu-on-primary);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 750;
   transition: background-color var(--menu-transition) ease, transform var(--menu-fast) ease;
 }
@@ -275,7 +276,7 @@ body[data-public-menu] .carta-explore-intro {
 body[data-public-menu] .carta-explore-hero-title {
   margin: 0;
   color: var(--menu-text);
-  font-size: clamp(1.5rem, 4.5vw, 2rem);
+  font-size: 1.5rem;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.03em;
@@ -285,7 +286,7 @@ body[data-public-menu] .carta-explore-hero-sub {
   display: none;
   margin: 6px 0 0;
   color: var(--menu-muted);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -455,7 +456,7 @@ body[data-public-menu] .carta-explore-section-head {
 body[data-public-menu] #public-explore-title {
   margin: 0;
   color: var(--menu-text);
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   font-weight: 750;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -463,7 +464,7 @@ body[data-public-menu] #public-explore-title {
 
 body[data-public-menu] .carta-results-count {
   color: var(--menu-muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -542,7 +543,7 @@ body[data-public-menu] .carta-product-card-head {
 body[data-public-menu] .carta-product-card-head h3 {
   margin: 0;
   color: var(--menu-text);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 750;
   line-height: 1.24;
   min-width: 0;
@@ -572,7 +573,7 @@ body[data-public-menu] .carta-product-card-foot {
 
 body[data-public-menu] .carta-product-card-price {
   color: var(--menu-primary);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
@@ -623,7 +624,7 @@ body[data-public-menu] .carta-explore-empty {
 body[data-public-menu] .carta-explore-empty p {
   margin: 0;
   color: var(--menu-text);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
 }
 
 body[data-public-menu] .carta-empty-reset {
@@ -654,7 +655,7 @@ body[data-public-menu] .carta-empty-reset:hover {
   }
 
   body[data-public-menu] .carta-header-title {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
   }
 
   body[data-public-menu] .carta-product-card {
@@ -669,11 +670,11 @@ body[data-public-menu] .carta-empty-reset:hover {
   }
 
   body[data-public-menu] .carta-product-card-head h3 {
-    font-size: 0.95rem;
+    font-size: 0.875rem;
   }
 
   body[data-public-menu] .carta-product-card-price {
-    font-size: 1.02rem;
+    font-size: 1rem;
   }
 }
 
@@ -694,7 +695,7 @@ body[data-public-menu] .carta-visual-intro[hidden] {
 body[data-public-menu] .carta-visual-intro h2 {
   margin: 0;
   color: var(--menu-text);
-  font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.025em;
 }
@@ -904,7 +905,7 @@ body[data-public-menu] .carta-drinks-note {
   color: var(--menu-muted);
   background: transparent;
   border: 0;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
@@ -930,7 +931,7 @@ body[data-public-menu] .public-mobile-cart-cta {
   border-radius: var(--menu-radius);
   background: var(--menu-primary);
   color: var(--menu-on-primary);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 750;
   display: flex;
   align-items: center;
@@ -1030,7 +1031,7 @@ body[data-public-menu] .carta-category-sheet {
 body[data-public-menu] .carta-sheet-grabber span { background: var(--menu-control-border); }
 body[data-public-menu] .carta-sheet-header { padding-inline: 4px; }
 body[data-public-menu] .carta-sheet-title-wrap > svg { display: none; }
-body[data-public-menu] .carta-sheet-title-wrap h2 { font: 800 1.25rem/1.2 'Inter', system-ui, sans-serif; }
+body[data-public-menu] .carta-sheet-title-wrap h2 { font: 800 1.25rem/1.2 var(--tbb-font); }
 
 body[data-public-menu] .carta-sheet-close {
   width: var(--menu-touch);
@@ -1374,11 +1375,11 @@ body[data-public-menu] #toast-container > div {
   }
 
   body[data-public-menu] .carta-product-card-head h3 {
-    font-size: 1.125rem;
+    font-size: 1.25rem;
   }
 
   body[data-public-menu] .carta-product-card-desc {
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 
   body[data-public-menu] .carta-product-card-foot {
@@ -1387,7 +1388,7 @@ body[data-public-menu] #toast-container > div {
   }
 
   body[data-public-menu] .carta-product-card-price {
-    font-size: 1.3125rem;
+    font-size: 1.25rem;
   }
 
   body[data-public-menu] #toast-container {

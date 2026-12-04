@@ -392,7 +392,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
               <Text size="xs" c="dimmed" truncate>
                 {orderOriginText(order)} · {finished || !elapsed ? `${dateInfo.date} ${dateInfo.time}` : `hace ${elapsed}`}
               </Text>
-              <Title order={2} fz={{ base: 20, sm: 22 }} fw={800} lh={1.2} mt={2} lineClamp={2}>
+              <Title order={2} fz={20} fw={800} lh={1.2} mt={2} lineClamp={2}>
                 {order.customer}
               </Title>
               <Group gap={6} mt={6} wrap="nowrap">
@@ -410,7 +410,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
               <Text size="xs" c="dimmed">
                 Total del pedido
               </Text>
-              <Text fz={{ base: 24, sm: 28 }} fw={800} lh={1.15} className="pos-num" style={{ whiteSpace: 'nowrap' }}>
+              <Text fz={24} fw={800} lh={1.15} className="pos-num" style={{ whiteSpace: 'nowrap' }}>
                 {money(order.total)}
               </Text>
               <Group gap={6} justify="flex-end" mt={4} wrap="nowrap">

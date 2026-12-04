@@ -1,3 +1,7 @@
+import { ILLUSTRATED_PRODUCT_IDS, productIllustrationPath } from './product-illustrations.js?v=20261204-ilustraciones';
+
+export const PUBLIC_ILLUSTRATION_IDS = ILLUSTRATED_PRODUCT_IDS;
+
 /**
  * Custom The Burgers Brother menu icons (40 products + 6 category navigation icons).
  * Pairs fixed gold SVGs (`./icons/svg-dorado/...`) for dark menu cards with
@@ -161,6 +165,9 @@ const PUBLIC_ILLUSTRATION_BY_SLUG = Object.freeze({
 
 export function resolvePublicIllustrationPath(product) {
   if (!product) return './illustrations/burger-classic.svg';
+  // One drawing per catalog product, built from its recipe (public/product-illustrations.js).
+  const own = productIllustrationPath(product.id);
+  if (own) return own;
   if (PUBLIC_ILLUSTRATION_BY_ID[product.id]) {
     return `./illustrations/${PUBLIC_ILLUSTRATION_BY_ID[product.id]}`;
   }

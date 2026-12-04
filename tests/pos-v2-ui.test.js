@@ -235,7 +235,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(posUiCss, /\.pos-kpi-grid\.is-3\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
-  assert.match(html, /carta-publica\.css\?v=20261203-ux-redesign-1/);
+  assert.match(html, /carta-publica\.css\?v=20261204-tipografia/);
   assert.match(html, /function createCartaPageTurn/);
   assert.match(html, /function playCartaPageTurn/);
   assert.match(html, /duration: 420/);
@@ -247,7 +247,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /business-closed-modal-top[\s\S]*business-closed-pill[\s\S]*business-closed-x[\s\S]*business-closed-modal-body/);
   assert.doesNotMatch(html, /business-closed-pill-icon/);
   assert.match(html, /getElementById\('closed-modal-badge-label'\)\.textContent = badge/);
-  assert.match(html, /carta-publica-pedido\.css\?v=20261204-sabores-1/);
+  assert.match(html, /carta-publica-pedido\.css\?v=20261204-tipografia/);
   assert.match(publicOrderCss, /body\[data-public-menu\]\s+\.business-closed-pill\s*\{[^}]*background:\s*var\(--menu-error\)/s);
   assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*border-inline-start:\s*0/);
   assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*margin-inline-start:\s*calc\(-1\.25rem - 1px\)/);
@@ -1031,14 +1031,14 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261204-sabores-1/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261204-sabores-1/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261204-tipografia/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261204-tipografia/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
   for (const product of MENU.filter(item => !item.retired)) {
     const relUrl = resolvePublicIllustrationPath(product);
-    assert.match(relUrl, /^\.\/illustrations\/[a-z0-9-]+\.svg$/);
+    assert.match(relUrl, /^\.\/illustrations\/(products\/)?[a-z0-9-]+\.svg$/);
     const diskUrl = new URL(`../public/${relUrl.slice(2)}`, import.meta.url);
     assert.equal(existsSync(diskUrl), true, `missing illustration for ${product.id}: ${relUrl}`);
   }
@@ -1064,8 +1064,8 @@ test('public storefront implements Dark Fast Casual Minimalist redesign with Exp
   assert.match(indexHtml, /clientCategory:\s*'Hamburguesas'/);
   assert.match(indexHtml, /<footer id="carta-public-footer"/);
   assert.match(indexHtml, /resolvePublicIllustrationPath/);
-  assert.match(indexHtml, /carta-publica\.css\?v=20261203-ux-redesign-1/);
-  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261204-sabores-1/);
+  assert.match(indexHtml, /carta-publica\.css\?v=20261204-tipografia/);
+  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261204-tipografia/);
 
   const iconMod = readFileSync(new URL('../public/carta-iconos-publicos.js', import.meta.url), 'utf8');
   assert.match(iconMod, /stroke-width="1\.7"/);

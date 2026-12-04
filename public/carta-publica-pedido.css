@@ -31,7 +31,7 @@ body[data-public-menu] #client-cart-title,
 body[data-public-menu] #cust-title,
 body[data-public-menu] :is(.business-closed-modal-body h2, #tracker-modal-title) {
   color: var(--menu-text);
-  font: 800 1.375rem/1.18 Inter, system-ui, sans-serif;
+  font: 800 1.5rem/1.18 var(--tbb-font);
   letter-spacing: -.025em;
 }
 
@@ -76,7 +76,7 @@ body[data-public-menu] #client-cart :is(.checkout-clear, .checkout-item-del, .pu
   border-radius: .6rem;
   background: transparent;
   color: var(--menu-muted);
-  font-size: .8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
   box-shadow: none;
 }
@@ -116,12 +116,12 @@ body[data-public-menu] .checkout-empty > :is(svg, i) {
 
 body[data-public-menu] .checkout-empty p {
   color: var(--menu-text);
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 
 body[data-public-menu] .checkout-empty span {
   color: var(--menu-muted);
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
 
 body[data-public-menu] .checkout-item {
@@ -212,7 +212,7 @@ body[data-public-menu] .checkout-fields {
 body[data-public-menu] :is(.checkout-field label, .checkout-tapers-info label, .checkout-delivery-head,
   .checkout-payment legend, .checkout-location-head, .checkout-recojo-title) {
   color: var(--menu-text);
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
 
 body[data-public-menu] :is(.checkout-badge-opt, .checkout-location-prompt, .checkout-tapers-info span,
@@ -335,7 +335,7 @@ body[data-public-menu] .checkout-total { color: var(--menu-text); }
 
 body[data-public-menu] :is(#client-cart-total, #cust-price-preview) {
   color: var(--menu-primary);
-  font-size: clamp(1.375rem, 5vw, 1.75rem);
+  font-size: 1.5rem;
 }
 
 body[data-public-menu] :is(.checkout-empty-browse, #btn-submit-client-order, #customize-submit-label,
@@ -490,7 +490,7 @@ body[data-public-menu] .business-closed-pill {
 body[data-public-menu] .business-closed-pill-label {
   display: block;
   color: #fff;
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 850;
   letter-spacing: -.015em;
   line-height: 1.25;
@@ -506,13 +506,13 @@ body[data-public-menu] .business-closed-modal-body {
 }
 
 body[data-public-menu] .business-closed-modal-body p {
-  font-size: .96rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   font-weight: 600;
 }
 
 body[data-public-menu] .business-closed-modal-body .business-closed-sub {
-  font-size: .86rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   font-weight: 450;
 }
@@ -546,7 +546,7 @@ body[data-public-menu] .business-closed-modal-cta {
   }
 
   body[data-public-menu] .business-closed-pill-label {
-    font-size: .94rem;
+    font-size: 0.875rem;
   }
 
   body[data-public-menu] .business-closed-modal-body {

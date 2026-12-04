@@ -207,7 +207,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
               <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
                 Total a cobrar
               </Text>
-              <Text fz={28} fw={800} lh={1.1} className="pos-num" data-testid="payment-total">
+              <Text fz={24} fw={800} lh={1.1} className="pos-num" data-testid="payment-total">
                 {formatPen(dueCents)}
               </Text>
             </Box>
@@ -299,14 +299,14 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
                 {cash.missing > 0 && receivedCents !== null ? (
                   <Group justify="space-between" gap="xs" mt={4}>
                     <Text fw={700} c="red">Faltan</Text>
-                    <Text fz={22} fw={800} c="red" className="pos-num" data-testid="payment-missing">
+                    <Text fz={20} fw={800} c="red" className="pos-num" data-testid="payment-missing">
                       {formatPen(cash.missing)}
                     </Text>
                   </Group>
                 ) : (
                   <Group justify="space-between" gap="xs" mt={4}>
                     <Text fw={700}>Vuelto</Text>
-                    <Text fz={22} fw={800} c={receivedCents === null ? 'dimmed' : 'teal'} className="pos-num" data-testid="payment-change">
+                    <Text fz={20} fw={800} c={receivedCents === null ? 'dimmed' : 'teal'} className="pos-num" data-testid="payment-change">
                       {receivedCents === null ? '—' : formatPen(cash.change)}
                     </Text>
                   </Group>

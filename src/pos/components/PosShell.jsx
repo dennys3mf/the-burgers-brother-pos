@@ -334,7 +334,7 @@ export function PosShell({ children }) {
                     {badge}
                   </Badge>
                 )}
-                <Text size="11px" fw={active ? 700 : 600} lh={1.1} truncate>
+                <Text size="12px" fw={active ? 700 : 600} lh={1.1} truncate>
                   {primary ? 'Nuevo' : item.label}
                 </Text>
               </UnstyledButton>
@@ -348,7 +348,7 @@ export function PosShell({ children }) {
             aria-expanded={moreOpened}
           >
             <IconMenu2 size={21} stroke={moreOpened || moreActive ? 2.2 : 1.75} />
-            <Text size="11px" fw={moreOpened || moreActive ? 700 : 600} lh={1.1}>
+            <Text size="12px" fw={moreOpened || moreActive ? 700 : 600} lh={1.1}>
               Más
             </Text>
           </UnstyledButton>
@@ -364,7 +364,7 @@ export function PosShell({ children }) {
         withCloseButton
         title={
           <Box>
-            <Title order={4} fz={17} fw={800} lh={1.2}>
+            <Title order={4} fz={16} fw={800} lh={1.2}>
               Todos los módulos
             </Title>
           </Box>
@@ -435,10 +435,10 @@ export function PosShell({ children }) {
             return (
               <Box key={group.id}>
                 <Group justify="space-between" align="center" mb={6} px={2}>
-                  <Text size="11px" fw={800} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.05em' }}>
+                  <Text size="12px" fw={800} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.05em' }}>
                     {group.label}
                   </Text>
-                  <Text size="11px" c="dimmed">
+                  <Text size="12px" c="dimmed">
                     {group.items.length}
                   </Text>
                 </Group>
@@ -499,7 +499,7 @@ export function PosShell({ children }) {
                                 <Text size="sm" fw={active ? 800 : 700} lh={1.2} truncate>
                                   {item.label}
                                 </Text>
-                                <Text size="11px" c="dimmed" lh={1.25} truncate>
+                                <Text size="12px" c="dimmed" lh={1.25} truncate>
                                   {DRAWER_SHORT_HINT[item.id] || item.subtitle}
                                 </Text>
                               </Box>
