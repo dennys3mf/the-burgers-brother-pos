@@ -29707,19 +29707,30 @@ function w4({ mode: e, order: t, onClose: n }) {
 }
 function T4({ order: e, onClose: t }) {
 	let { catalog: n, syncNow: r, notify: i, triggerCue: a } = Wy(), [o, s] = (0, v.useState)([]), [c, l] = (0, v.useState)([]), [u, d] = (0, v.useState)(""), [f, p] = (0, v.useState)(!1), [m, h] = (0, v.useState)(0), [g, _] = (0, v.useState)(""), [y, b] = (0, v.useState)(!1);
-	if ((0, v.useEffect)(() => {
+	(0, v.useEffect)(() => {
 		if (!e) return;
 		let t = (e.items || []).filter((e) => e.menuId !== "taper" && e.menuId !== "delivery-card-fee").map((e) => ({ ...e })), r = (e.items || []).find((e) => e.menuId === "taper");
 		s(t), l([]), p(!!e.takeaway), h(r && Number(r.qty) || 0), _(e.note || "");
 		let i = n.find((e) => !e.retired);
 		d(i?.id || "");
-	}, [e, n]), !e) return null;
-	let x = e.paymentStatus === "PAGADO", S = (e, t) => {
+	}, [e, n]);
+	let x = e?.paymentStatus === "PAGADO", S = (0, v.useMemo)(() => e ? x ? { total: e.total } : c4(o, {
+		tapers: m,
+		channel: e.channel,
+		paymentMethod: e.paymentMethod
+	}) : { total: 0 }, [
+		o,
+		m,
+		e,
+		x
+	]);
+	if (!e) return null;
+	let C = (e, t) => {
 		s((n) => n.map((n, r) => r === e ? {
 			...n,
 			qty: Math.max(0, (Number(n.qty) || 0) + t)
 		} : n).filter((e) => e.qty > 0));
-	}, C = () => {
+	}, w = () => {
 		let e = n.find((e) => e.id === u && !e.retired);
 		if (!e) return;
 		let t = {
@@ -29738,16 +29749,7 @@ function T4({ order: e, onClose: t }) {
 			flavors: [],
 			note: ""
 		}]);
-	}, w = (0, v.useMemo)(() => x ? { total: e.total } : c4(o, {
-		tapers: m,
-		channel: e.channel,
-		paymentMethod: e.paymentMethod
-	}), [
-		o,
-		m,
-		e,
-		x
-	]), T = async () => {
+	}, T = async () => {
 		if (!o.length) i("Pedido vacío", "Conserva al menos un producto en la comanda.", "red");
 		else {
 			b(!0);
@@ -29842,7 +29844,7 @@ function T4({ order: e, onClose: t }) {
 									/* @__PURE__ */ (0, U.jsx)(Jl, {
 										variant: "default",
 										size: "md",
-										onClick: () => S(t, -1),
+										onClick: () => C(t, -1),
 										"aria-label": "Restar",
 										children: e.qty <= 1 ? /* @__PURE__ */ (0, U.jsx)(C2, { size: 15 }) : /* @__PURE__ */ (0, U.jsx)(l2, { size: 15 })
 									}),
@@ -29856,7 +29858,7 @@ function T4({ order: e, onClose: t }) {
 									/* @__PURE__ */ (0, U.jsx)(Jl, {
 										variant: "default",
 										size: "md",
-										onClick: () => S(t, 1),
+										onClick: () => C(t, 1),
 										"aria-label": "Sumar",
 										children: /* @__PURE__ */ (0, U.jsx)(f2, { size: 15 })
 									})
@@ -29878,7 +29880,7 @@ function T4({ order: e, onClose: t }) {
 					}), /* @__PURE__ */ (0, U.jsx)(Y, {
 						variant: "light",
 						leftSection: /* @__PURE__ */ (0, U.jsx)(f2, { size: 16 }),
-						onClick: C,
+						onClick: w,
 						children: "Agregar"
 					})]
 				}),
@@ -29914,7 +29916,7 @@ function T4({ order: e, onClose: t }) {
 						size: "md",
 						fw: 800,
 						className: "pos-num",
-						children: ["Total estimado: ", U2(w.total)]
+						children: ["Total estimado: ", U2(S.total)]
 					}), /* @__PURE__ */ (0, U.jsxs)(q, {
 						gap: "xs",
 						children: [/* @__PURE__ */ (0, U.jsx)(Y, {
