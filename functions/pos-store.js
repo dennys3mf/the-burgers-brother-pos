@@ -562,7 +562,11 @@ export function recipeForProduct(product, recipeOverrides) {
   return recipe;
 }
 
-export async function buildOrderDeductions(db, items, { orderId, code, action = 'Aprobación', dateLabel, businessDate, createdIso }) {
+export async function buildOrderDeductions(db, items, { orderId, code, action = 'Aprobación', dateLabel, businessDate, createdIso, guardRevision = null }) {
+  // With guardRevision, every statement only applies if the same batch moved pos_state to that
+  // revision, so a lost compare-and-swap cannot leave stock or Kardex changes behind.
+  const guard = guardRevision ? ` AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)` : '';
+  const guardArgs = guardRevision ? [guardRevision] : [];
   const [recipeOverrides, catalog] = await Promise.all([getActiveRecipeOverrides(db), loadCatalogProducts(db)]);
   const menuById = new Map(catalog.map(product => [product.id, product]));
   const usage = new Map();
@@ -593,11 +597,11 @@ export async function buildOrderDeductions(db, items, { orderId, code, action = 
     const delta = stockQty(next - prev);
     nextKardex += 1;
     statements.push(
-      db.prepare('UPDATE ingredients SET stock = ? WHERE id = ?').bind(next, ingId),
+      db.prepare(`UPDATE ingredients SET stock = ? WHERE id = ?${guard}`).bind(next, ingId, ...guardArgs),
       db.prepare(
         `INSERT INTO kardex_movements
           (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, station, ingredient_id, order_id, business_date, created_iso)
-         VALUES (?, ?, ?, 'SALIDA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         SELECT ?, ?, ?, 'SALIDA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE 1${guard}`
       ).bind(
         `k${nextKardex}`,
         dateLabel,
@@ -611,12 +615,13 @@ export async function buildOrderDeductions(db, items, { orderId, code, action = 
         ing.id,
         orderId,
         businessDate,
-        createdIso
+        createdIso,
+        ...guardArgs
       )
     );
   }
   if (statements.length) {
-    statements.push(db.prepare("INSERT OR REPLACE INTO pos_counters (name, val) VALUES ('kardex', ?)").bind(nextKardex));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO pos_counters (name, val) SELECT 'kardex', ? WHERE 1${guard}`).bind(nextKardex, ...guardArgs));
   }
   return statements;
 }

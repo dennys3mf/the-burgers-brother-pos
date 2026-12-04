@@ -895,253 +895,282 @@ export async function onRequest({ request, env }) {
       if (!uuid.test(orderId)) return reject('Pedido inválido.', 400);
       const body = await input(request, 24000).catch(() => ({}));
       const expected = request.headers.get('If-Match') || null;
-      const row = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(orderId).first();
-      if (!row) return reject('Pedido no encontrado.', 404);
-      const order = dbRowToOrder(row);
-      const { revision } = await currentRevision(db);
-      if (expected && revision && expected !== revision) {
-        return reject('El estado cambió en otro equipo. Actualiza antes de reintentar.', 409);
-      }
-
-      const businessStatus = await getBusinessStatus(db, now);
-      const activeShift = await db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(clock.businessDate).first();
-      const nextRev = crypto.randomUUID();
-      const statements = [revisionCasStatement(db, expected || revision, nextRev)];
-
-      if (action === 'approve') {
-        if (order.status !== 'POR_APROBAR') return reject('El pedido ya no está pendiente de aprobación.', 409);
-        const delivery = order.channel === 'DELIVERY';
-        let paymentStatus = order.paymentStatus;
-        let paymentMethod = order.paymentMethod;
-        let boletaNum = order.boletaNum;
-        if (delivery && paymentStatus !== 'PAGADO') {
-          if (body.verifiedPayment !== true) return reject('Confirma el pago del delivery antes de pasarlo a preparación.', 400);
-          paymentStatus = 'PAGADO';
-          paymentMethod = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(body.paymentMethod)
-            ? body.paymentMethod
-            : (['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(order.paymentMethod) ? order.paymentMethod : 'Yape');
+      // Without If-Match the client did not pin a revision, so a write from another
+      // device between our reads and the batch is retried with fresh data instead of failing.
+      const attempts = expected ? 1 : 3;
+      let conflictMessage = 'El pedido cambió en otro equipo. Actualiza el panel.';
+      for (let attempt = 0; attempt < attempts; attempt++) {
+        // Read the revision before the order: any later write bumps it and fails the CAS below.
+        const { revision } = await currentRevision(db);
+        const row = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(orderId).first();
+        if (!row) return reject('Pedido no encontrado.', 404);
+        const order = dbRowToOrder(row);
+        if (expected && revision && expected !== revision) {
+          return reject('El estado cambió en otro equipo. Actualiza antes de reintentar.', 409);
         }
-        const approvedAt = clock.dateTimeLabel;
-        const prepStarted = clock.iso;
-        const shift = activeShift || (businessStatus.open ? await ensureTodayOpenShift(db, clock.businessDate, clock.iso) : null);
 
-        if (delivery && paymentStatus === 'PAGADO' && !boletaNum) {
-          if (activeShift && activeShift.status !== 'OPEN') {
-            return reject('La caja de hoy ya fue cerrada.', 409);
+        const businessStatus = await getBusinessStatus(db, now);
+        const activeShift = await db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(clock.businessDate).first();
+        const nextRev = crypto.randomUUID();
+        const statements = [revisionCasStatement(db, expected || revision, nextRev)];
+
+        if (action === 'approve') {
+          if (order.status !== 'POR_APROBAR') return reject('El pedido ya no está pendiente de aprobación.', 409);
+          const delivery = order.channel === 'DELIVERY';
+          let paymentStatus = order.paymentStatus;
+          let paymentMethod = order.paymentMethod;
+          let boletaNum = order.boletaNum;
+          if (delivery && paymentStatus !== 'PAGADO') {
+            if (body.verifiedPayment !== true) return reject('Confirma el pago del delivery antes de pasarlo a preparación.', 400);
+            paymentStatus = 'PAGADO';
+            paymentMethod = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(body.paymentMethod)
+              ? body.paymentMethod
+              : (['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(order.paymentMethod) ? order.paymentMethod : 'Yape');
           }
-          const nextBol = await getNextBoletaNum(db);
-          boletaNum = nextBol.boletaNum;
-          statements.push(
-            db.prepare("INSERT OR REPLACE INTO pos_counters (name, val) VALUES ('boleta', ?)").bind(nextBol.nextVal),
-            db.prepare(
-              `INSERT INTO pos_boletas (boleta_num, code, order_id, shift_id, business_date, customer, payment_method, total, date_label, created_iso)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-            ).bind(boletaNum, order.code, order.id, shift?.id || null, clock.businessDate, order.customer, paymentMethod, order.total, approvedAt, clock.iso),
-            db.prepare(
-              `INSERT INTO cash_movements (id, time, desc, method, amount, type, shift_id, business_date, order_id, boleta_num, created_iso)
-               VALUES (?, ?, ?, ?, ?, 'VENTA', ?, ?, ?, ?, ?)`
-            ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `Delivery ${order.code} (${boletaNum})`, paymentMethod, order.total, shift?.id || null, clock.businessDate, order.id, boletaNum, clock.iso)
-          );
-        }
+          const approvedAt = clock.dateTimeLabel;
+          const prepStarted = clock.iso;
+          const shift = activeShift || (businessStatus.open ? await ensureTodayOpenShift(db, clock.businessDate, clock.iso) : null);
 
-        const deductions = await buildOrderDeductions(db, order.items, {
-          orderId: order.id,
-          code: order.code,
-          action: 'Aprobación',
-          dateLabel: approvedAt,
-          businessDate: clock.businessDate,
-          createdIso: clock.iso
-        });
-        statements.push(
-          db.prepare(
-            `UPDATE pos_orders
-             SET status = 'EN_COCINA',
-                 payment_status = ?,
-                 payment_method = ?,
-                 approved_at = ?,
-                 preparation_started_at = ?,
-                 boleta_num = COALESCE(?, boleta_num)
-             WHERE id = ? AND status = 'POR_APROBAR'
-               AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-          ).bind(paymentStatus, paymentMethod, approvedAt, prepStarted, boletaNum, order.id, nextRev),
-          ...deductions
-        );
+          if (delivery && paymentStatus === 'PAGADO' && !boletaNum) {
+            if (activeShift && activeShift.status !== 'OPEN') {
+              return reject('La caja de hoy ya fue cerrada.', 409);
+            }
+            const nextBol = await getNextBoletaNum(db);
+            boletaNum = nextBol.boletaNum;
+            statements.push(
+              db.prepare(`INSERT OR REPLACE INTO pos_counters (name, val) SELECT 'boleta', ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`).bind(nextBol.nextVal, nextRev),
+              db.prepare(
+                `INSERT INTO pos_boletas (boleta_num, code, order_id, shift_id, business_date, customer, payment_method, total, date_label, created_iso)
+                 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+              ).bind(boletaNum, order.code, order.id, shift?.id || null, clock.businessDate, order.customer, paymentMethod, order.total, approvedAt, clock.iso, nextRev),
+              db.prepare(
+                `INSERT INTO cash_movements (id, time, desc, method, amount, type, shift_id, business_date, order_id, boleta_num, created_iso)
+                 SELECT ?, ?, ?, ?, ?, 'VENTA', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+              ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `Delivery ${order.code} (${boletaNum})`, paymentMethod, order.total, shift?.id || null, clock.businessDate, order.id, boletaNum, clock.iso, nextRev)
+            );
+          }
 
-        const [casRes, ordRes] = await db.batch(statements);
-        if (!casRes.meta.changes || !ordRes.meta.changes) {
-          return reject('El pedido cambió en otro equipo. Actualiza el panel.', 409);
-        }
-        const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
-        return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
-      }
-
-      if (action === 'pay') {
-        if (!['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status) || order.paymentStatus === 'PAGADO') {
-          return reject('Este pedido ya no está pendiente de cobro.', 409);
-        }
-        if (order.paymentRef) {
-          return reject('Este pedido tiene un pago reportado pendiente de verificación. Verifica ese pago antes de cobrarlo otra vez.', 409);
-        }
-        const methodName = body.paymentMethod;
-        if (!['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(methodName)) {
-          return reject('Selecciona un método de pago válido.', 400);
-        }
-        if (!activeShift || activeShift.status !== 'OPEN') {
-          return reject('Abre o reabre la caja de hoy antes de registrar el cobro.', 409);
-        }
-        const shift = activeShift;
-        const nextBol = await getNextBoletaNum(db);
-        const boletaNum = nextBol.boletaNum;
-        const paidLabel = clock.dateTimeLabel;
-        const nextStatus = order.status === 'LISTO_CHEF' ? 'ENTREGADO' : order.status;
-
-        statements.push(
-          db.prepare("INSERT OR REPLACE INTO pos_counters (name, val) VALUES ('boleta', ?)").bind(nextBol.nextVal),
-          db.prepare(
-            `UPDATE pos_orders
-             SET status = ?,
-                 payment_status = 'PAGADO',
-                 payment_method = ?,
-                 boleta_num = ?
-             WHERE id = ? AND status = ? AND payment_status != 'PAGADO'
-               AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-          ).bind(nextStatus, methodName, boletaNum, order.id, order.status, nextRev),
-          db.prepare(
-            `INSERT INTO pos_boletas (boleta_num, code, order_id, shift_id, business_date, customer, payment_method, total, date_label, created_iso)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          ).bind(boletaNum, order.code, order.id, shift.id, clock.businessDate, order.customer, methodName, order.total, paidLabel, clock.iso),
-          db.prepare(
-            `INSERT INTO cash_movements (id, time, desc, method, amount, type, shift_id, business_date, order_id, boleta_num, created_iso)
-             VALUES (?, ?, ?, ?, ?, 'VENTA', ?, ?, ?, ?, ?)`
-          ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `${order.channel === 'DELIVERY' ? 'Delivery' : order.channel === 'RECOJO' ? 'Recojo' : order.table} ${order.code} (${boletaNum})`, methodName, order.total, shift.id, clock.businessDate, order.id, boletaNum, clock.iso)
-        );
-        const [casRes, ordRes] = await db.batch(statements);
-        if (!casRes.meta.changes || !ordRes.meta.changes) return reject('El pedido cambió en otro equipo.', 409);
-        const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
-        return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow), boletaNum });
-      }
-
-      if (action === 'deliver') {
-        if (order.status !== 'LISTO_CHEF') return reject('El pedido aún no está listo para entrega.', 409);
-        statements.push(
-          db.prepare(
-            `UPDATE pos_orders SET status = 'ENTREGADO'
-             WHERE id = ? AND status = 'LISTO_CHEF'
-               AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-          ).bind(order.id, nextRev)
-        );
-        const [casRes, ordRes] = await db.batch(statements);
-        if (!casRes.meta.changes || !ordRes.meta.changes) return reject('El pedido cambió.', 409);
-        const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
-        return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
-      }
-
-      if (action === 'cancel') {
-        if (!['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status) || order.boletaNum || order.paymentStatus === 'PAGADO') {
-          return reject('Este pedido ya no se puede cancelar.', 409);
-        }
-        statements.push(
-          db.prepare(
-            `UPDATE pos_orders SET status = 'CANCELADO'
-             WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
-               AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-          ).bind(order.id, nextRev)
-        );
-        const [casRes, ordRes] = await db.batch(statements);
-        if (!casRes.meta.changes || !ordRes.meta.changes) return reject('El pedido cambió.', 409);
-        const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
-        return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
-      }
-
-      if (action === 'edit') {
-        if (!['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status)) {
-          return reject('Este pedido ya fue finalizado.', 409);
-        }
-        const paid = order.paymentStatus === 'PAGADO' || Boolean(order.boletaNum);
-        const takeaway = order.channel === 'RECOJO' || (order.channel === 'MESA' && Boolean(body.takeaway));
-        const showTapers = order.channel === 'DELIVERY' || takeaway;
-        const tapers = showTapers ? Number(body.tapers) : 0;
-        if (!Number.isInteger(tapers) || tapers < 0 || tapers > 99) {
-          return reject('Cantidad de táperes inválida.', 400);
-        }
-        const note = clean(body.note ?? '', 350);
-        const currentProductItems = order.items.filter(item => item.menuId !== 'taper' && item.menuId !== 'delivery-card-fee');
-        const catalog = await loadCatalogProducts(db);
-        const menuById = new Map(catalog.map(product => [product.id, product]));
-        const activeMenuById = new Map(catalog.filter(product => !product.retired).map(product => [product.id, product]));
-        const nextProducts = Array.isArray(body.items) ? validateOrderItems(body.items, { menuById }) : currentProductItems;
-        const addedItems = Array.isArray(body.addedItems) && body.addedItems.length && !paid
-          ? validateOrderItems(body.addedItems, { menuById: activeMenuById })
-          : [];
-
-        const combinedProducts = nextProducts;
-        if (!combinedProducts.length) return reject('Conserva al menos un producto en el pedido.', 400);
-        const currentTapers = order.items.find(i => i.menuId === 'taper')?.qty || 0;
-        const pricesChanged = addedItems.length > 0 || tapers !== currentTapers ||
-          JSON.stringify(currentProductItems.map(i => [i.menuId, i.qty])) !== JSON.stringify(combinedProducts.map(i => [i.menuId, i.qty]));
-        if (paid && pricesChanged) return reject('No puedes modificar importes de un pedido ya pagado.', 409);
-
-        const priced = pricesChanged
-          ? priceOrder(combinedProducts, { tapers, channel: order.channel, paymentMethod: order.paymentMethod })
-          : { items: order.items, total: order.total, fee: order.fee || 0 };
-
-        let nextStatus = order.status;
-        let nextCompletedAt = order.completedAt;
-        let nextStations = order.stationCompletedAt ? { ...order.stationCompletedAt } : null;
-        let deductions = [];
-
-        if (addedItems.length && order.status !== 'POR_APROBAR') {
-          deductions = await buildOrderDeductions(db, addedItems, {
+          const deductions = await buildOrderDeductions(db, order.items, {
             orderId: order.id,
             code: order.code,
-            action: 'Adición',
-            dateLabel: clock.dateTimeLabel,
+            action: 'Aprobación',
+            dateLabel: approvedAt,
             businessDate: clock.businessDate,
-            createdIso: clock.iso
+            createdIso: clock.iso,
+            guardRevision: nextRev
           });
-          nextStatus = 'EN_COCINA';
-          nextCompletedAt = null;
-          nextStations ||= {};
-          if (order.status === 'LISTO_CHEF') {
-            for (const area of orderStations(order)) {
-              nextStations[area] ||= order.completedAt || clock.iso;
-            }
+          const orderIndex = statements.length;
+          statements.push(
+            db.prepare(
+              `UPDATE pos_orders
+               SET status = 'EN_COCINA',
+                   payment_status = ?,
+                   payment_method = ?,
+                   approved_at = ?,
+                   preparation_started_at = ?,
+                   boleta_num = COALESCE(?, boleta_num)
+               WHERE id = ? AND status = 'POR_APROBAR'
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(paymentStatus, paymentMethod, approvedAt, prepStarted, boletaNum, order.id, nextRev),
+            ...deductions
+          );
+
+          const results = await db.batch(statements);
+          if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+            conflictMessage = 'El pedido cambió en otro equipo. Actualiza el panel.';
+            continue;
           }
-          for (const area of orderStations({ items: addedItems })) delete nextStations[area];
+          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
         }
 
-        statements.push(
-          db.prepare(
-            `UPDATE pos_orders
-             SET items_json = ?,
-                 total = ?,
-                 fee = ?,
-                 takeaway = ?,
-                 note = ?,
-                 status = ?,
-                 completed_at = ?,
-                 station_completed_json = ?
-             WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
-               AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-          ).bind(
-            JSON.stringify(priced.items),
-            priced.total,
-            priced.fee || 0,
-            takeaway ? 1 : 0,
-            note,
-            nextStatus,
-            nextCompletedAt,
-            nextStations ? JSON.stringify(nextStations) : null,
-            order.id,
-            nextRev
-          ),
-          ...deductions
-        );
-        const [casRes, ordRes] = await db.batch(statements);
-        if (!casRes.meta.changes || !ordRes.meta.changes) return reject('La comanda cambió en otro equipo.', 409);
-        const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
-        return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
+        if (action === 'pay') {
+          if (!['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status) || order.paymentStatus === 'PAGADO') {
+            return reject('Este pedido ya no está pendiente de cobro.', 409);
+          }
+          if (order.paymentRef) {
+            return reject('Este pedido tiene un pago reportado pendiente de verificación. Verifica ese pago antes de cobrarlo otra vez.', 409);
+          }
+          const methodName = body.paymentMethod;
+          if (!['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(methodName)) {
+            return reject('Selecciona un método de pago válido.', 400);
+          }
+          if (!activeShift || activeShift.status !== 'OPEN') {
+            return reject('Abre o reabre la caja de hoy antes de registrar el cobro.', 409);
+          }
+          const shift = activeShift;
+          const nextBol = await getNextBoletaNum(db);
+          const boletaNum = nextBol.boletaNum;
+          const paidLabel = clock.dateTimeLabel;
+          const nextStatus = order.status === 'LISTO_CHEF' ? 'ENTREGADO' : order.status;
+
+          const orderIndex = statements.length + 1;
+          statements.push(
+            db.prepare(`INSERT OR REPLACE INTO pos_counters (name, val) SELECT 'boleta', ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`).bind(nextBol.nextVal, nextRev),
+            db.prepare(
+              `UPDATE pos_orders
+               SET status = ?,
+                   payment_status = 'PAGADO',
+                   payment_method = ?,
+                   boleta_num = ?
+               WHERE id = ? AND status = ? AND payment_status != 'PAGADO'
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(nextStatus, methodName, boletaNum, order.id, order.status, nextRev),
+            db.prepare(
+              `INSERT INTO pos_boletas (boleta_num, code, order_id, shift_id, business_date, customer, payment_method, total, date_label, created_iso)
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(boletaNum, order.code, order.id, shift.id, clock.businessDate, order.customer, methodName, order.total, paidLabel, clock.iso, nextRev),
+            db.prepare(
+              `INSERT INTO cash_movements (id, time, desc, method, amount, type, shift_id, business_date, order_id, boleta_num, created_iso)
+               SELECT ?, ?, ?, ?, ?, 'VENTA', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `${order.channel === 'DELIVERY' ? 'Delivery' : order.channel === 'RECOJO' ? 'Recojo' : order.table} ${order.code} (${boletaNum})`, methodName, order.total, shift.id, clock.businessDate, order.id, boletaNum, clock.iso, nextRev)
+          );
+          const results = await db.batch(statements);
+          if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+            conflictMessage = 'El pedido cambió en otro equipo.';
+            continue;
+          }
+          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow), boletaNum });
+        }
+
+        if (action === 'deliver') {
+          if (order.status !== 'LISTO_CHEF') return reject('El pedido aún no está listo para entrega.', 409);
+          const orderIndex = statements.length;
+          statements.push(
+            db.prepare(
+              `UPDATE pos_orders SET status = 'ENTREGADO'
+               WHERE id = ? AND status = 'LISTO_CHEF'
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(order.id, nextRev)
+          );
+          const results = await db.batch(statements);
+          if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+            conflictMessage = 'El pedido cambió.';
+            continue;
+          }
+          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
+        }
+
+        if (action === 'cancel') {
+          if (!['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status) || order.boletaNum || order.paymentStatus === 'PAGADO') {
+            return reject('Este pedido ya no se puede cancelar.', 409);
+          }
+          const orderIndex = statements.length;
+          statements.push(
+            db.prepare(
+              `UPDATE pos_orders SET status = 'CANCELADO'
+               WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(order.id, nextRev)
+          );
+          const results = await db.batch(statements);
+          if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+            conflictMessage = 'El pedido cambió.';
+            continue;
+          }
+          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
+        }
+
+        if (action === 'edit') {
+          if (!['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status)) {
+            return reject('Este pedido ya fue finalizado.', 409);
+          }
+          const paid = order.paymentStatus === 'PAGADO' || Boolean(order.boletaNum);
+          const takeaway = order.channel === 'RECOJO' || (order.channel === 'MESA' && Boolean(body.takeaway));
+          const showTapers = order.channel === 'DELIVERY' || takeaway;
+          const tapers = showTapers ? Number(body.tapers) : 0;
+          if (!Number.isInteger(tapers) || tapers < 0 || tapers > 99) {
+            return reject('Cantidad de táperes inválida.', 400);
+          }
+          const note = clean(body.note ?? '', 350);
+          const currentProductItems = order.items.filter(item => item.menuId !== 'taper' && item.menuId !== 'delivery-card-fee');
+          const catalog = await loadCatalogProducts(db);
+          const menuById = new Map(catalog.map(product => [product.id, product]));
+          const activeMenuById = new Map(catalog.filter(product => !product.retired).map(product => [product.id, product]));
+          const nextProducts = Array.isArray(body.items) ? validateOrderItems(body.items, { menuById }) : currentProductItems;
+          const addedItems = Array.isArray(body.addedItems) && body.addedItems.length && !paid
+            ? validateOrderItems(body.addedItems, { menuById: activeMenuById })
+            : [];
+
+          const combinedProducts = nextProducts;
+          if (!combinedProducts.length) return reject('Conserva al menos un producto en el pedido.', 400);
+          const currentTapers = order.items.find(i => i.menuId === 'taper')?.qty || 0;
+          const pricesChanged = addedItems.length > 0 || tapers !== currentTapers ||
+            JSON.stringify(currentProductItems.map(i => [i.menuId, i.qty])) !== JSON.stringify(combinedProducts.map(i => [i.menuId, i.qty]));
+          if (paid && pricesChanged) return reject('No puedes modificar importes de un pedido ya pagado.', 409);
+
+          const priced = pricesChanged
+            ? priceOrder(combinedProducts, { tapers, channel: order.channel, paymentMethod: order.paymentMethod })
+            : { items: order.items, total: order.total, fee: order.fee || 0 };
+
+          let nextStatus = order.status;
+          let nextCompletedAt = order.completedAt;
+          let nextStations = order.stationCompletedAt ? { ...order.stationCompletedAt } : null;
+          let deductions = [];
+
+          if (addedItems.length && order.status !== 'POR_APROBAR') {
+            deductions = await buildOrderDeductions(db, addedItems, {
+              orderId: order.id,
+              code: order.code,
+              action: 'Adición',
+              dateLabel: clock.dateTimeLabel,
+              businessDate: clock.businessDate,
+              createdIso: clock.iso,
+              guardRevision: nextRev
+            });
+            nextStatus = 'EN_COCINA';
+            nextCompletedAt = null;
+            nextStations ||= {};
+            if (order.status === 'LISTO_CHEF') {
+              for (const area of orderStations(order)) {
+                nextStations[area] ||= order.completedAt || clock.iso;
+              }
+            }
+            for (const area of orderStations({ items: addedItems })) delete nextStations[area];
+          }
+
+          const orderIndex = statements.length;
+          statements.push(
+            db.prepare(
+              `UPDATE pos_orders
+               SET items_json = ?,
+                   total = ?,
+                   fee = ?,
+                   takeaway = ?,
+                   note = ?,
+                   status = ?,
+                   completed_at = ?,
+                   station_completed_json = ?
+               WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(
+              JSON.stringify(priced.items),
+              priced.total,
+              priced.fee || 0,
+              takeaway ? 1 : 0,
+              note,
+              nextStatus,
+              nextCompletedAt,
+              nextStations ? JSON.stringify(nextStations) : null,
+              order.id,
+              nextRev
+            ),
+            ...deductions
+          );
+          const results = await db.batch(statements);
+          if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+            conflictMessage = 'La comanda cambió en otro equipo.';
+            continue;
+          }
+          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
+        }
+        return reject('Acción de pedido no válida.', 400);
       }
+      return reject(conflictMessage, 409);
     }
 
     // ---- INCREMENTAL CAJA, INVENTORY, SUPPLIERS, PURCHASES ----
