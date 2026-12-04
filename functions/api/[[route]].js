@@ -2,6 +2,7 @@ import { STATIONS, orderStations, stationReady } from '../../public/preparation.
 import { MENU, EXTRAS, normalizeWingFlavors } from '../../public/catalog.js';
 import { automaticTaperCount, priceOrder } from '../../public/order-pricing.js';
 import { limaClock } from '../business-calendar.js';
+import { cashChange, fromCents, parseCents, toCents } from '../../public/money.js';
 import { ensureCatalogInitialized, findCatalogProduct, loadCatalogProducts } from '../catalog-store.js';
 import {
   ORDER_COLUMNS,
@@ -996,6 +997,17 @@ export async function onRequest({ request, env }) {
           if (!['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(methodName)) {
             return reject('Selecciona un método de pago válido.', 400);
           }
+          // Cash handed over is optional (older clients omit it). When sent, the server
+          // recalculates change from its own total and refuses a short payment.
+          let cash = null;
+          if (methodName === 'Efectivo' && body.cashReceived !== undefined && body.cashReceived !== null) {
+            const receivedCents = parseCents(body.cashReceived);
+            if (receivedCents === null) return reject('Monto recibido inválido. Usa un importe positivo con hasta dos decimales.', 400);
+            cash = cashChange(toCents(order.total), receivedCents);
+            if (cash.missing > 0) {
+              return reject(`Faltan S/ ${fromCents(cash.missing).toFixed(2)} para cubrir el total.`, 400);
+            }
+          }
           if (!activeShift || activeShift.status !== 'OPEN') {
             return reject('Abre o reabre la caja de hoy antes de registrar el cobro.', 409);
           }
@@ -1032,7 +1044,13 @@ export async function onRequest({ request, env }) {
             continue;
           }
           const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
-          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow), boletaNum });
+          return json({
+            ok: true,
+            revision: nextRev,
+            order: dbRowToOrder(savedRow),
+            boletaNum,
+            ...(cash ? { cashReceived: fromCents(cash.received), cashChange: fromCents(cash.change) } : {})
+          });
         }
 
         if (action === 'deliver') {

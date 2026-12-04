@@ -270,86 +270,65 @@ export async function runBixolon(
   );
 }
 
+// Customer ticket (non-fiscal). It never shows tax breakdowns or tax-authority wording,
+// so it cannot be mistaken for an electronic boleta.
+export function receiptOrigin(order) {
+  if (order.channel === 'DELIVERY') return 'Delivery';
+  if (order.channel === 'RECOJO') return 'Recoger';
+  return (order.table || 'Mesa') + (order.takeaway ? ' · Para llevar' : '');
+}
+
 export function thermalReceiptText(order, issuedAt) {
-  const total = Number(order.total);
-  const subtotal = total / 1.18;
-
-  const amount = value =>
-    'S/ ' + value.toFixed(2);
-
+  const total = Number(order.total) || 0;
+  const amount = value => 'S/ ' + Number(value).toFixed(2);
   const clean = value =>
     String(value ?? '')
       .replace(/[\u0000-\u001f\u007f]/g, ' ')
       .trim();
-
   const width = 42;
-
   const wrap = value =>
     clean(value).match(/.{1,42}(?:\s|$)|.{1,42}/g)
       ?.map(line => line.trim()) || [];
-
-  const pair = (label, value) =>
-    label.padEnd(
-      Math.max(
-        label.length + 1,
-        width - value.length
-      )
-    ) + value;
-
+  const pair = (label, value) => {
+    const room = width - value.length - 1;
+    const text = clean(label);
+    if (text.length <= room) return text.padEnd(width - value.length) + value;
+    return [...wrap(text), ''.padEnd(width - value.length) + value].join('\n');
+  };
+  const center = value => {
+    const text = clean(value);
+    return text.length >= width ? text : ' '.repeat(Math.floor((width - text.length) / 2)) + text;
+  };
   const rule = '-'.repeat(width);
+  const paid = order.paymentStatus === 'PAGADO';
+  const received = Number(order.cashReceived);
+  const change = Number(order.cashChange);
+  const showCash = paid && order.paymentMethod === 'Efectivo' && Number.isFinite(received) && received > 0;
 
   return [
-    'THE BURGERS BROTHER',
-    'Pedidos / WhatsApp: 958656930',
-    'Arequipa, Perú',
+    center('THE BURGERS BROTHER'),
+    center('TICKET DE CONSUMO'),
+    center(clean(order.boletaNum || order.code)),
     rule,
-    'BOLETA INTERNA DE VENTA',
-    clean(order.boletaNum),
-    ...wrap(
-      'Pedido: ' + order.code +
-      ' (' +
-      (order.channel === 'MESA'
-        ? order.table +
-          (order.takeaway ? ' · Para llevar' : '')
-        : 'Delivery') +
-      ')'
-    ),
-    ...wrap('Cliente: ' + order.customer),
-    ...(order.channel === 'DELIVERY' && order.address
-      ? wrap('Dirección: ' + order.address)
-      : []),
+    ...wrap('Pedido: ' + order.code + ' (' + receiptOrigin(order) + ')'),
+    ...(order.customer ? wrap('Cliente: ' + order.customer) : []),
+    ...(order.channel === 'DELIVERY' && order.address ? wrap('Dirección: ' + order.address) : []),
     ...(issuedAt ? wrap('Fecha: ' + issuedAt) : []),
     rule,
     ...order.items.flatMap(item => [
-      ...wrap(item.qty + ' x ' + item.name),
-      pair(
-        'Importe',
-        amount(item.qty * item.unitPrice)
-      ),
-      ...(item.flavors?.length
-        ? wrap('Sabores: ' + item.flavors.join(', '))
-        : []),
-      ...(item.extras?.length
-        ? wrap(
-            '+ ' +
-            item.extras.map(extra => extra.name).join(', ')
-          )
-        : []),
-      ...(item.note
-        ? wrap('Nota: ' + item.note)
-        : [])
+      pair(item.qty + ' x ' + item.name, amount(item.qty * item.unitPrice)),
+      ...(item.flavors?.length ? wrap('  Sabores: ' + item.flavors.join(', ')) : []),
+      ...(item.extras?.length ? wrap('  + ' + item.extras.map(extra => extra.name || extra).join(', ')) : []),
+      ...(item.note ? wrap('  Nota: ' + item.note) : [])
     ]),
     ...(order.note ? [rule, ...wrap('Nota del pedido: ' + order.note)] : []),
     rule,
-    pair('Operación gravada', amount(subtotal)),
-    pair('IGV (18%)', amount(total - subtotal)),
     pair('TOTAL', amount(total)),
-    ...wrap(
-      'Pago: ' + order.paymentMethod +
-      ' (' + order.paymentStatus + ')'
-    ),
+    paid ? 'Método: ' + clean(order.paymentMethod) : 'Pago pendiente',
+    ...(showCash ? [pair('Recibido', amount(received)), pair('Vuelto', amount(Number.isFinite(change) ? change : 0))] : []),
     rule,
-    'Documento de control interno',
-    'No válido como comprobante SUNAT'
+    center('¡Gracias por tu compra!'),
+    center('theburgersbrother.com'),
+    center('Pedidos / WhatsApp: 958 656 930')
   ].join('\n');
 }

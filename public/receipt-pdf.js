@@ -1,10 +1,10 @@
 import { receiptLogo } from './receipt-logo.js';
+import { receiptOrigin } from './bixolon.js';
 
 // BIXOLON paper is 80 mm wide, with a 72 mm printable area.
 export function receiptPdf(Pdf, order, issuedAt) {
-  const total = Number(order.total);
-  const subtotal = total / 1.18;
-  const amount = value => 'S/ ' + value.toFixed(2);
+  const total = Number(order.total) || 0;
+  const amount = value => 'S/ ' + Number(value).toFixed(2);
   const layout = new Pdf({ unit: 'mm', format: [80, 100] });
   const lines = [];
   function add(text, { bold = false, center = false, size = 9, right = '' } = {}) {
@@ -17,20 +17,18 @@ export function receiptPdf(Pdf, order, issuedAt) {
   }
   const rule = () => lines.push({ rule: true });
   lines.push({ logo: true });
-  add('Pedidos / WhatsApp: 958656930', { center: true });
-  add('Arequipa, Perú', { center: true });
+  add('TICKET DE CONSUMO', { bold: true, center: true });
+  add(order.boletaNum || order.code, { bold: true, center: true });
   rule();
-  add('BOLETA INTERNA DE VENTA', { bold: true, center: true });
-  add(order.boletaNum, { bold: true, center: true });
-  add('Pedido: ' + order.code + ' (' + (order.channel === 'MESA' ? order.table + (order.takeaway ? ' · Para llevar' : '') : 'Delivery') + ')');
-  add('Cliente: ' + order.customer);
+  add('Pedido: ' + order.code + ' (' + receiptOrigin(order) + ')');
+  if (order.customer) add('Cliente: ' + order.customer);
   if (order.channel === 'DELIVERY' && order.address) add('Dirección: ' + order.address);
   if (issuedAt) add('Fecha: ' + issuedAt);
   rule();
   for (const item of order.items) {
     add(item.qty + ' × ' + item.name, { right: amount(item.qty * item.unitPrice) });
     if (item.flavors?.length) add('Sabores: ' + item.flavors.join(', '), { size: 8 });
-    if (item.extras?.length) add('+ ' + item.extras.map(extra => extra.name).join(', '), { size: 8 });
+    if (item.extras?.length) add('+ ' + item.extras.map(extra => extra.name || extra).join(', '), { size: 8 });
     if (item.note) add('Nota: ' + item.note, { size: 8 });
   }
   if (order.note) {
@@ -38,13 +36,18 @@ export function receiptPdf(Pdf, order, issuedAt) {
     add('Nota del pedido: ' + order.note, { bold: true, size: 8 });
   }
   rule();
-  add('Operación gravada', { right: amount(subtotal) });
-  add('IGV (18%)', { right: amount(total - subtotal) });
   add('TOTAL', { right: amount(total), bold: true, size: 11 });
-  add('Pago: ' + order.paymentMethod + ' (' + order.paymentStatus + ')');
+  const paid = order.paymentStatus === 'PAGADO';
+  add(paid ? 'Método: ' + order.paymentMethod : 'Pago pendiente');
+  const received = Number(order.cashReceived);
+  if (paid && order.paymentMethod === 'Efectivo' && Number.isFinite(received) && received > 0) {
+    add('Recibido', { right: amount(received) });
+    add('Vuelto', { right: amount(Number(order.cashChange) || 0) });
+  }
   rule();
-  add('Documento de control interno', { center: true, size: 8 });
-  add('No válido como comprobante SUNAT', { center: true, size: 8 });
+  add('¡Gracias por tu compra!', { center: true, bold: true });
+  add('theburgersbrother.com', { center: true, size: 8 });
+  add('Pedidos / WhatsApp: 958 656 930', { center: true, size: 8 });
 
   // Keep long receipts within limits of mobile PDF viewers and print services.
   const heightOf = row => row.logo ? 32 : row.rule ? 4 : row.size * .46;

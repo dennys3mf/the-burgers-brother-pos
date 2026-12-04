@@ -3034,7 +3034,7 @@
             <div style="text-align:center;">PEDIDOS / WHATSAPP: 958656930</div>
             <div style="text-align:center;">AREQUIPA - PERÚ</div>
             <div class="thermal-line-bold"></div>
-            <div style="text-align:center;font-weight:700;">BOLETA INTERNA DE VENTA</div>
+            <div style="text-align:center;font-weight:700;">TICKET DE CONSUMO</div>
             <div style="text-align:center;font-weight:800;">${boletaNum}</div>
             <div class="thermal-line"></div>
             <div>Pedido: ${order.code} (${orderOriginLabel(order)})</div>
@@ -3053,16 +3053,13 @@
               <tbody>${rows}</tbody>
             </table>
             <div class="thermal-line"></div>
-            <div style="display:flex;justify-content:space-between;"><span>OP. GRAVADA:</span><span>S/ ${sub.toFixed(2)}</span></div>
-            <div style="display:flex;justify-content:space-between;"><span>IGV (18%):</span><span>S/ ${igv.toFixed(2)}</span></div>
             <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1.15em;margin-top:3px;">
               <span>TOTAL:</span><span>S/ ${order.total.toFixed(2)}</span>
             </div>
             <div class="thermal-line"></div>
             <div>PAGO: ${order.paymentMethod.toUpperCase()} (${order.paymentStatus})</div>
-            <div style="text-align:center;font-size:0.85em;margin-top:6px;">DOCUMENTO DE CONTROL INTERNO</div>
-            <div style="text-align:center;font-size:0.85em;">NO VÁLIDO COMO COMPROBANTE SUNAT</div>
-            <div style="text-align:center;font-weight:700;margin-top:4px;">¡Gracias por elegir The Burgers Brother!</div>
+            <div style="text-align:center;font-weight:700;margin-top:6px;">¡Gracias por tu compra!</div>
+            <div style="text-align:center;font-size:0.85em;">theburgersbrother.com</div>
             <div style="height:20px;"></div>
           </div>
         `;
