@@ -1,29 +1,30 @@
 import { createTheme } from '@mantine/core';
 
 export const burgersGoldPalette = [
-  '#fdf6e7',
-  '#f7e6c4',
-  '#f1d59b',
-  '#ebbf6c',
-  '#efb342',
-  '#dfa134',
-  '#d99b38',
-  '#9c6112',
-  '#824e0d',
-  '#5c3608',
+  '#fff8eb',
+  '#fdecc8',
+  '#f9d88f',
+  '#f3c25a',
+  '#efb342', // 4: ámbar del modo oscuro
+  '#e8a63e',
+  '#e4a23c', // 6: marca ámbar (botones primarios en tema claro, texto oscuro encima)
+  '#b97c1d',
+  '#8a5a0b', // 8: ámbar para texto sobre blanco (contraste AA)
+  '#5c3c06',
 ];
 
+// Neutral gray for the light POS: separators and secondary text without beige tint.
 export const burgersWarmGray = [
-  '#f7f2ea',
-  '#efe9df',
-  '#e5ddd0',
-  '#d8cec0',
-  '#c8bcab',
-  '#998c7c',
-  '#6b5f53',
-  '#4a4037',
-  '#382f27',
-  '#2b241e',
+  '#f8f9fb',
+  '#f1f3f6',
+  '#e4e7ec',
+  '#d0d5dd',
+  '#98a2b3',
+  '#667085',
+  '#475467',
+  '#344054',
+  '#1d2939',
+  '#101828',
 ];
 
 export const burgersDarkScale = [
@@ -42,36 +43,36 @@ export const burgersDarkScale = [
 export const posCssVariablesResolver = () => ({
   variables: {},
   light: {
-    '--mantine-color-body': '#faf6ee',
-    '--mantine-color-text': '#231d17',
-    '--mantine-color-bright': '#1b1611',
-    '--mantine-color-dimmed': '#5a4f44',
-    '--mantine-color-placeholder': '#7e7163',
-    '--mantine-color-default': '#f3ece0',
-    '--mantine-color-default-hover': '#e7decb',
-    '--mantine-color-default-color': '#231d17',
-    '--mantine-color-default-border': '#cbbda6',
-    '--mantine-color-disabled': '#eae2d4',
-    '--mantine-color-disabled-color': '#857869',
-    '--mantine-color-disabled-border': '#d5c8b4',
-    '--mantine-color-anchor': '#8c530d',
-    '--mantine-primary-color-filled': '#d99b38',
-    '--mantine-primary-color-filled-hover': '#c98a28',
-    '--mantine-primary-color-light': 'rgba(217, 155, 56, 0.18)',
-    '--mantine-primary-color-light-hover': 'rgba(217, 155, 56, 0.27)',
-    '--mantine-primary-color-light-color': '#784609',
-    '--mantine-primary-color-contrast': '#231d17',
-    '--pos-chrome': '#f7f2ea',
-    '--pos-card': '#fffdf8',
-    '--pos-well': '#efe8dc',
-    '--pos-row': '#fffdf8',
-    '--pos-subtle': '#f1ebe0',
-    '--pos-border': '#d7ccba',
-    '--pos-border-soft': '#e6ddd0',
+    '--mantine-color-body': '#f5f6f8',
+    '--mantine-color-text': '#18181b',
+    '--mantine-color-bright': '#09090b',
+    '--mantine-color-dimmed': '#52525b',
+    '--mantine-color-placeholder': '#71717a',
+    '--mantine-color-default': '#ffffff',
+    '--mantine-color-default-hover': '#f4f5f7',
+    '--mantine-color-default-color': '#18181b',
+    '--mantine-color-default-border': '#d0d5dd',
+    '--mantine-color-disabled': '#f1f3f6',
+    '--mantine-color-disabled-color': '#71717a',
+    '--mantine-color-disabled-border': '#e4e7ec',
+    '--mantine-color-anchor': '#8a5a0b',
+    '--mantine-primary-color-filled': '#e4a23c',
+    '--mantine-primary-color-filled-hover': '#d4912a',
+    '--mantine-primary-color-light': 'rgba(228, 162, 60, 0.14)',
+    '--mantine-primary-color-light-hover': 'rgba(228, 162, 60, 0.22)',
+    '--mantine-primary-color-light-color': '#7a4d07',
+    '--mantine-primary-color-contrast': '#18181b',
+    '--pos-chrome': '#ffffff',
+    '--pos-card': '#ffffff',
+    '--pos-well': '#f5f6f8',
+    '--pos-row': '#ffffff',
+    '--pos-subtle': '#f4f5f7',
+    '--pos-border': '#e4e7ec',
+    '--pos-border-soft': '#eef0f3',
     '--pos-card-shadow': 'none',
-    '--pos-note-bg': 'rgba(43, 36, 30, 0.045)',
-    '--pos-note-border': '#d5c9b6',
-    '--pos-note-text': '#2b241e',
+    '--pos-note-bg': '#f8f9fb',
+    '--pos-note-border': '#e4e7ec',
+    '--pos-note-text': '#27272a',
   },
   dark: {
     '--pos-chrome': '#161513',
@@ -88,6 +89,15 @@ export const posCssVariablesResolver = () => ({
   },
 });
 
+const deepen = (base, deep) => [...base.slice(0, 6), ...deep];
+const semanticLightColors = {
+  teal: deepen(['#e6fcf5', '#c3fae8', '#96f2d7', '#63e6be', '#38d9a9', '#20c997'], ['#087f5b', '#076b4c', '#065a40', '#044a34']),
+  green: deepen(['#ebfbee', '#d3f9d8', '#b2f2bb', '#8ce99a', '#69db7c', '#51cf66'], ['#237032', '#1c5c29', '#154620', '#0f3518']),
+  red: deepen(['#fff5f5', '#ffe3e3', '#ffc9c9', '#ffa8a8', '#ff8787', '#ff6b6b'], ['#c92a2a', '#a82222', '#8a1c1c', '#6b1515']),
+  orange: deepen(['#fff4e6', '#ffe8cc', '#ffd8a8', '#ffc078', '#ffa94d', '#ff922b'], ['#c2410c', '#a3370a', '#862d08', '#682306']),
+  blue: deepen(['#e7f5ff', '#d0ebff', '#a5d8ff', '#74c0fc', '#4dabf7', '#339af0'], ['#1864ab', '#145491', '#104477', '#0c345c']),
+};
+
 export function getPosMantineTheme(colorScheme = 'dark') {
   const isDark = colorScheme === 'dark';
   return createTheme({
@@ -95,20 +105,23 @@ export function getPosMantineTheme(colorScheme = 'dark') {
     primaryShade: isDark ? { light: 4, dark: 4 } : { light: 6, dark: 4 },
     autoContrast: true,
     luminanceThreshold: 0.3,
-    black: isDark ? '#111111' : '#2b241e',
-    white: isDark ? '#ffffff' : '#fffcf5',
+    black: isDark ? '#111111' : '#18181b',
+    white: '#ffffff',
     defaultRadius: 'md',
     colors: {
       dark: burgersDarkScale,
       gray: burgersWarmGray,
       brandGold: burgersGoldPalette,
+      // Light theme: Mantine's shade 6 of these is too pale for text on white (<4.5:1),
+      // so status colors use deeper tones for text, light badges and filled buttons.
+      ...(isDark ? {} : semanticLightColors),
     },
     spacing: {
       xs: '8px',
       sm: '12px',
       md: '16px',
-      lg: '22px',
-      xl: '28px',
+      lg: '24px',
+      xl: '32px',
     },
     shadows: {
       xs: 'none',

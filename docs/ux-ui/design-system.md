@@ -1,5 +1,27 @@
 # Design System — The Burgers Brother POS V2.0
 
+## 0. Tokens vigentes del POS Mantine (diciembre 2026)
+
+Estos tokens reemplazan la paleta marfil/beige en el tema claro del POS (`src/pos/theme.js`, `src/pos/pos-mantine.css`). El tema claro es el predeterminado; el oscuro sigue disponible desde el menú de cuenta y cada equipo recuerda su elección. Las secciones siguientes describen la versión anterior y se conservan como referencia.
+
+| Token | Hex | Uso | Contraste |
+| --- | --- | --- | --- |
+| `--mantine-color-body` | `#F5F6F8` | Fondo neutro | `#52525B`: 7.15:1 |
+| `--pos-card` / `--pos-chrome` | `#FFFFFF` | Superficies, sidebar, header | `#18181B`: 17.7:1 |
+| `--mantine-color-text` | `#18181B` | Texto principal | 17.7:1 sobre blanco |
+| `--mantine-color-dimmed` | `#52525B` | Texto secundario | 7.7:1 sobre blanco |
+| `--pos-border` | `#E4E7EC` | Separadores (no texto) | Estructural |
+| Primario ámbar | `#E4A23C` | Botones primarios, ítem activo | Texto `#18181B` encima: 8.0:1 |
+| Ámbar texto | `#8A5A0B` | Enlaces y texto ámbar | 5.9:1 sobre blanco |
+| Éxito / listo (`teal.6`) | `#087F5B` | Listo, pagado, cobrar | 5.0:1 |
+| Error / cancelado (`red.6`) | `#C92A2A` | Por aprobar, faltante, cancelar | 5.5:1 |
+| Pendiente (`orange.6`) | `#C2410C` | En cocina, demora | 5.2:1 |
+| Preparación (`blue.6`) | `#1864AB` | Estados informativos | 6.1:1 |
+
+Espaciado en múltiplos de 4/8 (`xs 8`, `sm 12`, `md 16`, `lg 24`, `xl 32`). Controles táctiles de 44 px. Foco visible con contorno ámbar de 2 px y animaciones desactivadas con `prefers-reduced-motion`.
+
+---
+
 Sistema visual compartido para operación en tablet, escritorio y teléfono, conservando la identidad cálida artesanal de The Burgers Brother y asegurando legibilidad operativa (WCAG AA) y ergonomía táctil (`Touch First`).
 
 ---

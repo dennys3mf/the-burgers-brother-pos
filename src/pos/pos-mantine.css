@@ -5,8 +5,8 @@
 #mantine-pos-root {
   width: 100%;
   min-height: 100dvh;
-  background-color: #efe9df;
-  color: #2b241e;
+  background-color: #f5f6f8;
+  color: #18181b;
 }
 
 [data-mantine-color-scheme='dark'] #mantine-pos-root,
@@ -17,8 +17,8 @@
 
 [data-mantine-color-scheme='light'] body[data-mantine-pos],
 [data-mantine-color-scheme='light'] #mantine-pos-root {
-  background-color: #efe9df;
-  color: #2b241e;
+  background-color: #f5f6f8;
+  color: #18181b;
 }
 
 /* 4-tier surface hierarchy */
@@ -61,8 +61,8 @@
 }
 
 .pos-surface-subtle {
-  background-color: #f1ebe0;
-  border-color: #ddd3c4;
+  background-color: #f4f5f7;
+  border-color: #e4e7ec;
 }
 
 [data-mantine-color-scheme='dark'] .pos-surface-subtle {
@@ -71,7 +71,7 @@
 }
 
 .pos-order-item-card {
-  background-color: #faf6ee;
+  background-color: #ffffff;
   border: 1px solid var(--pos-border);
   transition: border-color 140ms ease, background-color 140ms ease;
 }
@@ -83,7 +83,7 @@
 
 .pos-order-item-card[data-selected='true'] {
   background-color: var(--pos-subtle);
-  border-color: #9c8f7e;
+  border-color: #e4a23c;
 }
 
 [data-mantine-color-scheme='dark'] .pos-order-item-card[data-selected='true'] {
@@ -108,7 +108,7 @@
 
 @media (hover: hover) {
   .pos-kpi-card[data-interactive='true']:hover {
-    border-color: #b4a590;
+    border-color: #d0d5dd;
     background-color: var(--pos-subtle);
   }
   [data-mantine-color-scheme='dark'] .pos-kpi-card[data-interactive='true']:hover {
@@ -129,7 +129,7 @@
 }
 
 .pos-accent-text {
-  color: #231d17;
+  color: #18181b;
 }
 
 [data-mantine-color-scheme='dark'] .pos-accent-text {
@@ -137,13 +137,14 @@
 }
 
 .pos-cash-expected-card {
-  background: linear-gradient(135deg, #f6ead2 0%, #efe0be 100%);
+  background: #fff8eb;
+  border-color: #f3d9a8;
   border: 1px solid var(--pos-border);
-  color: #2b241e;
+  color: #18181b;
 }
 
 .pos-cash-expected-card .pos-cash-expected-value {
-  color: #231d17;
+  color: #18181b;
 }
 
 [data-mantine-color-scheme='dark'] .pos-cash-expected-card {
@@ -158,21 +159,21 @@
 
 [data-mantine-color-scheme='light'] a,
 [data-mantine-color-scheme='light'] .mantine-Anchor-root {
-  color: #8c530d;
+  color: #8a5a0b;
 }
 
 [data-mantine-color-scheme='light'] .mantine-Table-tr[data-hover]:hover,
 [data-mantine-color-scheme='light'] .mantine-Table-table[data-highlight-on-hover] .mantine-Table-tbody .mantine-Table-tr:hover {
-  background-color: #f2ebe0;
+  background-color: #f4f5f7;
 }
 
 [data-mantine-color-scheme='light'] .mantine-SegmentedControl-root {
-  background-color: #e8e0d2;
-  border: 1px solid #d2c5b2;
+  background-color: #eef0f3;
+  border: 1px solid #e4e7ec;
 }
 
 [data-mantine-color-scheme='light'] .mantine-SegmentedControl-indicator {
-  background-color: #fffdf8;
+  background-color: #ffffff;
   border: 1px solid var(--pos-border);
   box-shadow: none;
 }
@@ -191,11 +192,19 @@
 #mantine-pos-root .mantine-NavLink-root {
   border-radius: var(--mantine-radius-md);
   border: 1px solid transparent;
+  color: var(--mantine-color-text);
+  min-height: 44px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+[data-mantine-color-scheme='light'] #mantine-pos-root .mantine-NavLink-root:not([data-active='true']) .mantine-NavLink-section {
+  color: #52525b;
 }
 
 #mantine-pos-root .mantine-NavLink-root[data-active='true'] {
-  background-color: rgba(43, 36, 30, 0.065);
-  border-color: var(--pos-border);
+  background-color: rgba(228, 162, 60, 0.14);
+  border-color: transparent;
+  box-shadow: inset 3px 0 0 #e4a23c;
   color: var(--mantine-color-bright);
   font-weight: 700;
 }
@@ -362,7 +371,7 @@
 
 .pos-drawer-tile[data-active='true'] {
   background-color: var(--pos-subtle);
-  border-color: #9c8f7e;
+  border-color: #e4a23c;
   font-weight: 700;
 }
 
@@ -420,4 +429,18 @@
     top: 0;
     width: 80mm;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mantine-pos-root *,
+  #mantine-pos-root *::before,
+  #mantine-pos-root *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+#mantine-pos-root :focus-visible {
+  outline: 2px solid #b97c1d;
+  outline-offset: 2px;
 }
