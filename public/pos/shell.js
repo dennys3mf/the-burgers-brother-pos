@@ -62,8 +62,9 @@ export function getRailItems(staffArea) {
  * Returns persistent Phone Bottom Navigation items (3 primary destinations + Más trigger).
  */
 export function getMobileBottomItems(staffArea) {
+  // Admin gets Nuevo pedido as the primary thumb action; Cocina moves to the Más drawer.
   const keys = staffArea === 'admin'
-    ? ['inicio', 'pedidos', 'cocina']
+    ? ['inicio', 'pedidos', 'nuevoPedido']
     : ['inicio', 'cocina', 'barra'];
   return keys.map(key => POS_ROUTES[key]).filter(item => hasScope(item, staffArea));
 }
@@ -107,6 +108,7 @@ export function getMoreDrawerGroups(staffArea, { includeNuevoPedido = true } = {
       label: 'Operaciones',
       items: [
         ...(includeNuevoPedido ? ['nuevoPedido'] : []),
+        ...(staffArea === 'admin' && !includeNuevoPedido ? ['cocina'] : []),
         ...(staffArea === 'chef' ? ['terminados'] : []),
         'barra',
         'carta'

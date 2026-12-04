@@ -541,8 +541,12 @@
     width: 100%;
   }
   .pos-module-actions > .mantine-Button-root {
-    flex: 1 1 calc(50% - 4px);
+    flex: 1 1 auto;
     min-height: 44px;
+  }
+  /* No empty row when every header action is desktop-only. */
+  .pos-module-actions:not(:has(> :not(.mantine-visible-from-sm))) {
+    display: none;
   }
   .pos-shift-actions,
   .pos-shift-actions > .mantine-Group-root {
@@ -560,4 +564,95 @@
   .pos-scroll-tabs > .mantine-Tabs-tab {
     flex: 0 0 auto;
   }
+}
+
+/* ---------- Mobile first, functional minimalism (phones < 48em) ---------- */
+
+/* Primary bottom-nav action (Nuevo pedido): amber disc, same 52 px target as its siblings. */
+.pos-mobile-nav-primary-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background-color: var(--mantine-color-brandGold-filled);
+  color: #18181b;
+}
+.pos-mobile-nav-btn[data-primary='true'][data-active='true'] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.pos-drawer-account {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pos-border);
+}
+
+@media (max-width: 47.99em) {
+  /* The module title row is the only header on phones. */
+  .pos-module-bar {
+    min-height: 52px;
+  }
+
+  /* One container level: toolbars and wells sit flat on the page or card. */
+  .pos-toolbar {
+    background: transparent;
+    border: 0;
+    padding: 0 !important;
+  }
+  .pos-well {
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+
+  #mantine-pos-root .mantine-AppShell-main {
+    padding-top: 4px;
+  }
+}
+
+/* Nuevo pedido: compact product rows, category pills over the catalog, fixed comanda bar. */
+.pos-product-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 8px 8px 8px 12px;
+  background-color: var(--pos-card);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--mantine-radius-md);
+}
+.pos-product-row[data-in-cart='true'] {
+  border-color: var(--mantine-color-brandGold-filled);
+}
+.pos-product-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: var(--mantine-radius-sm);
+}
+.pos-product-row-main:focus-visible {
+  outline: 2px solid var(--mantine-color-brandGold-filled);
+  outline-offset: 2px;
+}
+.pos-category-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.pos-category-pills > .mantine-Button-root {
+  flex: 0 0 auto;
+}
+
+.pos-mobile-cart-jump.mantine-Button-root {
+  border-radius: var(--mantine-radius-md);
+}
+.pos-mobile-cart-jump .mantine-Button-label {
+  width: 100%;
 }

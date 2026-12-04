@@ -85,10 +85,7 @@ export function KitchenView() {
 
   return (
     <Stack gap="md">
-      <ModuleHeader
-        title={station === 'BARRA' ? 'Barra' : 'Cocina'}
-        subtitle={station === 'BARRA' ? 'Preparación de bebidas y cócteles' : 'Preparación de platos y combos'}
-      />
+      <ModuleHeader title={station === 'BARRA' ? 'Barra' : 'Cocina'} />
 
       <ToolbarCard>
         <Group justify="space-between" align="center" wrap="wrap" gap="sm">
