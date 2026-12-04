@@ -254,8 +254,15 @@ export function EditOrderModal({ order, onClose }) {
     setAddProductId(firstActive?.id || '');
   }, [order, catalog]);
 
+  const isPaid = order?.paymentStatus === 'PAGADO';
+  // Hooks must run on every render, also while the modal is closed (order === null).
+  const previewPricing = useMemo(() => {
+    if (!order) return { total: 0 };
+    if (isPaid) return { total: order.total };
+    return priceOrder(items, { tapers, channel: order.channel, paymentMethod: order.paymentMethod });
+  }, [items, tapers, order, isPaid]);
+
   if (!order) return null;
-  const isPaid = order.paymentStatus === 'PAGADO';
 
   const handleQtyDelta = (idx, delta) => {
     setItems(prev => {
@@ -279,11 +286,6 @@ export function EditOrderModal({ order, onClose }) {
     setItems(prev => [...prev, newItem]);
     setAddedItems(prev => [...prev, { menuId: product.id, qty: 1, extras: [], flavors: [], note: '' }]);
   };
-
-  const previewPricing = useMemo(() => {
-    if (isPaid) return { total: order.total };
-    return priceOrder(items, { tapers, channel: order.channel, paymentMethod: order.paymentMethod });
-  }, [items, tapers, order, isPaid]);
 
   const handleSave = async () => {
     if (!items.length) {
