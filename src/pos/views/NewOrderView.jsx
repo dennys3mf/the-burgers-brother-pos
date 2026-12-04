@@ -25,7 +25,8 @@ import {
 import { IconMinus, IconPlus, IconSearch, IconSend, IconShoppingBag, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
-import { EXTRAS, WING_FLAVORS } from '../../../public/catalog.js';
+import { EXTRAS, WING_FLAVORS, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
+import { SauceChips } from '../components/SauceChips.jsx';
 import { automaticTaperCount, priceOrder } from '../../../public/order-pricing.js';
 import { money } from '../../../public/pos/views.js';
 import { EmptyState, ModuleHeader, NoteCallout, PosFoodIcon, stationBadgeColor, ToolbarCard } from '../components/PosUi.jsx';
@@ -94,6 +95,7 @@ export function NewOrderView() {
         qty: 1,
         extras: [],
         flavors: [],
+        fries: productHasFries(product),
         note: '',
       },
     ]);
@@ -124,6 +126,7 @@ export function NewOrderView() {
         qty: customQty,
         extras: chosenExtras,
         flavors: customFlavors,
+        fries: productHasFries(customProduct),
         note: customNote.trim(),
       },
     ]);
@@ -393,7 +396,19 @@ export function NewOrderView() {
                                 Sabores: {it.flavors.join(', ')}
                               </Text>
                             )}
-                            {it.note && <NoteCallout mt={4}>Nota: {it.note}</NoteCallout>}
+                            {it.fries && (
+                              <SauceChips
+                                value={noteSauces(it.note)}
+                                onChange={vals =>
+                                  setCart(prev =>
+                                    prev.map((row, i) => (i === idx ? { ...row, note: noteWithSauces(row.note, vals) } : row))
+                                  )
+                                }
+                              />
+                            )}
+                            {(it.fries ? noteWithoutSauces(it.note) : it.note) && (
+                              <NoteCallout mt={4}>Nota: {it.fries ? noteWithoutSauces(it.note) : it.note}</NoteCallout>
+                            )}
                           </Box>
                           <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
                             <ActionIcon

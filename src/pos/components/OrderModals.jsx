@@ -29,6 +29,8 @@ import {
 import { escapeHtml, money } from '../../../public/pos/views.js';
 import { priceOrder } from '../../../public/order-pricing.js';
 import { NoteCallout } from './PosUi.jsx';
+import { SauceChips } from './SauceChips.jsx';
+import { noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
 
 export function PrintOrderModal() {
   const { printOrder, setPrintOrder, bixolonConfig, notify, triggerCue } = usePos();
@@ -350,15 +352,25 @@ export function EditOrderModal({ order, onClose }) {
                       Extras: {it.extras.map(e => e.name || e).join(', ')}
                     </Text>
                   )}
+                  {productHasFries(catalog.find(p => p.id === it.menuId)) && (
+                    <SauceChips
+                      value={noteSauces(it.note)}
+                      onChange={vals =>
+                        setItems(prev => prev.map((row, rIdx) => (rIdx === idx ? { ...row, note: noteWithSauces(row.note, vals) } : row)))
+                      }
+                    />
+                  )}
                   <TextInput
                     size="xs"
                     mt={6}
-                    placeholder="Nota del producto (ej. cremas, sin cebolla)"
-                    maxLength={240}
-                    value={it.note || ''}
+                    placeholder="Nota del producto (ej. sin cebolla)"
+                    maxLength={200}
+                    value={noteWithoutSauces(it.note)}
                     onChange={e => {
                       const val = e.currentTarget.value;
-                      setItems(prev => prev.map((row, rIdx) => (rIdx === idx ? { ...row, note: val } : row)));
+                      setItems(prev =>
+                        prev.map((row, rIdx) => (rIdx === idx ? { ...row, note: noteWithSauces(val, noteSauces(row.note)) } : row))
+                      );
                     }}
                   />
                 </Box>

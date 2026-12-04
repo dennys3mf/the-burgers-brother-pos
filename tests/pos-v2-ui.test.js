@@ -1024,8 +1024,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261204-carta-nav-1/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261204-carta-nav-1/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261204-cremas-1/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261204-cremas-1/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
@@ -1070,3 +1070,14 @@ test('public storefront implements Dark Fast Casual Minimalist redesign with Exp
 
 
 
+
+test('fries sauces are stored in the item note like the public menu does', async () => {
+  const { FRIES_SAUCES, MENU, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } = await import('../public/catalog.js');
+  assert.deepEqual(FRIES_SAUCES, ['Mayonesa', 'Kétchup', 'Mostaza', 'Ají', 'Aceituna', 'Tártara', 'Chimichurri']);
+  assert.equal(productHasFries(MENU.find(p => p.id === 'm1')), true);
+  assert.equal(productHasFries({ id: 'x', recipe: [{ id: 'ing_pisco', qty: 1 }] }), false);
+  assert.deepEqual(noteSauces('Cremas: Mayonesa, Aceituna · sin cebolla'), ['Mayonesa', 'Aceituna']);
+  assert.equal(noteWithoutSauces('Cremas: Mayonesa · sin cebolla'), 'sin cebolla');
+  assert.equal(noteWithSauces('sin cebolla', ['Ají', 'Tártara']), 'Cremas: Ají, Tártara · sin cebolla');
+  assert.equal(noteWithSauces('Cremas: Ají · sin cebolla', []), 'sin cebolla');
+});
