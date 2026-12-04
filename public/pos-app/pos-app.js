@@ -29576,6 +29576,7 @@ function q4({ title: e, subtitle: t, meta: n, helpTitle: r, helpText: i, actions
 		}), a && /* @__PURE__ */ (0, H.jsx)(K, {
 			gap: "xs",
 			wrap: "wrap",
+			className: "pos-module-actions",
 			children: a
 		})]
 	}), i && /* @__PURE__ */ (0, H.jsx)(vi, {
@@ -32672,7 +32673,7 @@ function d3() {
 				children: [/* @__PURE__ */ (0, H.jsxs)(K, {
 					gap: "xs",
 					wrap: "wrap",
-					style: { flex: 1 },
+					style: { flex: "1 1 320px" },
 					children: [/* @__PURE__ */ (0, H.jsx)(X1, {
 						data: [{
 							label: "Todas las categorías",
@@ -54873,27 +54874,30 @@ function hce() {
 				value: l,
 				onChange: (e) => e && u(e),
 				children: [
-					/* @__PURE__ */ (0, H.jsxs)(L0.List, { children: [
-						/* @__PURE__ */ (0, H.jsx)(L0.Tab, {
-							value: "actual",
-							leftSection: /* @__PURE__ */ (0, H.jsx)(J2, { size: 16 }),
-							children: "Caja actual"
-						}),
-						/* @__PURE__ */ (0, H.jsxs)(L0.Tab, {
-							value: "boletas",
-							leftSection: /* @__PURE__ */ (0, H.jsx)(M2, { size: 16 }),
-							children: [
-								"Tickets de consumo (",
-								B.length,
-								")"
-							]
-						}),
-						/* @__PURE__ */ (0, H.jsx)(L0.Tab, {
-							value: "reportes",
-							leftSection: /* @__PURE__ */ (0, H.jsx)(Pee, { size: 16 }),
-							children: "Reportes y gráficos"
-						})
-					] }),
+					/* @__PURE__ */ (0, H.jsxs)(L0.List, {
+						className: "pos-scroll-tabs",
+						children: [
+							/* @__PURE__ */ (0, H.jsx)(L0.Tab, {
+								value: "actual",
+								leftSection: /* @__PURE__ */ (0, H.jsx)(J2, { size: 16 }),
+								children: "Caja actual"
+							}),
+							/* @__PURE__ */ (0, H.jsxs)(L0.Tab, {
+								value: "boletas",
+								leftSection: /* @__PURE__ */ (0, H.jsx)(M2, { size: 16 }),
+								children: [
+									"Tickets de consumo (",
+									B.length,
+									")"
+								]
+							}),
+							/* @__PURE__ */ (0, H.jsx)(L0.Tab, {
+								value: "reportes",
+								leftSection: /* @__PURE__ */ (0, H.jsx)(Pee, { size: 16 }),
+								children: "Reportes y gráficos"
+							})
+						]
+					}),
 					/* @__PURE__ */ (0, H.jsx)(L0.Panel, {
 						value: "actual",
 						pt: "md",
@@ -54945,6 +54949,7 @@ function hce() {
 											align: "flex-end",
 											gap: "sm",
 											wrap: "wrap",
+											className: "pos-shift-actions",
 											children: [
 												(t || r.open && !z) && /* @__PURE__ */ (0, H.jsxs)(K, {
 													align: "flex-end",

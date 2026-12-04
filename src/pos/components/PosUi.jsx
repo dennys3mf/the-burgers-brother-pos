@@ -60,7 +60,7 @@ export function ModuleHeader({ title, subtitle, meta, helpTitle, helpText, actio
           )}
         </Box>
         {actions && (
-          <Group gap="xs" wrap="wrap">
+          <Group gap="xs" wrap="wrap" className="pos-module-actions">
             {actions}
           </Group>
         )}
