@@ -7,6 +7,39 @@ export const WING_FLAVORS = [
   'Maracumango Habanero'
 ];
 
+// Cremas gratis para las papas en el POS. La carta pública las guarda igual,
+// dentro de la nota del producto como "Cremas: A, B" separado por " · ".
+export const FRIES_SAUCES = ['Mayonesa', 'Kétchup', 'Mostaza', 'Ají', 'Aceituna', 'Tártara', 'Chimichurri'];
+const SAUCE_PREFIX = 'Cremas: ';
+
+/** True when the product comes with fries (same rule as the public menu). */
+export function productHasFries(product) {
+  return Boolean(product?.recipe?.some(r => r?.id === 'ing_papas'));
+}
+
+function noteParts(note) {
+  // Parts keep their spaces so a note being typed is not trimmed under the cursor.
+  return String(note || '').split(' · ').filter(part => part.trim());
+}
+
+/** Sauces stored in an item note, e.g. "Cremas: Mayonesa, Ají · sin cebolla" -> ['Mayonesa', 'Ají']. */
+export function noteSauces(note) {
+  const part = noteParts(note).map(p => p.trim()).find(p => p.startsWith(SAUCE_PREFIX));
+  return part ? part.slice(SAUCE_PREFIX.length).split(',').map(s => s.trim()).filter(Boolean) : [];
+}
+
+/** The item note without its "Cremas: ..." part. */
+export function noteWithoutSauces(note) {
+  return noteParts(note).filter(p => !p.trim().startsWith(SAUCE_PREFIX)).join(' · ');
+}
+
+/** Rewrites the "Cremas: ..." part of an item note, keeping the rest of the note. */
+export function noteWithSauces(note, sauces) {
+  const rest = noteWithoutSauces(note);
+  const list = (sauces || []).filter(Boolean);
+  return [list.length ? SAUCE_PREFIX + list.join(', ') : '', rest].filter(Boolean).join(' · ').slice(0, 240);
+}
+
 export const EXTRAS = [
   { id: 'ex_huevo', name: 'Huevo', price: 4.00, ingId: 'ing_huevo', qty: 1 },
   { id: 'ex_tocino', name: 'Tocino', price: 4.00, ingId: 'ing_tocino', qty: 1 },
