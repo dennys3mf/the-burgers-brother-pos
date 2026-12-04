@@ -98,9 +98,9 @@ const baseColorSchemeManager = localStorageColorSchemeManager({
 function readInitialScheme() {
   try {
     const saved = localStorage.getItem(COLOR_SCHEME_KEY);
-    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    return saved === 'light' || saved === 'dark' ? saved : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 
@@ -116,7 +116,7 @@ export function PosApp() {
       },
       clear: () => {
         baseColorSchemeManager.clear();
-        setScheme('dark');
+        setScheme('light');
       },
     }),
     []
@@ -126,7 +126,7 @@ export function PosApp() {
     <MantineProvider
       theme={theme}
       cssVariablesResolver={posCssVariablesResolver}
-      defaultColorScheme="dark"
+      defaultColorScheme="light"
       colorSchemeManager={colorSchemeManager}
     >
       <Notifications position="top-right" zIndex={1000} />

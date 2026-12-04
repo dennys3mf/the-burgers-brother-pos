@@ -116,7 +116,7 @@ const DRAWER_SHORT_HINT = {
 export function PosShell({ children }) {
   const [moreOpened, { toggle: toggleMore, close: closeMore }] = useDisclosure(false);
   const { toggleColorScheme } = useMantineColorScheme();
-  const computedColorScheme = useComputedColorScheme('dark', { getInitialValueInEffect: true });
+  const computedColorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true });
   const isDark = computedColorScheme === 'dark';
   const [desktopOpened, setDesktopOpened] = useState(() => {
     try {

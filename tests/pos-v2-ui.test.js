@@ -757,11 +757,11 @@ test('Mantine POS AppShell uses full screen width without legacy 90rem cap and D
   assert.doesNotMatch(dashJsx, /model\.(porAprobarCount|listosCount|criticalCount|todaySales)/);
 });
 
-test('Mantine POS supports comfortable Dark Mode by default with persistent Light/Dark switch in account menu', () => {
+test('Mantine POS opens in the light theme by default with a persistent Light/Dark switch in account menu', () => {
   const posAppJsx = readFileSync(new URL('../src/pos/PosApp.jsx', import.meta.url), 'utf8');
   assert.match(posAppJsx, /localStorageColorSchemeManager/);
   assert.match(posAppJsx, /tbb-pos-color-scheme/);
-  assert.match(posAppJsx, /defaultColorScheme="dark"/);
+  assert.match(posAppJsx, /defaultColorScheme="light"/);
 
   const posShellJsx = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
   assert.match(posShellJsx, /useMantineColorScheme/);
@@ -865,27 +865,26 @@ test('Mantine mobile layout provides thumb bottom navigation, Más drawer, card 
   assert.match(cajaJsx, /pos-caja-divider-col/);
 });
 
-test('Light mode uses Warm Ivory & Toasted Amber ergonomic palette across theme, CSS, and charts', () => {
+test('Light mode uses the neutral enterprise palette with amber brand and AA status colors', () => {
   const themeJs = readFileSync(new URL('../src/pos/theme.js', import.meta.url), 'utf8');
   assert.match(themeJs, /burgersWarmGray/);
   assert.match(themeJs, /posCssVariablesResolver/);
-  assert.match(themeJs, /#faf6ee/);
-  assert.match(themeJs, /#2b241e/);
-  assert.match(themeJs, /#6b5f53/);
-  assert.match(themeJs, /#d99b38/);
-  assert.match(themeJs, /#824e0d/);
-  assert.match(themeJs, /#8c530d/);
+  assert.match(themeJs, /'--mantine-color-body': '#f5f6f8'/);
+  assert.match(themeJs, /'--mantine-color-text': '#18181b'/);
+  assert.match(themeJs, /'--pos-card': '#ffffff'/);
+  assert.match(themeJs, /'--pos-border': '#e4e7ec'/);
+  assert.match(themeJs, /'--mantine-primary-color-filled': '#e4a23c'/);
+  assert.match(themeJs, /semanticLightColors/);
   assert.match(themeJs, /autoContrast:\s*true/);
 
   const posAppJsx = readFileSync(new URL('../src/pos/PosApp.jsx', import.meta.url), 'utf8');
   assert.match(posAppJsx, /cssVariablesResolver=\{posCssVariablesResolver\}/);
 
   const posCss = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
-  assert.match(posCss, /#efe9df/);
-  assert.match(posCss, /#faf6ee/);
-  assert.match(posCss, /#f1ebe0/);
-  assert.match(posCss, /\.pos-cash-expected-card[\s\S]*#f6ead2[\s\S]*#efe0be/);
-  assert.match(posCss, /#e8e0d2/);
+  assert.match(posCss, /#f5f6f8/);
+  assert.doesNotMatch(posCss, /#efe9df|#faf6ee|#f1ebe0|#f6ead2/);
+  assert.match(posCss, /prefers-reduced-motion/);
+  assert.match(posCss, /:focus-visible/);
 
   const shellJsx = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
   assert.match(shellJsx, /Avatar color="brandGold"/);
