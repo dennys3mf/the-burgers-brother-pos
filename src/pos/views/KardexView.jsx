@@ -3,8 +3,14 @@ import { Badge, Box, Button, Card, Divider, Group, Modal, Paper, Select, Stack, 
 import { IconDownload, IconHistory, IconRotate, IconSearch } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
-import { filterKardexMovements } from '../../../public/pos/views.js';
+import { filterKardexMovements, normalizeKardexMovement } from '../../../public/pos/views.js';
 import { EmptyState, ModuleHeader, stationBadgeColor, ToolbarCard } from '../components/PosUi.jsx';
+
+// null means the movement has no snapshot (legacy row), which is not the same as zero stock.
+function fmtStock(value, unit) {
+  if (value === null || value === undefined) return '—';
+  return unit ? `${value} ${unit}` : String(value);
+}
 
 export function KardexView() {
   const { state, syncNow, notify, triggerCue } = usePos();
@@ -18,14 +24,17 @@ export function KardexView() {
   const [busy, setBusy] = useState(false);
 
   const filtered = useMemo(
-    () => filterKardexMovements(state.kardex || [], state.ingredients || [], { search, station, type, date }),
+    () =>
+      filterKardexMovements(state.kardex || [], state.ingredients || [], { search, station, type, date }).map(m =>
+        normalizeKardexMovement(m, state.ingredients || [])
+      ),
     [state.kardex, state.ingredients, search, station, type, date]
   );
 
   const exportCsv = () => {
     const rows = [
-      ['Fecha', 'Insumo', 'Estación', 'Tipo', 'Documento', 'Stock Ant', 'Cambio', 'Stock Final'],
-      ...filtered.map(m => [m.date, m.item, m.station, m.type, m.doc, m.prevStock, m.qty, m.newStock]),
+      ['Fecha', 'Insumo', 'Unidad', 'Estación', 'Tipo', 'Documento', 'Stock Ant', 'Cambio', 'Stock Final'],
+      ...filtered.map(m => [m.date, m.item, m.unit, m.station ?? '', m.type, m.doc, m.prevStock ?? '', m.qty, m.newStock ?? '']),
     ];
     const csv = rows.map(r => r.map(v => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
@@ -125,9 +134,13 @@ export function KardexView() {
                           <Badge size="xs" color={typeColor} variant="light">
                             {m.type}
                           </Badge>
-                          <Badge size="xs" variant="light" color={stationBadgeColor(m.station)}>
-                            {m.station}
-                          </Badge>
+                          {m.station ? (
+                            <Badge size="xs" variant="light" color={stationBadgeColor(m.station)}>
+                              {m.station}
+                            </Badge>
+                          ) : (
+                            <Text span size="xs" c="dimmed" title="Movimiento antiguo sin estación registrada">—</Text>
+                          )}
                         </Group>
                         <Text size="sm" fw={700} lh={1.25}>
                           {m.item}
@@ -142,7 +155,7 @@ export function KardexView() {
                           {m.qty}
                         </Text>
                         <Text size="xs" c="dimmed" className="pos-num">
-                          {m.prevStock} → <strong>{m.newStock}</strong>
+                          {fmtStock(m.prevStock, m.unit)} → <strong>{fmtStock(m.newStock, m.unit)}</strong>
                         </Text>
                       </Box>
                     </Group>
@@ -185,11 +198,15 @@ export function KardexView() {
                         <Table.Td fz="xs" c="dimmed">
                           {m.date}
                         </Table.Td>
-                        <Table.Td fw={700}>{m.item}</Table.Td>
+                        <Table.Td fw={700}>{m.item || <Text span c="dimmed">—</Text>}</Table.Td>
                         <Table.Td>
-                          <Badge size="xs" variant="light" color={stationBadgeColor(m.station)}>
-                            {m.station}
-                          </Badge>
+                          {m.station ? (
+                            <Badge size="xs" variant="light" color={stationBadgeColor(m.station)}>
+                              {m.station}
+                            </Badge>
+                          ) : (
+                            <Text span size="xs" c="dimmed" title="Movimiento antiguo sin estación registrada">—</Text>
+                          )}
                         </Table.Td>
                         <Table.Td>
                           <Badge size="xs" color={m.type === 'ENTRADA' ? 'teal' : m.type === 'CORRECCION' ? 'orange' : 'red'} variant="light">
@@ -200,14 +217,14 @@ export function KardexView() {
                           {m.doc}
                         </Table.Td>
                         <Table.Td ta="right" className="pos-num">
-                          {m.prevStock}
+                          {fmtStock(m.prevStock, m.unit)}
                         </Table.Td>
                         <Table.Td ta="right" fw={700} c={m.qty >= 0 ? 'teal' : 'red'} className="pos-num">
                           {m.qty >= 0 ? '+' : ''}
                           {m.qty}
                         </Table.Td>
                         <Table.Td ta="right" fw={700} className="pos-num">
-                          {m.newStock}
+                          {fmtStock(m.newStock, m.unit)}
                         </Table.Td>
                         <Table.Td ta="right">
                           {m.corrected ? (

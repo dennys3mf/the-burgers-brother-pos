@@ -658,6 +658,23 @@ export function normalizeKardexDate(dateStr) {
   return `${yyyy}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
 }
 
+// Server rows use ingName/prev/next; older rows may lack station or stock snapshots.
+// Missing values stay null so the UI can show "—" instead of a misleading 0.
+export function normalizeKardexMovement(k, ingredients = []) {
+  const ing = (ingredients || []).find(i => (k.ingId && i.id === k.ingId) ||
+    String(i.name || '').toLocaleLowerCase('es') === String(k.ingName || '').toLocaleLowerCase('es'));
+  const num = value => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
+  return {
+    ...k,
+    item: k.ingName || k.item || ing?.name || '',
+    station: k.station || ing?.station || null,
+    unit: k.unit || ing?.unit || '',
+    prevStock: num(k.prev ?? k.prevStock),
+    qty: num(k.qty) ?? 0,
+    newStock: num(k.next ?? k.newStock),
+  };
+}
+
 export function filterKardexMovements(kardex, ingredients, { search = '', station = 'ALL', type = 'ALL', date = '' } = {}) {
   const q = String(search || '').trim().toLocaleLowerCase('es');
   const stationByIngId = new Map((ingredients || []).map(i => [i.id, i.station]));
