@@ -157,7 +157,8 @@
   color: #f5eedc;
 }
 
-[data-mantine-color-scheme='light'] a,
+/* Plain links only: a Button rendered as <a> keeps its own text color (QR «Probar», «Abrir Carta Delivery»). */
+[data-mantine-color-scheme='light'] a:not(.mantine-Button-root),
 [data-mantine-color-scheme='light'] .mantine-Anchor-root {
   color: #8a5a0b;
 }
