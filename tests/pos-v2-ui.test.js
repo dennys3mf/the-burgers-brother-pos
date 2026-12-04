@@ -1084,3 +1084,26 @@ test('fries sauces are stored in the item note like the public menu does', async
   assert.equal(noteWithSauces('sin cebolla', ['Ají', 'Tártara']), 'Cremas: Ají, Tártara · sin cebolla');
   assert.equal(noteWithSauces('Cremas: Ají · sin cebolla', []), 'sin cebolla');
 });
+
+test('Pedidos: master-detail panels, paid-order guards and separate comanda/ticket actions', () => {
+  const orders = readFileSync(new URL('../src/pos/views/OrdersView.jsx', import.meta.url), 'utf8');
+  assert.match(orders, /className="pos-orders-list-scroll"/);
+  assert.match(orders, /className="pos-order-detail-body"/);
+  // Cancel is offered only when the server would accept it (not paid, no ticket).
+  assert.match(orders, /\{policy\.canCancel && \(/);
+  assert.match(orders, /Cancelar: ya está pagado/);
+  assert.match(orders, /printKind: 'comanda'/);
+  assert.match(orders, /printKind: 'boleta'/);
+  assert.doesNotMatch(orders, /<Paper/);
+
+  const modals = readFileSync(new URL('../src/pos/components/OrderModals.jsx', import.meta.url), 'utf8');
+  assert.match(modals, /setTab\(printOrder\.printKind \|\|/);
+
+  const shell = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(shell, /grow component=\{ScrollArea\}/);
+  assert.match(shell, /className="pos-sidebar-nav"/);
+
+  const css = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
+  assert.match(css, /\.pos-orders-split \{[^}]*grid-template-columns/);
+  assert.match(css, /html:has\(body\[data-mantine-pos\]\)/);
+});

@@ -12,7 +12,6 @@ import {
   Group,
   Menu,
   NavLink,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Switch,
@@ -182,7 +181,9 @@ export function PosShell({ children }) {
           <Divider my="sm" />
         </AppShell.Section>
 
-        <AppShell.Section grow component={ScrollArea}>
+        {/* Plain overflow box: groups keep their natural height (Configuración and Roles stay together)
+            and the profile below stays pinned to the foot whatever the length of the menu. */}
+        <AppShell.Section grow className="pos-sidebar-nav">
           <Stack gap="lg">
             {sidebarGroups.map(group => (
               <Box key={group.id}>
