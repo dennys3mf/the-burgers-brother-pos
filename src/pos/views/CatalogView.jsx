@@ -129,7 +129,7 @@ export function CatalogView() {
 
       <ToolbarCard>
         <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-          <Group gap="xs" wrap="wrap" style={{ flex: 1 }}>
+          <Group gap="xs" wrap="wrap" style={{ flex: '1 1 320px' }}>
             <Select
               data={[{ label: 'Todas las categorías', value: 'ALL' }, ...CAT_OPTIONS.map(c => ({ label: c, value: c }))]}
               value={catFilter}

@@ -281,7 +281,7 @@ export function CajaView() {
       />
 
       <Tabs value={subTab} onChange={v => v && setSubTab(v)}>
-        <Tabs.List>
+        <Tabs.List className="pos-scroll-tabs">
           <Tabs.Tab value="actual" leftSection={<IconWallet size={16} />}>
             Caja actual
           </Tabs.Tab>
@@ -339,7 +339,7 @@ export function CajaView() {
                   )}
                 </Box>
 
-                <Group align="flex-end" gap="sm" wrap="wrap">
+                <Group align="flex-end" gap="sm" wrap="wrap" className="pos-shift-actions">
                   {(activeShift || (businessStatus.open && !closedToday)) && (
                     <Group align="flex-end" gap="xs" wrap="wrap">
                       <NumberInput
