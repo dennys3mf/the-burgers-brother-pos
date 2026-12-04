@@ -11,6 +11,7 @@ import {
   Paper,
   ScrollArea,
   SegmentedControl,
+  Select,
   Stack,
   Text,
   TextInput,
@@ -24,6 +25,7 @@ import {
   IconClipboardList,
   IconClock,
   IconMapPin,
+  IconNote,
   IconPencil,
   IconPlus,
   IconPrinter,
@@ -45,24 +47,38 @@ import {
 import { orderStations, stationReady } from '../../../public/preparation.js';
 import { EmptyState, ModuleHeader, NoteCallout, stationBadgeColor, TONE_COLOR, ToolbarCard } from '../components/PosUi.jsx';
 
+const ACTIVE_ORDER_STATUSES = ['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'];
+
 export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) {
   const { state, nowMs, navigate, selectedOrderId, setSelectedOrderId, setPrintOrder, syncNow, notify, triggerCue } = usePos();
   const isMobileLayout = useMediaQuery('(max-width: 61.99em)', false);
   const [mobileShowDetail, setMobileShowDetail] = useState(() => Boolean(selectedOrderId));
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  // Default to active orders; history stays one tap away. Display filter only.
+  const [statusFilter, setStatusFilter] = useState('ACTIVE');
   const [search, setSearch] = useState('');
   const [busyAction, setBusyAction] = useState(false);
   const [cancelConfirmOrder, setCancelConfirmOrder] = useState(null);
 
+  const activeCount = useMemo(
+    () => (state.orders || []).filter(o => ACTIVE_ORDER_STATUSES.includes(o.status)).length,
+    [state.orders]
+  );
   const pendingCount = useMemo(
     () => (state.orders || []).filter(o => o.status === 'POR_APROBAR').length,
     [state.orders]
   );
 
+  const openOrder = id => {
+    setSelectedOrderId(id);
+    if (isMobileLayout) setMobileShowDetail(true);
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('es');
     return (state.orders || []).filter(o => {
-      if (statusFilter === 'CANCELADO') {
+      if (statusFilter === 'ACTIVE') {
+        if (!ACTIVE_ORDER_STATUSES.includes(o.status)) return false;
+      } else if (statusFilter === 'CANCELADO') {
         if (!['CANCELADO', 'RECHAZADO'].includes(o.status)) return false;
       } else if (statusFilter !== 'ALL' && o.status !== statusFilter) {
         return false;
@@ -127,13 +143,23 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     }
   };
 
+  const statusOptions = [
+    { label: `Activos (${activeCount})`, value: 'ACTIVE' },
+    { label: pendingCount > 0 ? `Por aprobar (${pendingCount})` : 'Por aprobar', value: 'POR_APROBAR' },
+    { label: 'En preparación', value: 'EN_COCINA' },
+    { label: 'Listos', value: 'LISTO_CHEF' },
+    { label: 'Entregados', value: 'ENTREGADO' },
+    { label: 'Cancelados', value: 'CANCELADO' },
+    { label: `Todos (${(state.orders || []).length})`, value: 'ALL' },
+  ];
+
   return (
     <Stack gap="md">
       {(!isMobileLayout || !mobileShowDetail) && (
         <>
           <ModuleHeader
             title="Pedidos"
-            subtitle="Aprueba comandas QR/Delivery, edita productos, cobra y emite boletas"
+            subtitle="Aprueba comandas QR/Delivery, edita productos, cobra y emite tickets"
             actions={
               <Button size="sm" leftSection={<IconPlus size={16} />} onClick={() => navigate('nuevo-pedido')}>
                 Nuevo pedido
@@ -143,20 +169,21 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
 
           <ToolbarCard>
             <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-              <ScrollArea type="never" w={{ base: '100%', lg: 'auto' }}>
-                <SegmentedControl
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  data={[
-                    { label: `Todos (${(state.orders || []).length})`, value: 'ALL' },
-                    { label: pendingCount > 0 ? `Por aprobar (${pendingCount})` : 'Por aprobar', value: 'POR_APROBAR' },
-                    { label: 'En preparación', value: 'EN_COCINA' },
-                    { label: 'Listos', value: 'LISTO_CHEF' },
-                    { label: 'Entregados', value: 'ENTREGADO' },
-                    { label: 'Cancelados', value: 'CANCELADO' },
-                  ]}
-                />
-              </ScrollArea>
+              <SegmentedControl
+                visibleFrom="sm"
+                value={statusFilter}
+                onChange={setStatusFilter}
+                data={statusOptions}
+              />
+              <Select
+                hiddenFrom="sm"
+                w="100%"
+                aria-label="Filtrar pedidos por estado"
+                value={statusFilter}
+                onChange={v => v && setStatusFilter(v)}
+                data={statusOptions}
+                allowDeselect={false}
+              />
               {(state.orders || []).length > 0 && (
                 <TextInput
                   leftSection={<IconSearch size={16} />}
@@ -194,9 +221,9 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
         <Grid gutter="md" align="flex-start">
           {(!isMobileLayout || !mobileShowDetail) && (
             <Grid.Col span={{ base: 12, md: 5, lg: 4 }}>
-              <Card p="xs">
+              <Card p={0}>
                 <ScrollArea h={isMobileLayout ? undefined : 'calc(100dvh - 280px)'}>
-                  <Stack gap="xs" className="pos-well">
+                  <Stack gap={0} role="list" aria-label="Pedidos">
                     {filtered.map(order => {
                       const st = getOrderStatusMeta(order);
                       const dataTone =
@@ -213,17 +240,22 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                       const itemNotes = (order.items || []).filter(it => it && it.note).map(it => it.note);
                       const noteSnippet = order.note || itemNotes.join(' · ');
                       return (
-                        <Paper
+                        <Box
                           key={order.id}
-                          p="sm"
-                          withBorder
-                          className="pos-order-item-card"
+                          role="listitem"
+                          px="md"
+                          py="sm"
+                          tabIndex={0}
+                          className="pos-order-row"
                           data-tone={dataTone}
                           data-selected={!isMobileLayout && isSelected ? 'true' : undefined}
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            setSelectedOrderId(order.id);
-                            if (isMobileLayout) setMobileShowDetail(true);
+                          aria-current={!isMobileLayout && isSelected ? 'true' : undefined}
+                          onClick={() => openOrder(order.id)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openOrder(order.id);
+                            }
                           }}
                         >
                           <Group justify="space-between" wrap="nowrap" mb={4} gap="xs">
@@ -234,8 +266,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                               {money(order.total)}
                             </Text>
                           </Group>
-                          <Group justify="space-between" align="center" gap="xs">
-                            <Badge size="xs" color={TONE_COLOR[st.tone] || 'brandGold'} variant="light">
+                          <Group justify="space-between" align="center" gap="xs" wrap="nowrap">
+                            <Badge size="xs" color={TONE_COLOR[st.tone] || 'brandGold'} variant="light" style={{ flexShrink: 0 }}>
                               {st.label}
                             </Badge>
                             <Text size="xs" c="dimmed" className="pos-mono" truncate>
@@ -243,11 +275,14 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                             </Text>
                           </Group>
                           {noteSnippet && (
-                            <NoteCallout mt={6}>
-                              <span>Nota: {noteSnippet}</span>
-                            </NoteCallout>
+                            <Group gap={6} mt={6} wrap="nowrap" title={noteSnippet}>
+                              <IconNote size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
+                              <Text size="xs" truncate>
+                                Nota: {noteSnippet}
+                              </Text>
+                            </Group>
                           )}
-                        </Paper>
+                        </Box>
                       );
                     })}
                   </Stack>
@@ -450,8 +485,14 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
 
                       <Divider />
 
-                      {/* 4. Action Footer */}
-                      <Group justify="space-between" align="center" wrap="wrap" gap="xs">
+                      {/* 4. Action Footer (sticky on narrow screens so the main action stays in reach) */}
+                      <Group
+                        justify="space-between"
+                        align="center"
+                        wrap="wrap"
+                        gap="xs"
+                        className={isMobileLayout ? 'pos-detail-actions-sticky' : undefined}
+                      >
                         <Group gap="xs" wrap="wrap">
                           {!['CANCELADO', 'RECHAZADO'].includes(activeOrder.status) && (
                             <Button
@@ -560,7 +601,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                               leftSection={<IconReceipt size={18} />}
                               onClick={() => setPrintOrder(activeOrder)}
                             >
-                              Ver Boleta {activeOrder.boletaNum || ''}
+                              Ver ticket {activeOrder.boletaNum || ''}
                             </Button>
                           )}
                         </Group>
@@ -584,7 +625,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
         <Stack gap="md">
           <Text size="sm">
             ¿Estás seguro de cancelar el pedido de <strong>{cancelConfirmOrder?.customer}</strong>? Si ya estaba en
-            cocina, se revertirá el stock descontado.
+            cocina, el stock descontado no se devuelve solo: ajústalo en Inventario si hace falta.
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setCancelConfirmOrder(null)} disabled={busyAction}>

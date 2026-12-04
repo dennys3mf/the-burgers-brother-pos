@@ -26,6 +26,7 @@ import {
   IconPlus,
   IconReceiptOff,
   IconWallet,
+  IconNote,
 } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import {
@@ -318,7 +319,6 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                         <Table.Tr>
                           <Table.Th>Cliente / Código</Table.Th>
                           <Table.Th>Canal</Table.Th>
-                          <Table.Th style={{ whiteSpace: 'nowrap' }}>Fecha</Table.Th>
                           <Table.Th style={{ whiteSpace: 'nowrap' }}>Estado</Table.Th>
                           <Table.Th ta="right" style={{ whiteSpace: 'nowrap' }}>Total</Table.Th>
                           <Table.Th style={{ whiteSpace: 'nowrap' }}>Tiempo</Table.Th>
@@ -346,29 +346,21 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                                   {order.code}
                                 </Text>
                                 {(order.note || itemNotes.length > 0) && (
-                                  <NoteCallout mt={6}>
-                                    {order.note ? (
-                                      <>
-                                        <strong>Nota del pedido:</strong> {order.note}
-                                      </>
-                                    ) : null}
-                                    {order.note && itemNotes.length > 0 ? ' · ' : ''}
-                                    {itemNotes.join(' · ')}
-                                  </NoteCallout>
+                                  <Group
+                                    gap={4}
+                                    mt={4}
+                                    wrap="nowrap"
+                                    title={[order.note && `Nota del pedido: ${order.note}`, ...itemNotes].filter(Boolean).join(' · ')}
+                                  >
+                                    <IconNote size={12} style={{ flexShrink: 0 }} aria-label="Nota" />
+                                    <Text size="xs" truncate>
+                                      {[order.note, ...itemNotes].filter(Boolean).join(' · ')}
+                                    </Text>
+                                  </Group>
                                 )}
                               </Table.Td>
                               <Table.Td>
                                 <Text size="xs" fw={600}>{orderOriginText(order)}</Text>
-                              </Table.Td>
-                              <Table.Td style={{ whiteSpace: 'nowrap' }}>
-                                <Text size="xs" fw={600} className="pos-num">
-                                  {dateInfo.date}
-                                </Text>
-                                {dateInfo.time && (
-                                  <Text size="xs" c="dimmed">
-                                    {dateInfo.time}
-                                  </Text>
-                                )}
                               </Table.Td>
                               <Table.Td style={{ whiteSpace: 'nowrap' }}>
                                 <Badge
@@ -389,6 +381,11 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                                 <Badge variant="outline" color="gray" size="sm" className="pos-num">
                                   {elapsed}
                                 </Badge>
+                                {dateInfo.time && (
+                                  <Text size="xs" c="dimmed" mt={2} className="pos-num">
+                                    {dateInfo.time}
+                                  </Text>
+                                )}
                               </Table.Td>
                               <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
                                 {isPendingDelivery ? (

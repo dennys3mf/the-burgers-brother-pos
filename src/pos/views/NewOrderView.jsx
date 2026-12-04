@@ -508,6 +508,7 @@ export function NewOrderView() {
                   />
                 </SimpleGrid>
 
+                <Stack gap="sm" className="pos-cart-footer">
                 <Paper p="sm" className="pos-cash-expected-card" withBorder>
                   <Group justify="space-between" mb={4}>
                     <Text size="xs" opacity={0.85}>
@@ -537,6 +538,7 @@ export function NewOrderView() {
                 >
                   Enviar pedido
                 </Button>
+                </Stack>
               </Stack>
             </form>
           </Card>

@@ -256,6 +256,26 @@
   .pos-sticky-aside {
     position: sticky;
     top: 84px;
+    /* A long order scrolls inside its own panel so the total and Send stay reachable */
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Mantine cards clip with overflow:hidden, which would trap the sticky footer */
+  .pos-sticky-aside > .mantine-Card-root {
+    overflow: visible;
+  }
+
+  /* Total and Send stay pinned at the bottom of the order panel */
+  .pos-sticky-aside .pos-cart-footer {
+    position: sticky;
+    bottom: calc(var(--mantine-spacing-md) * -1);
+    z-index: 2;
+    margin: 0 calc(var(--mantine-spacing-md) * -1) calc(var(--mantine-spacing-md) * -1);
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-md);
+    background-color: var(--pos-card);
+    border-top: 1px solid var(--pos-border);
   }
 }
 
@@ -443,4 +463,60 @@
 #mantine-pos-root :focus-visible {
   outline: 2px solid #b97c1d;
   outline-offset: 2px;
+}
+
+/* Compact order rows (Pedidos master list): separators instead of nested cards */
+.pos-order-row {
+  cursor: pointer;
+  border-bottom: 1px solid var(--pos-border);
+  transition: background-color 150ms ease;
+}
+
+.pos-order-row:last-child {
+  border-bottom: 0;
+}
+
+.pos-order-row[data-selected='true'] {
+  background-color: rgba(228, 162, 60, 0.12);
+  box-shadow: inset 3px 0 0 #e4a23c;
+}
+
+@media (hover: hover) {
+  .pos-order-row:not([data-selected='true']):hover {
+    background-color: var(--pos-subtle);
+  }
+}
+
+.pos-order-row:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Order detail actions stay visible above the mobile bottom nav */
+.pos-detail-actions-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 calc(var(--mantine-spacing-md) * -1) calc(var(--mantine-spacing-md) * -1);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  background-color: var(--pos-card);
+  border-top: 1px solid var(--pos-border);
+  /* Main action on top, secondary actions in one swipeable row below it */
+  flex-direction: column-reverse;
+  align-items: stretch;
+}
+
+.pos-detail-actions-sticky > :first-child {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.pos-detail-actions-sticky > :first-child > * {
+  flex-shrink: 0;
+}
+
+@media (max-width: 47.99em) {
+  .pos-detail-actions-sticky {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
 }
