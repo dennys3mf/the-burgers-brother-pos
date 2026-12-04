@@ -87,13 +87,13 @@ export function QrView() {
                 {url}
               </Text>
               <Group grow gap="xs">
-                <Button size="xs" h={36} variant="filled" leftSection={<IconDownload size={15} />} onClick={() => downloadQrPngFile(num, url)}>
+                <Button size="xs" h={36} variant="default" leftSection={<IconDownload size={15} />} onClick={() => downloadQrPngFile(num, url)}>
                   PNG
                 </Button>
                 <Button size="xs" h={36} variant="default" leftSection={<IconCopy size={15} />} onClick={() => copyUrl(url, `Mesa ${num}`)}>
                   Copiar
                 </Button>
-                <Button component="a" href={url} target="_blank" rel="noopener noreferrer" size="xs" h={36} variant="light" leftSection={<IconExternalLink size={15} />}>
+                <Button component="a" href={url} target="_blank" rel="noopener noreferrer" size="xs" h={36} variant="default" leftSection={<IconExternalLink size={15} />}>
                   Probar
                 </Button>
               </Group>

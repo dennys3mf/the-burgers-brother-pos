@@ -222,7 +222,7 @@ export function AttendanceView() {
                         <>
                           <Divider my="xs" />
                           <Group justify="flex-end">
-                            <Button size="xs" variant="light" leftSection={<IconClock size={14} />} loading={busy} onClick={() => handleMarkClockOut(r)}>
+                            <Button size="xs" variant="default" leftSection={<IconClock size={14} />} loading={busy} onClick={() => handleMarkClockOut(r)}>
                               Marcar salida
                             </Button>
                           </Group>
@@ -265,7 +265,7 @@ export function AttendanceView() {
                             </Table.Td>
                             <Table.Td ta="right">
                               {!r.clockOut && (
-                                <Button size="xs" variant="light" leftSection={<IconClock size={14} />} loading={busy} onClick={() => handleMarkClockOut(r)}>
+                                <Button size="xs" variant="default" leftSection={<IconClock size={14} />} loading={busy} onClick={() => handleMarkClockOut(r)}>
                                   Marcar salida
                                 </Button>
                               )}

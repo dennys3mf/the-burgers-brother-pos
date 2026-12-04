@@ -328,7 +328,7 @@ export function InventoryView() {
                           </Button>
                         ) : (
                           <>
-                            <Button size="xs" variant="light" leftSection={<IconPencil size={14} />} onClick={() => openIngModal(item)}>
+                            <Button size="xs" variant="default" leftSection={<IconPencil size={14} />} onClick={() => openIngModal(item)}>
                               Editar
                             </Button>
                             <Button
@@ -416,7 +416,7 @@ export function InventoryView() {
                                 </Button>
                               ) : (
                                 <>
-                                  <Button size="xs" variant="light" leftSection={<IconPencil size={14} />} onClick={() => openIngModal(item)}>
+                                  <Button size="xs" variant="default" leftSection={<IconPencil size={14} />} onClick={() => openIngModal(item)}>
                                     Editar
                                   </Button>
                                   <Button
