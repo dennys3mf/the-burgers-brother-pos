@@ -166,3 +166,42 @@ test('two cashiers paying different orders at the same time both succeed with di
   assert.deepEqual(boletas, ['BI-001-00001', 'BI-001-00002']);
   assert.equal(count("SELECT count(*) AS count FROM cash_movements WHERE type = 'VENTA'"), 2);
 });
+
+test('cash payment validates the amount received and only the order total enters the drawer', async t => {
+  const { sqlite, call, setup, newOrder, count } = createFixture(t);
+  const cookie = await setup();
+  const id = await newOrder();
+  const total = sqlite.prepare('SELECT total FROM pos_orders WHERE id = ?').get(id).total;
+  const pay = cashReceived => call(`/api/orders/${id}/pay`, { method: 'POST', cookie, body: { paymentMethod: 'Efectivo', cashReceived } });
+
+  for (const bad of ['abc', '-5', '10.555', '']) {
+    assert.equal((await pay(bad)).status, 400, `rejects ${bad}`);
+  }
+  const short = await pay((total - 1).toFixed(2));
+  assert.equal(short.status, 400);
+  assert.match((await short.json()).error, /Faltan S\/ 1\.00/);
+  assert.equal(count('SELECT count(*) AS count FROM pos_boletas'), 0);
+
+  const ok = await pay('100');
+  assert.equal(ok.status, 200);
+  const body = await ok.json();
+  assert.equal(body.cashReceived, 100);
+  assert.equal(body.cashChange, Math.round((100 - total) * 100) / 100);
+  const sale = sqlite.prepare("SELECT amount, method FROM cash_movements WHERE type = 'VENTA'").get();
+  assert.equal(sale.amount, total);
+  assert.equal(sale.method, 'Efectivo');
+
+  // A retry of the same charge is refused and does not add a second sale.
+  assert.equal((await pay('100')).status, 409);
+  assert.equal(count("SELECT count(*) AS count FROM cash_movements WHERE type = 'VENTA'"), 1);
+});
+
+test('digital payments ignore cash received and record the method', async t => {
+  const { sqlite, call, setup, newOrder } = createFixture(t);
+  const cookie = await setup();
+  const id = await newOrder();
+  const res = await call(`/api/orders/${id}/pay`, { method: 'POST', cookie, body: { paymentMethod: 'Yape', cashReceived: '1' } });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).cashChange, undefined);
+  assert.equal(sqlite.prepare("SELECT method FROM cash_movements WHERE type = 'VENTA'").get().method, 'Yape');
+});

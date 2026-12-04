@@ -269,7 +269,7 @@ export function CajaView() {
     <Stack gap="md">
       <ModuleHeader
         title="Caja"
-        subtitle="Efectivo del turno, boletas internas y reportes"
+        subtitle="Efectivo del turno, tickets de consumo y reportes"
         helpTitle="¿Cómo usar Caja?"
         helpText={
           <>
@@ -286,7 +286,7 @@ export function CajaView() {
             Caja actual
           </Tabs.Tab>
           <Tabs.Tab value="boletas" leftSection={<IconReceipt size={16} />}>
-            Boletas internas ({filteredBoletas.length})
+            Tickets de consumo ({filteredBoletas.length})
           </Tabs.Tab>
           <Tabs.Tab value="reportes" leftSection={<IconChartBar size={16} />}>
             Reportes y gráficos
@@ -542,13 +542,13 @@ export function CajaView() {
               <Box>
                 <Title order={4}>Comprobantes internos de hoy</Title>
                 <Text size="xs" c="dimmed">
-                  Comprobantes internos de control del local (no válidos como boleta SUNAT).
+                  Tickets de consumo emitidos al cobrar. Puedes buscarlos y reimprimirlos sin afectar la caja.
                 </Text>
               </Box>
               {(state.boletas || []).length > 0 && (
                 <TextInput
                   leftSection={<IconSearch size={16} />}
-                  placeholder="Buscar boleta, código o cliente..."
+                  placeholder="Buscar ticket, código o cliente..."
                   value={boletaSearch}
                   onChange={e => setBoletaSearch(e.currentTarget.value)}
                   w={{ base: '100%', sm: 260 }}
@@ -559,8 +559,8 @@ export function CajaView() {
             {filteredBoletas.length === 0 ? (
               <EmptyState
                 icon={IconReceipt}
-                title="Sin boletas internas"
-                description="Aún no se emitieron boletas internas en este turno o no coinciden con la búsqueda."
+                title="Sin tickets de consumo"
+                description="Aún no se emitieron tickets en este turno o no coinciden con la búsqueda."
               />
             ) : (
               <Stack gap="xs" className="pos-well">
@@ -650,7 +650,7 @@ export function CajaView() {
                   <KpiStatCard label="Gastos" value={money(reportData.summary.expensesTotal)} valueColor="red" tone="error" />
                   <KpiStatCard label="Flujo neto" value={money(reportData.summary.netCashFlow)} />
                   <KpiStatCard
-                    label="Boletas · Prom."
+                    label="Tickets · Prom."
                     value={`${reportData.summary.boletasCount} · ${money(reportData.summary.ticketAvg)}`}
                   />
                 </SimpleGrid>

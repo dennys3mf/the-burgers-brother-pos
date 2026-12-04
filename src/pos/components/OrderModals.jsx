@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionIcon,
   Badge,
   Box,
   Button,
+  Checkbox,
   Code,
   Divider,
   Group,
@@ -28,6 +29,7 @@ import {
 } from '../services/printing.js';
 import { escapeHtml, money } from '../../../public/pos/views.js';
 import { priceOrder } from '../../../public/order-pricing.js';
+import { cashChange, formatPen, fromCents, parseCents, QUICK_CASH_CENTS, toCents } from '../../../public/money.js';
 import { NoteCallout } from './PosUi.jsx';
 import { SauceChips } from './SauceChips.jsx';
 import { noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
@@ -67,7 +69,7 @@ export function PrintOrderModal() {
   const handleDownloadPdf = async () => {
     try {
       await downloadOrderPdf(printOrder);
-      notify('PDF generado', `Boleta / ticket de ${printOrder.code} descargado.`, 'teal');
+      notify('PDF generado', `Ticket de ${printOrder.code} descargado.`, 'teal');
     } catch (err) {
       notify('Error al generar PDF', err.message, 'red');
     }
@@ -77,7 +79,7 @@ export function PrintOrderModal() {
     <Modal
       opened={Boolean(printOrder)}
       onClose={() => setPrintOrder(null)}
-      title={`Comprobante · ${printOrder.code}${printOrder.boletaNum ? ` (${printOrder.boletaNum})` : ''}`}
+      title={`Imprimir · ${printOrder.code}${printOrder.boletaNum ? ` (${printOrder.boletaNum})` : ''}`}
       size="md"
     >
       <Stack gap="sm">
@@ -86,7 +88,7 @@ export function PrintOrderModal() {
           onChange={setTab}
           data={[
             { label: 'Comanda Cocina', value: 'comanda' },
-            { label: printOrder.boletaNum ? 'Boleta Interna' : 'Ticket Cliente', value: 'boleta' },
+            { label: 'Ticket de consumo', value: 'boleta' },
           ]}
         />
         <Paper withBorder p="xs" className="pos-surface-subtle" mah={340} style={{ overflowY: 'auto' }}>
@@ -110,42 +112,65 @@ export function PrintOrderModal() {
   );
 }
 
+const PAYMENT_METHODS = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'];
+
 export function PaymentConfirmModal({ mode, order, onClose }) {
   const { syncNow, notify, triggerCue, setPrintOrder } = usePos();
-  const [method, setMethod] = useState('Yape');
+  const [method, setMethod] = useState('Efectivo');
+  const [received, setReceived] = useState('');
+  const [digitalConfirmed, setDigitalConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (!order) return;
-    if (['Yape', 'Plin', 'Efectivo', 'Tarjeta'].includes(order.paymentMethod)) {
+    if (PAYMENT_METHODS.includes(order.paymentMethod)) {
       setMethod(order.paymentMethod);
     } else {
       setMethod(order.channel === 'DELIVERY' ? 'Yape' : 'Efectivo');
     }
+    setReceived('');
+    setDigitalConfirmed(false);
   }, [order]);
 
   if (!order) return null;
   const isDeliveryVerify = mode === 'verify-delivery';
+  const dueCents = toCents(order.total);
+  const isCash = method === 'Efectivo' && !isDeliveryVerify;
+  const receivedCents = parseCents(received);
+  const cash = cashChange(dueCents, receivedCents ?? 0);
+  const receivedInvalid = received.trim() !== '' && receivedCents === null;
+  const canConfirm = isCash ? receivedCents !== null && cash.missing === 0 : digitalConfirmed || method === 'Efectivo';
 
   const handleConfirm = async () => {
+    if (inFlight.current || !canConfirm) return;
+    inFlight.current = true;
     setSaving(true);
     try {
       const res = isDeliveryVerify
         ? await posApi.approveOrder(order.id, { verifiedPayment: true, paymentMethod: method })
-        : await posApi.payOrder(order.id, { paymentMethod: method });
+        : await posApi.payOrder(order.id, {
+            paymentMethod: method,
+            ...(isCash ? { cashReceived: fromCents(receivedCents).toFixed(2) } : {}),
+          });
       await syncNow({ force: true });
       triggerCue('payment-success');
       if (isDeliveryVerify) {
         notify('Pago confirmado', `${order.code} pasó a En preparación (${method}).`, 'teal');
       } else {
-        notify('Cobro registrado', `Pedido ${order.code} cobrado con ${method}.`, 'teal');
-        if (res?.order?.boletaNum) setPrintOrder(res.order);
+        const changeText = isCash && res?.cashChange !== undefined ? ` Vuelto: ${formatPen(toCents(res.cashChange))}.` : '';
+        notify('Cobro registrado', `Pedido ${order.code} cobrado con ${method}.${changeText}`, 'teal');
+        if (res?.order?.boletaNum) {
+          // Cash details come from the server's recalculation and only travel with this first print.
+          setPrintOrder({ ...res.order, cashReceived: res.cashReceived, cashChange: res.cashChange });
+        }
       }
       onClose();
     } catch (err) {
       triggerCue('error');
       notify('No se pudo procesar', err.message, 'red');
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   };
@@ -153,80 +178,164 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
   return (
     <Modal
       opened={Boolean(order)}
-      onClose={onClose}
+      onClose={saving ? () => {} : onClose}
       title={isDeliveryVerify ? `Confirmar pago · ${order.code}` : `Cobrar pedido · ${order.code}`}
       size="md"
     >
-      <Stack gap="md">
-        <Paper p="sm" className="pos-surface-subtle" withBorder>
-          <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md">
-            <Box style={{ flex: 1, minWidth: 0 }}>
+      <form
+        onSubmit={e => {
+          e.preventDefault();
+          handleConfirm();
+        }}
+      >
+        <Stack gap="md">
+          <Group justify="space-between" align="flex-end" wrap="nowrap" gap="md">
+            <Box style={{ minWidth: 0 }}>
               <Text size="sm" c="dimmed">
-                Cliente: <strong>{order.customer}</strong>
+                {order.customer}
               </Text>
-              {order.channel === 'DELIVERY' && order.address && (
-                <Text size="xs" c="dimmed" mt={2} lineClamp={2}>
-                  Entrega: {order.address}
+              {order.paymentRef && (
+                <Text size="xs" c="dimmed" mt={2}>
+                  Referencia reportada: <span className="pos-mono">{order.paymentRef}</span>
                 </Text>
               )}
             </Box>
-            <Text size="lg" fw={800} className="pos-num" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-              {money(order.total)}
-            </Text>
+            <Box ta="right" style={{ flexShrink: 0 }}>
+              <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+                Total a cobrar
+              </Text>
+              <Text fz={28} fw={800} lh={1.1} className="pos-num" data-testid="payment-total">
+                {formatPen(dueCents)}
+              </Text>
+            </Box>
           </Group>
-          {order.paymentRef && (
-            <Text size="xs" c="dimmed" mt={4}>
-              Referencia reportada: <span className="pos-mono">{order.paymentRef}</span>
-            </Text>
-          )}
+
           {(order.items || []).length > 0 && (
-            <Stack gap={6} mt="xs">
+            <Stack gap={4} mah={150} style={{ overflowY: 'auto' }} aria-label="Productos del pedido">
               {(order.items || []).map((it, idx) => (
                 <Box key={`${it.menuId || 'item'}-${idx}`}>
-                  <Text size="xs" fw={600}>
-                    • {it.qty}× {it.name}
-                    {it.flavors?.length ? ` (${it.flavors.join(', ')})` : ''}
-                    {it.extras?.length ? ` + ${it.extras.map(e => e.name || e).join(', ')}` : ''}
-                  </Text>
-                  {it.note && (
-                    <NoteCallout mt={4}>
-                      Nota: {it.note}
-                    </NoteCallout>
-                  )}
+                  <Group justify="space-between" wrap="nowrap" gap="xs">
+                    <Text size="sm" lineClamp={2}>
+                      {it.qty}× {it.name}
+                      {it.flavors?.length ? ` (${it.flavors.join(', ')})` : ''}
+                      {it.extras?.length ? ` + ${it.extras.map(e => e.name || e).join(', ')}` : ''}
+                    </Text>
+                    <Text size="sm" className="pos-num" style={{ flexShrink: 0 }}>
+                      {formatPen(toCents(it.qty * it.unitPrice))}
+                    </Text>
+                  </Group>
+                  {it.note && <NoteCallout mt={2}>Nota: {it.note}</NoteCallout>}
                 </Box>
               ))}
             </Stack>
           )}
-          {order.note && (
-            <NoteCallout mt={8}>
-              Nota del pedido: {order.note}
-            </NoteCallout>
-          )}
-        </Paper>
+          {order.note && <NoteCallout>Nota del pedido: {order.note}</NoteCallout>}
 
-        <Select
-          label="Método de pago recibido"
-          data={['Yape', 'Plin', 'Efectivo', 'Tarjeta']}
-          value={method}
-          onChange={v => v && setMethod(v)}
-          allowDeselect={false}
-        />
+          <Box>
+            <Text size="sm" fw={600} mb={6} id="payment-method-label">
+              Método de pago
+            </Text>
+            <SegmentedControl
+              fullWidth
+              size="md"
+              aria-labelledby="payment-method-label"
+              value={method}
+              onChange={value => {
+                setMethod(value);
+                setDigitalConfirmed(false);
+              }}
+              data={PAYMENT_METHODS}
+            />
+          </Box>
 
-        <Text size="xs" c="dimmed">
-          {isDeliveryVerify
-            ? 'Al confirmar, el pago queda registrado en Caja/Boletas, se descuenta el inventario y el pedido pasa a En preparación.'
-            : 'Se registrará el ingreso en Caja y se emitirá la boleta interna correspondiente.'}
-        </Text>
+          {isCash ? (
+            <Stack gap="xs">
+              <TextInput
+                label="Efectivo recibido"
+                description="Toca un billete o escribe el monto exacto que te entregaron."
+                leftSection={<Text size="sm" c="dimmed">S/</Text>}
+                inputMode="decimal"
+                autoComplete="off"
+                size="md"
+                value={received}
+                onChange={e => setReceived(e.currentTarget.value)}
+                error={receivedInvalid ? 'Usa un importe positivo con hasta dos decimales.' : null}
+                data-autofocus
+              />
+              <Group gap={6} wrap="wrap" role="group" aria-label="Montos rápidos">
+                {QUICK_CASH_CENTS.map(cents => (
+                  <Button
+                    key={cents}
+                    variant={receivedCents === cents ? 'filled' : 'default'}
+                    size="sm"
+                    h={44}
+                    miw={64}
+                    aria-pressed={receivedCents === cents}
+                    onClick={() => setReceived(fromCents(cents).toFixed(2))}
+                  >
+                    S/ {fromCents(cents)}
+                  </Button>
+                ))}
+                <Button
+                  variant={receivedCents === dueCents ? 'filled' : 'light'}
+                  size="sm"
+                  h={44}
+                  aria-pressed={receivedCents === dueCents}
+                  onClick={() => setReceived(fromCents(dueCents).toFixed(2))}
+                >
+                  Pago exacto
+                </Button>
+              </Group>
+              <Paper withBorder p="sm" className="pos-surface-subtle" aria-live="polite">
+                <Group justify="space-between" gap="xs">
+                  <Text size="sm" c="dimmed">Recibido</Text>
+                  <Text size="sm" fw={600} className="pos-num">
+                    {receivedCents === null ? '—' : formatPen(receivedCents)}
+                  </Text>
+                </Group>
+                {cash.missing > 0 && receivedCents !== null ? (
+                  <Group justify="space-between" gap="xs" mt={4}>
+                    <Text fw={700} c="red">Faltan</Text>
+                    <Text fz={22} fw={800} c="red" className="pos-num" data-testid="payment-missing">
+                      {formatPen(cash.missing)}
+                    </Text>
+                  </Group>
+                ) : (
+                  <Group justify="space-between" gap="xs" mt={4}>
+                    <Text fw={700}>Vuelto</Text>
+                    <Text fz={22} fw={800} c={receivedCents === null ? 'dimmed' : 'teal'} className="pos-num" data-testid="payment-change">
+                      {receivedCents === null ? '—' : formatPen(cash.change)}
+                    </Text>
+                  </Group>
+                )}
+              </Paper>
+            </Stack>
+          ) : method !== 'Efectivo' ? (
+            <Checkbox
+              size="md"
+              checked={digitalConfirmed}
+              onChange={e => setDigitalConfirmed(e.currentTarget.checked)}
+              label={`Confirmo que recibí ${formatPen(dueCents)} por ${method}`}
+              description={method === 'Tarjeta' ? 'Revisa el voucher del POS de tarjeta.' : 'Revisa la notificación en el celular del negocio antes de confirmar.'}
+            />
+          ) : null}
 
-        <Group justify="flex-end" gap="xs">
-          <Button variant="default" onClick={onClose} disabled={saving}>
-            Volver
-          </Button>
-          <Button color="teal" loading={saving} leftSection={<IconCheck size={16} />} onClick={handleConfirm}>
-            {isDeliveryVerify ? 'Confirmar pago' : 'Cobrar pedido'}
-          </Button>
-        </Group>
-      </Stack>
+          <Text size="xs" c="dimmed">
+            {isDeliveryVerify
+              ? 'Al confirmar, el pago queda registrado en Caja, se descuenta el inventario y el pedido pasa a En preparación.'
+              : 'Se registra el total en Caja y se emite el ticket de consumo. La caja solo suma el total, no el billete recibido.'}
+          </Text>
+
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={onClose} disabled={saving} h={44}>
+              Volver
+            </Button>
+            <Button type="submit" color="teal" h={44} loading={saving} disabled={!canConfirm} leftSection={<IconCheck size={16} />}>
+              {isDeliveryVerify ? 'Confirmar pago' : 'Cobrar pedido'}
+            </Button>
+          </Group>
+        </Stack>
+      </form>
     </Modal>
   );
 }

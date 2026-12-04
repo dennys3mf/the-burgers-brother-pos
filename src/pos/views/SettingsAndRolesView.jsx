@@ -182,7 +182,7 @@ export function RolesView() {
             <List size="sm" spacing="xs">
               <List.Item>Aprueba, confirma pagos Delivery, cobra, edita y despacha pedidos.</List.Item>
               <List.Item>Crea pedidos desde mostrador (Mesa, Para llevar o Delivery).</List.Item>
-              <List.Item>Administra Caja, Boletas, Reportes gráficos, Inventario, Kardex y Proveedores.</List.Item>
+              <List.Item>Administra Caja, Tickets de consumo, Reportes gráficos, Inventario, Kardex y Proveedores.</List.Item>
               <List.Item>Administra asistencia del personal, QR y clave de Cocina.</List.Item>
             </List>
           </Box>

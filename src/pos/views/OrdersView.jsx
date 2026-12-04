@@ -548,7 +548,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                               leftSection={<IconCheck size={18} />}
                               onClick={() => handleDeliver(activeOrder)}
                             >
-                              Despachar + Boleta Interna
+                              Despachar + ticket
                             </Button>
                           )}
                           {activeOrder.status === 'ENTREGADO' && (

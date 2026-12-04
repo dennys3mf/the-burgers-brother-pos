@@ -73,8 +73,16 @@ export async function downloadOrderPdf(order) {
     ...order,
     boletaNum: order.boletaNum || order.code || 'TICKET',
   };
-  const doc = receiptPdf(Pdf, safeOrder, issuedAt);
-  doc.save(`${safeOrder.boletaNum}-${order.code || 'pedido'}.pdf`);
+  // receiptPdf returns a Blob (the legacy page shares it), so download it through a link.
+  const blob = receiptPdf(Pdf, safeOrder, issuedAt);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${safeOrder.boletaNum}-${order.code || 'pedido'}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function printBrowserHtml(html) {
