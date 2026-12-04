@@ -244,7 +244,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /business-closed-modal-top[\s\S]*business-closed-pill[\s\S]*business-closed-x[\s\S]*business-closed-modal-body/);
   assert.doesNotMatch(html, /business-closed-pill-icon/);
   assert.match(html, /getElementById\('closed-modal-badge-label'\)\.textContent = badge/);
-  assert.match(html, /carta-publica-pedido\.css\?v=20261203-ux-redesign-1/);
+  assert.match(html, /carta-publica-pedido\.css\?v=20261204-sabores-1/);
   assert.match(publicOrderCss, /body\[data-public-menu\]\s+\.business-closed-pill\s*\{[^}]*background:\s*var\(--menu-error\)/s);
   assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*border-inline-start:\s*0/);
   assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*margin-inline-start:\s*calc\(-1\.25rem - 1px\)/);
@@ -1024,8 +1024,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261204-cremas-1/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261204-cremas-1/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261204-sabores-1/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261204-sabores-1/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
@@ -1058,7 +1058,7 @@ test('public storefront implements Dark Fast Casual Minimalist redesign with Exp
   assert.match(indexHtml, /<footer id="carta-public-footer"/);
   assert.match(indexHtml, /resolvePublicIllustrationPath/);
   assert.match(indexHtml, /carta-publica\.css\?v=20261203-ux-redesign-1/);
-  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261203-ux-redesign-1/);
+  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261204-sabores-1/);
 
   const iconMod = readFileSync(new URL('../public/carta-iconos-publicos.js', import.meta.url), 'utf8');
   assert.match(iconMod, /stroke-width="1\.7"/);

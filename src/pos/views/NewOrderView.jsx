@@ -25,7 +25,7 @@ import {
 import { IconMinus, IconPlus, IconSearch, IconSend, IconShoppingBag, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
-import { EXTRAS, WING_FLAVORS, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
+import { EXTRAS, WING_FLAVORS, normalizeWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
 import { SauceChips } from '../components/SauceChips.jsx';
 import { automaticTaperCount, priceOrder } from '../../../public/order-pricing.js';
 import { money } from '../../../public/pos/views.js';
@@ -558,18 +558,49 @@ export function NewOrderView() {
               <Box>
                 <Text size="sm" fw={700} mb={6}>
                   Elige {customProduct.flavorsRequired} sabores de alitas ({customFlavors.length}/
-                  {customProduct.flavorsRequired})
+                  {customProduct.flavorsRequired}) · puedes repetir
                 </Text>
-                <Checkbox.Group
-                  value={customFlavors}
-                  onChange={vals => setCustomFlavors(vals.slice(0, customProduct.flavorsRequired))}
-                >
-                  <Stack gap={6}>
-                    {WING_FLAVORS.map(fl => (
-                      <Checkbox key={fl} value={fl} label={fl} />
-                    ))}
-                  </Stack>
-                </Checkbox.Group>
+                <Stack gap={6}>
+                  {WING_FLAVORS.map(fl => {
+                    const count = customFlavors.filter(x => x === fl).length;
+                    const full = customFlavors.length >= customProduct.flavorsRequired;
+                    return (
+                      <Group key={fl} justify="space-between" wrap="nowrap" gap="xs">
+                        <Text size="sm" fw={count > 0 ? 700 : 500}>
+                          {fl}
+                        </Text>
+                        <Group gap={6} wrap="nowrap">
+                          <ActionIcon
+                            variant="default"
+                            size="md"
+                            aria-label={`Quitar ${fl}`}
+                            disabled={count === 0}
+                            onClick={() =>
+                              setCustomFlavors(prev => {
+                                const at = prev.lastIndexOf(fl);
+                                return at < 0 ? prev : [...prev.slice(0, at), ...prev.slice(at + 1)];
+                              })
+                            }
+                          >
+                            <IconMinus size={14} />
+                          </ActionIcon>
+                          <Text size="sm" fw={700} w={20} ta="center" className="pos-num">
+                            {count}
+                          </Text>
+                          <ActionIcon
+                            variant={count > 0 ? 'filled' : 'default'}
+                            size="md"
+                            aria-label={`Agregar ${fl}`}
+                            disabled={full}
+                            onClick={() => setCustomFlavors(prev => normalizeWingFlavors([...prev, fl]) || prev)}
+                          >
+                            <IconPlus size={14} />
+                          </ActionIcon>
+                        </Group>
+                      </Group>
+                    );
+                  })}
+                </Stack>
               </Box>
             )}
 

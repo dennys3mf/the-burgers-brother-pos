@@ -744,10 +744,10 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
-<link rel="stylesheet" href="./brand.css?v=20261203-icons-1">
+<link rel="stylesheet" href="./brand.css?v=20261204-sabores-1">
 <link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-employees-1">
 <link rel="stylesheet" href="./carta-publica.css?v=20261203-ux-redesign-1">
-<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261203-ux-redesign-1">
+<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261204-sabores-1">
 </head>
 <body data-public-menu class="antialiased overflow-x-hidden">
 
@@ -1876,7 +1876,7 @@
             <label class="font-bold text-slate-800">Elige los sabores de alitas</label>
             <span id="cust-flavors-req" class="text-[11px] font-bold text-orange-600">Elige 2 sabores</span>
           </div>
-          <div id="cust-flavors-grid" class="grid grid-cols-2 gap-1.5"></div>
+          <div id="cust-flavors-grid" class="grid grid-cols-1 gap-1.5"></div>
         </div>
 
         <fieldset id="cust-extras-wrap" hidden>
@@ -6202,7 +6202,6 @@
         const fWrap = document.getElementById('cust-flavors-wrap');
         if (m.flavorsRequired) {
           fWrap.classList.remove('hidden');
-          document.getElementById('cust-flavors-req').textContent = m.flavorsRequired === 6 ? 'Todos los sabores incluidos' : `Elige ${m.flavorsRequired} sabores`;
           renderFlavorButtons(m.flavorsRequired);
         } else {
           fWrap.classList.add('hidden');
@@ -6219,10 +6218,23 @@
         customizeDialog.querySelector('.product-customize-body').scrollTop = 0;
       }
 
+      // Each flavor has a -/+ counter so a flavor can repeat (e.g. 2 Buffalo + 2 Crispy) up to the combo total.
       function renderFlavorButtons(req) {
+        const total = custSelectedFlavors.length;
+        const locked = req === 6;
+        document.getElementById('cust-flavors-req').textContent = locked
+          ? 'Todos los sabores incluidos'
+          : `Elige ${req} sabores (${total}/${req}) · puedes repetir`;
         document.getElementById('cust-flavors-grid').innerHTML = WING_FLAVORS.map(fl => {
-          const on = custSelectedFlavors.includes(fl);
-          return `<button type="button" data-toggle-flavor="${fl}" data-req="${req}" aria-pressed="${on}" class="p-2 rounded-lg border text-left font-semibold transition-colors ${on ? 'bg-orange-600 text-white border-orange-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${fl}</button>`;
+          const n = custSelectedFlavors.filter(x => x === fl).length;
+          return `<div class="flavor-counter-row" data-active="${n > 0}">
+            <span class="flavor-counter-name">${fl}</span>
+            <span class="flavor-counter-controls">
+              <button type="button" data-flavor-step="-1" data-flavor="${fl}" data-req="${req}" aria-label="Quitar ${fl}" ${n === 0 || locked ? 'disabled' : ''}>−</button>
+              <span class="flavor-counter-value" aria-label="${n} de ${fl}">${n}</span>
+              <button type="button" data-flavor-step="1" data-flavor="${fl}" data-req="${req}" aria-label="Agregar ${fl}" ${total >= req || locked ? 'disabled' : ''}>+</button>
+            </span>
+          </div>`;
         }).join('');
       }
 
@@ -6426,17 +6438,21 @@
           return;
         }
 
-        const tf = e.target.closest('[data-toggle-flavor]');
+        const tf = e.target.closest('[data-flavor-step]');
         if (tf) {
-          const fl = tf.dataset.toggleFlavor;
+          const fl = tf.dataset.flavor;
           const req = parseInt(tf.dataset.req, 10);
           if (req === 6) return;
-          if (custSelectedFlavors.includes(fl)) {
-            custSelectedFlavors = custSelectedFlavors.filter(x => x !== fl);
-          } else if (custSelectedFlavors.length < req) {
-            custSelectedFlavors.push(fl);
+          if (Number(tf.dataset.flavorStep) > 0) {
+            if (custSelectedFlavors.length < req) {
+              custSelectedFlavors.push(fl);
+              custSelectedFlavors.sort((a, b) => WING_FLAVORS.indexOf(a) - WING_FLAVORS.indexOf(b));
+            } else {
+              showToast(`Este combo permite máximo ${req} sabores.`, 'info');
+            }
           } else {
-            showToast(`Este combo permite máximo ${req} sabores.`, 'info');
+            const at = custSelectedFlavors.lastIndexOf(fl);
+            if (at >= 0) custSelectedFlavors.splice(at, 1);
           }
           renderFlavorButtons(req);
           return;
@@ -8101,7 +8117,7 @@
           const link = document.createElement('link');
           link.id = 'mantine-pos-stylesheet';
           link.rel = 'stylesheet';
-          link.href = './pos-app/pos-app.css?v=20261204-cremas-1';
+          link.href = './pos-app/pos-app.css?v=20261204-sabores-1';
           link.onload = () => resolve();
           link.onerror = () => resolve();
           document.head.appendChild(link);
@@ -8118,7 +8134,7 @@
         try {
           mantinePosLoading ||= Promise.all([
             ensureMantinePosCss(),
-            import('./pos-app/pos-app.js?v=20261204-cremas-1')
+            import('./pos-app/pos-app.js?v=20261204-sabores-1')
           ]).then(([, mod]) => {
             mantinePosModule = mod;
             return mod;

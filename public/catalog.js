@@ -7,6 +7,16 @@ export const WING_FLAVORS = [
   'Maracumango Habanero'
 ];
 
+/**
+ * Normalizes chosen wing flavors: keeps repeats (e.g. 2x Buffalo) and sorts them in menu order.
+ * Returns null when any flavor is unknown.
+ */
+export function normalizeWingFlavors(flavors) {
+  if (!Array.isArray(flavors)) return [];
+  if (flavors.some(flavor => !WING_FLAVORS.includes(flavor))) return null;
+  return [...flavors].sort((a, b) => WING_FLAVORS.indexOf(a) - WING_FLAVORS.indexOf(b));
+}
+
 // Cremas gratis para las papas en el POS. La carta pública las guarda igual,
 // dentro de la nota del producto como "Cremas: A, B" separado por " · ".
 export const FRIES_SAUCES = ['Mayonesa', 'Kétchup', 'Mostaza', 'Ají', 'Aceituna', 'Tártara', 'Chimichurri'];
