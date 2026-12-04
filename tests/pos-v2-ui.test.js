@@ -669,6 +669,9 @@ test('public site includes Restaurant SEO metadata, JSON-LD menu/FAQ, llms.txt, 
   assert.equal(restaurant.logo, 'https://theburgersbrother.com/logo-burgers-brother.webp');
   assert.ok(restaurant.sameAs.includes('https://www.instagram.com/theburgersbrothersaqp/'));
   assert.ok(restaurant.sameAs.includes('https://www.tiktok.com/@theburgersbrothers'));
+  assert.ok(restaurant.sameAs.includes('https://www.google.com/search?kgmid=/g/11wk6gvkvv'), 'Restaurant must link to its Google Business Profile entity');
+  assert.equal(restaurant.hasMap, 'https://share.google/YtlJrrkzEi0sh7QV8');
+  assert.ok(restaurant.alternateName.includes('The Burgers Brother Aqp'), 'alternateName must include the exact Google Business Profile name');
   assert.ok(restaurant.alternateName.includes('The Burgers Brothers'));
   assert.ok(restaurant.alternateName.includes('The Burgers Brothers Aqp Sede Socabaya'));
   assert.match(htmlSrc, /id="staff-roles"[^>]*data-nosnippet/);
@@ -1031,8 +1034,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261204-tipografia/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261204-tipografia/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261204-seo-fuentes/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261204-seo-fuentes/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
