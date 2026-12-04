@@ -612,3 +612,21 @@ body[data-public-menu] .business-closed-modal button:focus-visible {
     transition: none;
   }
 }
+
+body[data-public-menu] #modal-customize #cust-flavors-grid .flavor-counter-row {
+  border-color: var(--menu-border);
+  background: var(--menu-elevated);
+  color: var(--menu-text);
+  box-shadow: none;
+}
+body[data-public-menu] #modal-customize #cust-flavors-grid .flavor-counter-row[data-active="true"] {
+  border-color: var(--menu-primary);
+  box-shadow: inset 0 0 0 1px var(--menu-primary);
+}
+body[data-public-menu] #modal-customize #cust-flavors-grid .flavor-counter-row[data-active="true"] .flavor-counter-value {
+  color: var(--menu-primary);
+}
+body[data-public-menu] #modal-customize #cust-flavors-grid .flavor-counter-controls button {
+  min-height: 40px;
+  background: var(--menu-bg);
+}

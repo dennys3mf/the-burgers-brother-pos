@@ -1,5 +1,5 @@
 import { STATIONS, orderStations, stationReady } from '../../public/preparation.js';
-import { MENU, EXTRAS, WING_FLAVORS } from '../../public/catalog.js';
+import { MENU, EXTRAS, normalizeWingFlavors } from '../../public/catalog.js';
 import { automaticTaperCount, priceOrder } from '../../public/order-pricing.js';
 import { limaClock } from '../business-calendar.js';
 import { ensureCatalogInitialized, findCatalogProduct, loadCatalogProducts } from '../catalog-store.js';
@@ -152,8 +152,9 @@ function validateOrderItems(rawItems, { allowEmpty = false, menuById = defaultMe
     }
     const extraIds = Array.isArray(item.extras) ? item.extras.map(ex => typeof ex === 'string' ? ex : ex?.id) : [];
     const extras = EXTRAS.filter(extra => extraIds.includes(extra.id));
-    const flavors = WING_FLAVORS.filter(flavor => Array.isArray(item.flavors) && item.flavors.includes(flavor));
-    if (flavors.length !== (product.flavorsRequired || 0) ||
+    // A flavor may repeat (e.g. 2 Buffalo + 2 Crispy) as long as the total matches the combo.
+    const flavors = normalizeWingFlavors(item.flavors);
+    if (!flavors || flavors.length !== (product.flavorsRequired || 0) ||
         extras.length !== extraIds.length || (extras.length && product.station !== 'COCINA')) {
       throw new RangeError('Revisa los extras y sabores del pedido.');
     }

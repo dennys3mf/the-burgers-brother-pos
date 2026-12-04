@@ -306,3 +306,28 @@ test('public carta delivery order note and item notes persist verbatim into POS 
   assert.equal(prepOrder.items[0].note, 'Cremas: Mayonesa, Aceituna');
 });
 
+
+test('a wing combo accepts a repeated flavor as long as the total matches', async t => {
+  const { call } = createFixture(t);
+  const order = flavors => ({
+    id: crypto.randomUUID(),
+    channel: 'MESA',
+    table: 'Mesa 1',
+    customer: 'Sabores',
+    items: [{ menuId: 'm14', qty: 1, flavors }]
+  });
+
+  const repeated = await call('/api/orders', {
+    method: 'POST',
+    body: order(['Buffalo (Vuela y Pica)', 'Crispy (Brothers)', 'Buffalo (Vuela y Pica)', 'Honey Mustard'])
+  });
+  assert.equal(repeated.status, 201);
+  assert.deepEqual((await repeated.json()).order.items[0].flavors, [
+    'Crispy (Brothers)', 'Buffalo (Vuela y Pica)', 'Buffalo (Vuela y Pica)', 'Honey Mustard'
+  ]);
+
+  const tooFew = await call('/api/orders', { method: 'POST', body: order(['Buffalo (Vuela y Pica)', 'Buffalo (Vuela y Pica)', 'Honey Mustard']) });
+  assert.equal(tooFew.status, 400);
+  const unknown = await call('/api/orders', { method: 'POST', body: order(['Buffalo (Vuela y Pica)', 'Buffalo (Vuela y Pica)', 'Honey Mustard', 'Chocolate']) });
+  assert.equal(unknown.status, 400);
+});
