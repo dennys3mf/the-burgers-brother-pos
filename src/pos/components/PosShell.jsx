@@ -7,11 +7,9 @@ import {
   Badge,
   Box,
   Button,
-  Divider,
   Drawer,
   Group,
   Menu,
-  NavLink,
   SimpleGrid,
   Stack,
   Switch,
@@ -53,12 +51,45 @@ import {
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
 import {
-  getDesktopSidebarGroups,
-  getHeaderMeta,
   getMobileBottomItems,
-  getMoreDrawerGroups,
+  getNavGroups,
+  getPrimaryNavAction,
+  navBadgeTone,
   renderNavBadgeText,
 } from '../../../public/pos/shell.js';
+import { SideNav } from './SideNav.jsx';
+
+const NAV_WIDTH = 248;
+const NAV_WIDTH_COMPACT = 68;
+const NAV_COMPACT_KEY = 'tbb.pos.nav.compact';
+
+/**
+ * Sidebar density preference, saved per browser. Without a saved choice, landscape and
+ * portrait tablets (under 62em) start compact so the content keeps its width.
+ */
+function useNavCompact() {
+  const [compact, setCompact] = React.useState(() => {
+    try {
+      const stored = localStorage.getItem(NAV_COMPACT_KEY);
+      if (stored === '1' || stored === '0') return stored === '1';
+    } catch {
+      /* storage blocked: fall back to the width rule */
+    }
+    return typeof window !== 'undefined' && window.matchMedia?.('(max-width: 61.99em)').matches;
+  });
+  const toggle = React.useCallback(() => {
+    setCompact(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem(NAV_COMPACT_KEY, next ? '1' : '0');
+      } catch {
+        /* preference lasts for this session only */
+      }
+      return next;
+    });
+  }, []);
+  return [compact, toggle];
+}
 
 const ICON_MAP = {
   home: IconHome,
@@ -80,6 +111,7 @@ const ICON_MAP = {
 
 const DRAWER_ICON_TONE = {
   'nuevo-pedido': 'brandGold',
+  cocina: 'gray',
   barra: 'gray',
   carta: 'gray',
   terminados: 'gray',
@@ -129,18 +161,22 @@ export function PosShell({ children }) {
   } = usePos();
 
   const isAdmin = staffArea === 'admin';
-  const sidebarGroups = getDesktopSidebarGroups(staffArea || 'admin');
+  const navGroups = getNavGroups(staffArea || 'admin', { exclude: ['terminados'] });
+  const primaryAction = getPrimaryNavAction(staffArea || 'admin');
   const mobileBottomItems = getMobileBottomItems(staffArea || 'admin');
-  // Nuevo pedido already sits in the bottom bar for admin, so the drawer lists Cocina instead.
-  const moreDrawerGroups = getMoreDrawerGroups(staffArea || 'admin', {
-    includeNuevoPedido: !mobileBottomItems.some(item => item.id === 'nuevo-pedido'),
+  // The Más drawer lists every destination that is not already in the bottom bar, with the same groups.
+  const moreDrawerGroups = getNavGroups(staffArea || 'admin', {
+    exclude: mobileBottomItems.map(item => item.id),
   });
+  const navBadges = Object.fromEntries(
+    [...navGroups.flatMap(g => g.items), ...mobileBottomItems]
+      .map(item => [item.id, renderNavBadgeText(item.id, metrics)])
+      .filter(([, text]) => text)
+      .map(([id, text]) => [id, { text, tone: navBadgeTone(id) }])
+  );
+  const [navCompact, toggleNavCompact] = useNavCompact();
   const moreActive = !mobileBottomItems.some(item => item.id === activeNavId);
-  const headerMeta = getHeaderMeta(activeNavId, {
-    businessStatus,
-    prepFilter: routeState.prepFilter,
-    staffArea,
-  });
+  const businessClosed = Boolean(businessStatus && !businessStatus.open);
 
   const handleNavClick = id => {
     if (id === 'pedidos') setSelectedOrderId(null);
@@ -159,81 +195,50 @@ export function PosShell({ children }) {
   return (
     <AppShell
       navbar={{
-        width: 272,
+        width: navCompact ? NAV_WIDTH_COMPACT : NAV_WIDTH,
         breakpoint: 'sm',
         collapsed: { mobile: true, desktop: false },
       }}
       padding={{ base: 'sm', sm: 'lg' }}
     >
-      <AppShell.Navbar p="md">
-        <AppShell.Section>
-          <Group gap="sm" px="xs" py="xs">
-            <Avatar src="./logo-burgers-brother.webp" radius="xl" size="md" alt="The Burgers Brother" />
-            <Box>
-              <Text size="md" fw={800} lh={1.15}>
-                The Burgers Brother
-              </Text>
-              <Text size="xs" c="dimmed">
-                {headerMeta.contextText}
-              </Text>
-            </Box>
-          </Group>
-          <Divider my="sm" />
-        </AppShell.Section>
-
-        {/* Plain overflow box: groups keep their natural height (Configuración and Roles stay together)
-            and the profile below stays pinned to the foot whatever the length of the menu. */}
-        <AppShell.Section grow className="pos-sidebar-nav">
-          <Stack gap="lg">
-            {sidebarGroups.map(group => (
-              <Box key={group.id}>
-                <Text size="xs" fw={700} tt="uppercase" c="dimmed" px="xs" mb={6}>
-                  {group.label}
-                </Text>
-                <Stack gap={4}>
-                  {group.items.map(item => {
-                    const IconComp = ICON_MAP[item.icon] || IconHome;
-                    const badge = renderNavBadgeText(item.id, metrics);
-                    return (
-                      <NavLink
-                        key={item.id}
-                        active={activeNavId === item.id}
-                        label={<Text size="sm" fw={activeNavId === item.id ? 700 : 500}>{item.label}</Text>}
-                        leftSection={<IconComp size={20} stroke={1.8} />}
-                        rightSection={
-                          badge ? (
-                            <Badge size="sm" circle color={item.id === 'pedidos' ? 'red' : undefined}>
-                              {badge}
-                            </Badge>
-                          ) : null
-                        }
-                        onClick={() => handleNavClick(item.id)}
-                      />
-                    );
-                  })}
-                </Stack>
-              </Box>
-            ))}
-          </Stack>
-        </AppShell.Section>
-
-        {/* Profile, theme, sound and sign-out live at the foot of the sidebar: there is no global header. */}
-        <AppShell.Section pt="sm" className="pos-sidebar-foot">
-          <Menu shadow="md" width={240} position="top-start" withinPortal>
+      <AppShell.Navbar className="pos-navbar">
+        <SideNav
+          brand={{
+            logo: './logo-burgers-brother.webp',
+            name: 'The Burgers Brother',
+            caption: businessClosed ? 'Local cerrado hoy' : 'Sistema POS',
+            captionTone: businessClosed ? 'red.7' : 'dimmed',
+          }}
+          groups={navGroups}
+          primaryAction={primaryAction}
+          primaryActive={Boolean(primaryAction) && activeNavId === primaryAction.id}
+          activeId={activeNavId}
+          badges={navBadges}
+          compact={navCompact}
+          onToggleCompact={toggleNavCompact}
+          onNavigate={handleNavClick}
+          iconMap={ICON_MAP}
+          fallbackIcon={IconHome}
+          footer={
+          <Menu shadow="md" width={240} position={navCompact ? "right-end" : "top-start"} withinPortal>
             <Menu.Target>
               <UnstyledButton className="pos-sidebar-profile" aria-label="Menú de cuenta">
-                <Avatar color="brandGold" variant="filled" radius="xl" size={36}>
+                <Avatar color="brandGold" variant="filled" radius="xl" size={32}>
                   {isAdmin ? 'N' : 'C'}
                 </Avatar>
-                <Box style={{ flex: 1, minWidth: 0 }}>
-                  <Text size="sm" fw={700} lh={1.2} truncate>
-                    {isAdmin ? 'Nicol' : 'Cocina'}
-                  </Text>
-                  <Text size="xs" c="dimmed" lh={1.2} truncate>
-                    {isAdmin ? 'Administradora' : 'Preparación'}
-                  </Text>
-                </Box>
-                <IconSelector size={16} opacity={0.6} />
+                {!navCompact && (
+                  <>
+                    <Box style={{ flex: 1, minWidth: 0 }}>
+                      <Text size="sm" fw={700} lh={1.2} truncate>
+                        {isAdmin ? 'Nicol' : 'Cocina'}
+                      </Text>
+                      <Text size="xs" c="dimmed" lh={1.2} truncate>
+                        {isAdmin ? 'Administradora' : 'Preparación'}
+                      </Text>
+                    </Box>
+                    <IconSelector size={16} opacity={0.6} />
+                  </>
+                )}
               </UnstyledButton>
             </Menu.Target>
 
@@ -271,7 +276,8 @@ export function PosShell({ children }) {
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
-        </AppShell.Section>
+          }
+        />
       </AppShell.Navbar>
 
       <AppShell.Main>
@@ -322,7 +328,7 @@ export function PosShell({ children }) {
                   <Badge
                     size="xs"
                     circle
-                    color={item.id === 'pedidos' ? 'red' : undefined}
+                    color={navBadgeTone(item.id)}
                     style={{ position: 'absolute', top: 4, right: '18%' }}
                   >
                     {badge}
@@ -384,8 +390,8 @@ export function PosShell({ children }) {
                 <Text size="sm" fw={800} lh={1.2} truncate>
                   The Burgers Brother
                 </Text>
-                <Text size="xs" c="dimmed" lh={1.25} truncate>
-                  {headerMeta.contextText}
+                <Text size="xs" c={businessClosed ? 'red.7' : 'dimmed'} lh={1.25} truncate>
+                  {businessClosed ? 'Local cerrado hoy' : 'Sistema POS'}
                 </Text>
               </Box>
               <Badge color="gray" variant="light" size="sm" style={{ flexShrink: 0 }}>
@@ -498,7 +504,7 @@ export function PosShell({ children }) {
                                 </Text>
                               </Box>
                               {badge ? (
-                                <Badge size="xs" circle color={item.id === 'pedidos' ? 'red' : 'brandGold'} style={{ flexShrink: 0 }}>
+                                <Badge size="xs" circle color={navBadgeTone(item.id)} style={{ flexShrink: 0 }}>
                                   {badge}
                                 </Badge>
                               ) : null}

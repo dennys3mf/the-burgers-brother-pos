@@ -99,6 +99,43 @@ export function getDesktopSidebarGroups(staffArea) {
 }
 
 /**
+ * Navigation model of the Mantine POS (sidebar, compact rail and Más drawer).
+ * Nuevo pedido is not a destination here: it is the primary action (getPrimaryNavAction).
+ * Groups and items are filtered by the authenticated scope; empty groups disappear.
+ */
+export const NAV_GROUPS = [
+  { id: 'operacion', label: 'Operación', items: ['inicio', 'pedidos', 'cocina', 'barra', 'terminados'] },
+  { id: 'comercial', label: 'Comercial', items: ['caja', 'carta', 'qr'] },
+  { id: 'almacen', label: 'Almacén', items: ['inventario', 'kardex', 'proveedores'] },
+  { id: 'sistema', label: 'Sistema', items: ['asistencia', 'configuracion', 'roles'] }
+];
+
+export function getNavGroups(staffArea, { exclude = [] } = {}) {
+  return NAV_GROUPS
+    .map(group => ({
+      ...group,
+      items: group.items
+        .map(k => POS_ROUTES[k])
+        .filter(item => hasScope(item, staffArea) && !exclude.includes(item.id))
+    }))
+    .filter(group => group.items.length > 0);
+}
+
+export function getPrimaryNavAction(staffArea) {
+  return hasScope(POS_ROUTES.nuevoPedido, staffArea) ? POS_ROUTES.nuevoPedido : null;
+}
+
+/**
+ * Semantic tone for the navigation counters: orders waiting for approval are urgent (red),
+ * station queues are work in progress (orange).
+ */
+export function navBadgeTone(navId) {
+  if (navId === 'pedidos') return 'red';
+  if (navId === 'cocina' || navId === 'barra') return 'orange';
+  return 'gray';
+}
+
+/**
  * Returns contextual modules for the "Más" drawer/sheet filtered by role and avoiding duplicate prominence.
  */
 export function getMoreDrawerGroups(staffArea, { includeNuevoPedido = true } = {}) {
