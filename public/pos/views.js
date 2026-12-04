@@ -70,6 +70,17 @@ export function orderElapsedRefMs(order) {
   return parseLimaDateTime(order?.createdAt);
 }
 
+// Same default targets the legacy KDS used for its late cue (prepDefaults in index.html):
+// 10 min for dine-in and pickup, 60 min for delivery. Display only; nothing is persisted.
+export const PREP_LATE_MINUTES = { DELIVERY: 60, DEFAULT: 10 };
+
+export function isPrepLate(order, nowMs = Date.now()) {
+  const startMs = orderElapsedRefMs(order);
+  if (!Number.isFinite(startMs)) return false;
+  const target = order?.channel === 'DELIVERY' ? PREP_LATE_MINUTES.DELIVERY : PREP_LATE_MINUTES.DEFAULT;
+  return Math.floor((nowMs - startMs) / 60000) >= target;
+}
+
 /**
  * Formats elapsed time since approval/creation without modifying persisted timestamps.
  */
