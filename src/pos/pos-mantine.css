@@ -612,33 +612,6 @@
   }
 }
 
-/* Nuevo pedido: compact product rows, category pills over the catalog, fixed comanda bar. */
-.pos-product-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 64px;
-  padding: 8px 8px 8px 12px;
-  background-color: var(--pos-card);
-  border: 1px solid var(--pos-border);
-  border-radius: var(--mantine-radius-md);
-}
-.pos-product-row[data-in-cart='true'] {
-  border-color: var(--mantine-color-brandGold-filled);
-}
-.pos-product-row-main {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  border-radius: var(--mantine-radius-sm);
-}
-.pos-product-row-main:focus-visible {
-  outline: 2px solid var(--mantine-color-brandGold-filled);
-  outline-offset: 2px;
-}
 .pos-category-pills {
   display: flex;
   gap: 6px;
@@ -655,4 +628,177 @@
 }
 .pos-mobile-cart-jump .mantine-Button-label {
   width: 100%;
+}
+
+/* ---------- Nuevo pedido: quick-select grid and persistent comanda ---------- */
+.pos-product-group + .pos-product-group {
+  margin-top: 20px;
+}
+.pos-product-group-title {
+  margin: 0 0 8px;
+  letter-spacing: 0.04em;
+}
+.pos-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.pos-product-tile {
+  position: relative;
+  background-color: var(--pos-card);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--mantine-radius-md);
+}
+.pos-product-tile[data-in-cart='true'] {
+  border-color: var(--mantine-color-brandGold-filled);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-brandGold-filled);
+}
+.pos-product-tile-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 148px;
+  padding: 14px 8px 10px;
+  border-radius: var(--mantine-radius-md);
+  transition: transform 80ms ease;
+}
+.pos-product-tile-hit:active {
+  transform: scale(0.97);
+}
+.pos-product-tile-hit:focus-visible {
+  outline: 2px solid var(--mantine-color-brandGold-filled);
+  outline-offset: 2px;
+}
+.pos-product-tile-name {
+  margin-top: 6px;
+}
+.pos-product-tile-qty {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 13px;
+  background-color: var(--mantine-color-brandGold-filled);
+  color: #18181b;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.pos-product-tile-more {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.pos-cart-line {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pos-border-soft);
+}
+
+@media (max-width: 47.99em) {
+  .pos-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+  }
+  .pos-product-tile-hit {
+    min-height: 132px;
+    padding: 12px 4px 8px;
+  }
+}
+
+/* Below 62em the comanda follows the catalog (reached with the fixed "Ver comanda" bar). */
+@media (max-width: 61.99em) {
+  .pos-neworder-cart {
+    margin-top: 20px;
+    padding: 16px;
+    background-color: var(--pos-card);
+    border: 1px solid var(--pos-border);
+    border-radius: var(--mantine-radius-md);
+  }
+  .pos-neworder-catalog-head {
+    margin-bottom: 12px;
+  }
+}
+
+/* From 62em: app-like, viewport-tall split. Catalog and comanda scroll on their own;
+   the comanda runs edge to edge on the right with total and Enviar always visible. */
+@media (min-width: 62em) {
+  .pos-neworder {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: var(--mantine-spacing-lg);
+    height: calc(100dvh - 2 * var(--mantine-spacing-lg));
+  }
+  .pos-neworder-catalog {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .pos-neworder-catalog-head {
+    padding-bottom: 12px;
+  }
+  .pos-neworder-catalog-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 2px 16px;
+  }
+  .pos-neworder-cart {
+    margin: calc(-1 * var(--mantine-spacing-lg)) calc(-1 * var(--mantine-spacing-lg)) calc(-1 * var(--mantine-spacing-lg)) 0;
+    min-height: 0;
+    background-color: var(--pos-card);
+    border-left: 1px solid var(--pos-border);
+  }
+  .pos-cart-form {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .pos-cart-head {
+    padding: 20px 20px 12px;
+  }
+  .pos-cart-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 20px 16px;
+    border-top: 1px solid var(--pos-border-soft);
+  }
+  .pos-cart-foot {
+    padding: 12px 20px 20px;
+    border-top: 1px solid var(--pos-border);
+  }
+}
+
+/* Sidebar foot: profile and account menu (replaces the global header). */
+.pos-sidebar-foot {
+  border-top: 1px solid var(--pos-border);
+}
+.pos-sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-md);
+}
+.pos-sidebar-profile:hover {
+  background-color: var(--pos-well);
+}
+
+/* Tablet portrait (sidebar visible, no bottom bar): the comanda bar starts after the sidebar. */
+@media (min-width: 48em) and (max-width: 61.99em) {
+  .pos-mobile-cart-jump {
+    left: calc(272px + 12px);
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
 }

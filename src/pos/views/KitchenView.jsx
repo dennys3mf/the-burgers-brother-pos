@@ -109,7 +109,7 @@ export function KitchenView() {
                   style={{ flex: 1, minWidth: 0 }}
                   aria-label="Código de la comanda"
                 />
-                <Button type="submit" variant="light" loading={Boolean(busyId)}>
+                <Button type="submit" variant="default" loading={Boolean(busyId)}>
                   Marcar lista
                 </Button>
               </Group>

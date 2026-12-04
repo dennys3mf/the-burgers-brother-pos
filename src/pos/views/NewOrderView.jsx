@@ -22,23 +22,25 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core';
-import { IconMinus, IconPlus, IconSearch, IconSend, IconShoppingBag, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconMinus, IconPlus, IconSearch, IconSend, IconShoppingBag, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
 import { EXTRAS, WING_FLAVORS, normalizeWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
 import { SauceChips } from '../components/SauceChips.jsx';
 import { automaticTaperCount, priceOrder } from '../../../public/order-pricing.js';
 import { money } from '../../../public/pos/views.js';
-import { EmptyState, ModuleHeader, NoteCallout, PosFoodIcon } from '../components/PosUi.jsx';
+import { EmptyState, ModuleHeader, NoteCallout } from '../components/PosUi.jsx';
+import { ProductArt } from '../components/ProductArt.jsx';
 
-const CATEGORIES = [
-  'Todos',
-  'Hamburguesas',
-  'Alitas y Combos',
-  'Salchipapas y Broster',
-  'Bebidas y Frappes',
-  'Cócteles',
-];
+// Short labels for the category pills and group titles; unknown categories show their own name.
+const CATEGORY_LABELS = {
+  Hamburguesas: 'Hamburguesas',
+  'Alitas y Combos': 'Alitas y combos',
+  'Salchipapas y Broster': 'Salchipapas',
+  'Bebidas y Frappes': 'Bebidas',
+  'Cocteles (Barra)': 'Cócteles',
+};
+const categoryLabel = c => (c === 'Todos' ? 'Todos' : CATEGORY_LABELS[c] || c);
 
 export function NewOrderView() {
   const { catalog, syncNow, navigate, setSelectedOrderId, notify, triggerCue } = usePos();
@@ -63,6 +65,17 @@ export function NewOrderView() {
   const [customNote, setCustomNote] = useState('');
   const [customQty, setCustomQty] = useState(1);
 
+  const [showNote, setShowNote] = useState(false);
+  const [showTapers, setShowTapers] = useState(false);
+  const [openSauces, setOpenSauces] = useState(null);
+
+  // Categories come from the catalog itself, in menu order, so new ones appear without code changes.
+  const categories = useMemo(() => {
+    const seen = [];
+    for (const p of catalog || []) if (!p.retired && p.cat && !seen.includes(p.cat)) seen.push(p.cat);
+    return ['Todos', ...seen];
+  }, [catalog]);
+
   const visibleProducts = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('es');
     return (catalog || []).filter(p => {
@@ -72,6 +85,16 @@ export function NewOrderView() {
       return [p.name, p.desc, p.cat].some(v => String(v || '').toLocaleLowerCase('es').includes(q));
     });
   }, [catalog, cat, search]);
+
+  const visibleGroups = useMemo(() => {
+    const groups = [];
+    for (const p of visibleProducts) {
+      let g = groups.find(x => x.cat === p.cat);
+      if (!g) groups.push((g = { cat: p.cat, items: [] }));
+      g.items.push(p);
+    }
+    return groups;
+  }, [visibleProducts]);
 
   const cartQtyByMenu = useMemo(() => {
     const map = {};
@@ -86,7 +109,13 @@ export function NewOrderView() {
       openCustomize(product);
       return;
     }
-    setCart(prev => [
+    setCart(prev => {
+      // Tapping the same product again adds a unit to its plain line instead of a new identical line.
+      const at = prev.findIndex(
+        row => row.menuId === product.id && !row.extras.length && !row.flavors.length && !row.note
+      );
+      if (at >= 0) return prev.map((row, i) => (i === at ? { ...row, qty: row.qty + 1 } : row));
+      return [
       ...prev,
       {
         menuId: product.id,
@@ -98,7 +127,8 @@ export function NewOrderView() {
         fries: productHasFries(product),
         note: '',
       },
-    ]);
+      ];
+    });
   };
 
   const openCustomize = product => {
@@ -196,6 +226,8 @@ export function NewOrderView() {
       setPayRef('');
       setNote('');
       setManualTapers(0);
+      setShowNote(false);
+      setShowTapers(false);
       setTakeaway(false);
       if (res?.order?.id) setSelectedOrderId(res.order.id);
       navigate('pedidos');
@@ -226,316 +258,341 @@ export function NewOrderView() {
     [cart]
   );
 
+  const cartItemsBlock =
+    cart.length === 0 ? (
+      <Text size="sm" c="dimmed" py="sm">
+        Toca un producto para agregarlo.
+      </Text>
+    ) : (
+      <Stack gap={0} className="pos-cart-lines">
+        {cart.map((it, idx) => (
+          <Box key={`${it.menuId}-${idx}`} className="pos-cart-line">
+            <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
+              <Box style={{ flex: 1, minWidth: 0 }}>
+                <Text size="sm" fw={700} lh={1.25}>
+                  {it.name}
+                </Text>
+                {it.extras?.length > 0 && (
+                  <Text size="xs" c="dimmed">
+                    + {it.extras.map(ex => ex.name).join(', ')}
+                  </Text>
+                )}
+                {it.flavors?.length > 0 && (
+                  <Text size="xs" c="dimmed">
+                    Sabores: {it.flavors.join(', ')}
+                  </Text>
+                )}
+              </Box>
+              <Text size="sm" fw={700} className="pos-num" style={{ whiteSpace: 'nowrap' }}>
+                {money(it.unitPrice * it.qty)}
+              </Text>
+            </Group>
+            {it.fries && openSauces === idx && (
+              <SauceChips
+                value={noteSauces(it.note)}
+                onChange={vals =>
+                  setCart(prev => prev.map((row, i) => (i === idx ? { ...row, note: noteWithSauces(row.note, vals) } : row)))
+                }
+              />
+            )}
+            {(it.fries ? noteWithoutSauces(it.note) : it.note) && (
+              <NoteCallout mt={4}>Nota: {it.fries ? noteWithoutSauces(it.note) : it.note}</NoteCallout>
+            )}
+            <Group gap={6} wrap="nowrap" mt={6}>
+              <ActionIcon
+                variant="default"
+                size={40}
+                aria-label={it.qty <= 1 ? `Quitar ${it.name}` : `Restar una unidad de ${it.name}`}
+                onClick={() =>
+                  setCart(prev =>
+                    prev.map((row, i) => (i === idx ? { ...row, qty: row.qty - 1 } : row)).filter(row => row.qty > 0)
+                  )
+                }
+              >
+                {it.qty <= 1 ? <IconTrash size={16} /> : <IconMinus size={16} />}
+              </ActionIcon>
+              <Text size="sm" fw={700} w={24} ta="center" className="pos-num">
+                {it.qty}
+              </Text>
+              <ActionIcon
+                variant="default"
+                size={40}
+                aria-label={`Sumar una unidad de ${it.name}`}
+                onClick={() => setCart(prev => prev.map((row, i) => (i === idx ? { ...row, qty: row.qty + 1 } : row)))}
+              >
+                <IconPlus size={16} />
+              </ActionIcon>
+              {it.fries && (
+                // Free sauces stay one tap away instead of filling every line.
+                <Button
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  h={40}
+                  ml="auto"
+                  px={8}
+                  aria-expanded={openSauces === idx}
+                  onClick={() => setOpenSauces(cur => (cur === idx ? null : idx))}
+                  styles={{ label: { maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' } }}
+                >
+                  {openSauces === idx
+                    ? 'Listo'
+                    : noteSauces(it.note).length
+                    ? `Cremas: ${noteSauces(it.note).join(', ')}`
+                    : '+ Cremas'}
+                </Button>
+              )}
+            </Group>
+          </Box>
+        ))}
+      </Stack>
+    );
+
   return (
-    <Stack gap="md">
-      <ModuleHeader title="Nuevo pedido" />
+    <Box className="pos-neworder">
+      <section className="pos-neworder-catalog" aria-label="Catálogo">
+        <Stack gap="sm" className="pos-neworder-catalog-head">
+          <ModuleHeader title="Nuevo pedido" />
+          <TextInput
+            leftSection={<IconSearch size={16} />}
+            placeholder="Buscar producto..."
+            aria-label="Buscar producto"
+            value={search}
+            onChange={e => setSearch(e.currentTarget.value)}
+            size="md"
+          />
+          <div className="pos-category-pills" role="group" aria-label="Categorías">
+            {categories.map(c => (
+              <Button
+                key={c}
+                size="sm"
+                h={40}
+                radius="md"
+                variant={cat === c ? 'filled' : 'default'}
+                aria-pressed={cat === c}
+                onClick={() => setCat(c)}
+              >
+                {categoryLabel(c)}
+              </Button>
+            ))}
+          </div>
+        </Stack>
 
-      <Grid gutter="md" align="flex-start">
-        <Grid.Col span={{ base: 12, md: 7, lg: 8 }}>
-          <Stack gap="md">
-            {/* Search and categories sit directly over the catalog, no extra card. */}
-            <Stack gap="xs">
-              <TextInput
-                leftSection={<IconSearch size={16} />}
-                placeholder="Buscar producto..."
-                aria-label="Buscar producto"
-                value={search}
-                onChange={e => setSearch(e.currentTarget.value)}
-                size="md"
-              />
-              <div className="pos-category-pills" role="group" aria-label="Categorías">
-                {CATEGORIES.map(c => (
-                  <Button
-                    key={c}
-                    size="sm"
-                    h={40}
-                    radius="md"
-                    variant={cat === c ? 'filled' : 'default'}
-                    aria-pressed={cat === c}
-                    onClick={() => setCat(c)}
-                  >
-                    {c}
-                  </Button>
-                ))}
-              </div>
-            </Stack>
-
-            {visibleProducts.length === 0 ? (
-              <EmptyState
-                icon={IconToolsKitchen2}
-                title="Sin coincidencias"
-                description="Prueba con otra categoría o limpia el campo de búsqueda."
-              />
-            ) : (
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={8}>
-                {visibleProducts.map(product => {
-                  const qtyInCart = cartQtyByMenu[product.id] || 0;
-                  return (
-                    <div key={product.id} className="pos-product-row" data-in-cart={qtyInCart > 0 ? 'true' : undefined}>
-                      {/* Tapping the product opens its detail: description, flavors, extras, note and quantity. */}
-                      <UnstyledButton
-                        className="pos-product-row-main"
-                        onClick={() => openCustomize(product)}
-                        aria-label={`${product.name}, ${money(product.price)}. Ver detalle y extras`}
-                      >
-                        <PosFoodIcon product={product} size={36} />
-                        <Box style={{ flex: 1, minWidth: 0 }}>
-                          <Text fw={700} size="md" lh={1.25} lineClamp={2}>
+        <div className="pos-neworder-catalog-scroll">
+          {visibleGroups.length === 0 ? (
+            <EmptyState
+              icon={IconToolsKitchen2}
+              title="Sin coincidencias"
+              description="Prueba con otra categoría o limpia el campo de búsqueda."
+            />
+          ) : (
+            visibleGroups.map(group => (
+              <section key={group.cat} className="pos-product-group" aria-label={categoryLabel(group.cat)}>
+                <Text component="h2" size="sm" fw={800} c="dimmed" tt="uppercase" className="pos-product-group-title">
+                  {categoryLabel(group.cat)}
+                </Text>
+                <div className="pos-product-grid">
+                  {group.items.map(product => {
+                    const qtyInCart = cartQtyByMenu[product.id] || 0;
+                    return (
+                      <div key={product.id} className="pos-product-tile" data-in-cart={qtyInCart > 0 ? 'true' : undefined}>
+                        {/* The whole tile adds the product; products with required flavors open their chooser first. */}
+                        <UnstyledButton
+                          className="pos-product-tile-hit"
+                          onClick={() => addSimpleItem(product)}
+                          aria-label={`Agregar ${product.name}, ${money(product.price)}${
+                            product.flavorsRequired > 0 ? `, elige ${product.flavorsRequired} sabores` : ''
+                          }`}
+                        >
+                          <ProductArt product={product} height={64} />
+                          <Text size="sm" fw={700} lh={1.2} ta="center" lineClamp={2} className="pos-product-tile-name">
                             {product.name}
                           </Text>
                           <Text size="sm" c="dimmed" className="pos-num">
                             {money(product.price)}
                           </Text>
-                        </Box>
-                      </UnstyledButton>
-                      {qtyInCart > 0 && (
-                        <Badge size="md" color="gray" variant="light" className="pos-num" style={{ flexShrink: 0 }}>
-                          {qtyInCart}×
-                        </Badge>
-                      )}
-                      <ActionIcon
-                        size={44}
-                        radius="xl"
-                        variant="filled"
-                        aria-label={`Agregar ${product.name}`}
-                        onClick={() => addSimpleItem(product)}
-                        style={{ flexShrink: 0 }}
-                      >
-                        <IconPlus size={20} />
-                      </ActionIcon>
-                    </div>
-                  );
-                })}
-              </SimpleGrid>
+                        </UnstyledButton>
+                        {qtyInCart > 0 && (
+                          <span className="pos-product-tile-qty pos-num" aria-label={`${qtyInCart} en la comanda`}>
+                            {qtyInCart}
+                          </span>
+                        )}
+                        <ActionIcon
+                          className="pos-product-tile-more"
+                          variant="subtle"
+                          color="gray"
+                          size={44}
+                          aria-label={`Extras y nota para ${product.name}`}
+                          onClick={() => openCustomize(product)}
+                        >
+                          <IconAdjustmentsHorizontal size={18} />
+                        </ActionIcon>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))
+          )}
+        </div>
+      </section>
+
+      <aside ref={cartColRef} id="pos-neworder-cart" className="pos-neworder-cart" aria-label="Comanda">
+        <form onSubmit={handleSubmit} className="pos-cart-form">
+          <Stack gap="sm" className="pos-cart-head">
+            <Group justify="space-between" align="center" wrap="nowrap">
+              <Group gap="xs" wrap="nowrap">
+                <Title order={2} fz={20} fw={800}>
+                  Comanda
+                </Title>
+                {totalItemsCount > 0 && (
+                  <Badge size="md" color="gray" variant="light" className="pos-num">
+                    {totalItemsCount}
+                  </Badge>
+                )}
+              </Group>
+              {cart.length > 0 && (
+                <Button variant="subtle" color="red" size="sm" onClick={() => setCart([])}>
+                  Vaciar
+                </Button>
+              )}
+            </Group>
+
+            {/* Recoger = pickup order without table. "Empacar" keeps the table but packs it to go (adds tápers). */}
+            <SegmentedControl
+              fullWidth
+              value={channel}
+              onChange={setChannel}
+              data={[
+                { label: 'Mesa', value: 'MESA' },
+                { label: 'Recoger', value: 'RECOJO' },
+                { label: 'Delivery', value: 'DELIVERY' },
+              ]}
+            />
+
+            {channel === 'MESA' && (
+              <Group grow align="center" wrap="nowrap">
+                <Select
+                  aria-label="Mesa"
+                  data={['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Mesa 5', 'Mesa 6']}
+                  value={table}
+                  onChange={v => v && setTable(v)}
+                  allowDeselect={false}
+                />
+                <Switch label="Empacar para llevar" checked={takeaway} onChange={e => setTakeaway(e.currentTarget.checked)} />
+              </Group>
             )}
           </Stack>
-        </Grid.Col>
 
-        <Grid.Col ref={cartColRef} id="pos-neworder-cart" span={{ base: 12, md: 5, lg: 4 }} className="pos-sticky-aside">
-          <Card p="md">
-            <form onSubmit={handleSubmit}>
-              <Stack gap="sm">
-                <Group justify="space-between" align="center">
-                  <Group gap="xs">
-                    <IconShoppingBag size={19} />
-                    <Title order={4}>Comanda nueva</Title>
-                    {totalItemsCount > 0 && (
-                      <Badge size="sm" color="gray" variant="light" className="pos-num">
-                        {totalItemsCount}
-                      </Badge>
-                    )}
+          <div className="pos-cart-body">
+            {cartItemsBlock}
+
+            <Stack gap="sm" mt="sm">
+              <TextInput
+                label="Cliente"
+                required
+                placeholder="Nombre"
+                value={customer}
+                onChange={e => setCustomer(e.currentTarget.value)}
+              />
+
+              {channel !== 'MESA' && (
+                <TextInput
+                  label={channel === 'DELIVERY' ? 'Teléfono o WhatsApp' : 'Teléfono (opcional)'}
+                  required={channel === 'DELIVERY'}
+                  placeholder="Ej. 958 123 456"
+                  value={phone}
+                  onChange={e => setPhone(e.currentTarget.value)}
+                />
+              )}
+
+              {channel === 'DELIVERY' && (
+                <>
+                  <TextInput
+                    label="Dirección exacta"
+                    required
+                    placeholder="Calle, número, distrito y referencia"
+                    value={address}
+                    onChange={e => setAddress(e.currentTarget.value)}
+                  />
+                  <Group grow wrap="nowrap">
+                    <Select
+                      label="Método si ya pagó"
+                      data={['Yape', 'Plin', 'Tarjeta']}
+                      value={paymentMethod}
+                      onChange={v => v && setPaymentMethod(v)}
+                      allowDeselect={false}
+                    />
+                    <TextInput
+                      label="N° operación (opcional)"
+                      placeholder="Ej. 123456"
+                      value={payRef}
+                      onChange={e => setPayRef(e.currentTarget.value)}
+                    />
                   </Group>
-                  {cart.length > 0 && (
-                    <Button variant="subtle" color="red" size="xs" onClick={() => setCart([])}>
-                      Vaciar
+                </>
+              )}
+
+              {showNote || note ? (
+                <TextInput
+                  label="Nota del pedido"
+                  placeholder="Ej. Cremas aparte"
+                  value={note}
+                  onChange={e => setNote(e.currentTarget.value)}
+                  autoFocus={showNote && !note}
+                />
+              ) : null}
+              {showTapers || manualTapers > 0 ? (
+                <NumberInput
+                  label="Táperes adicionales"
+                  min={0}
+                  max={99}
+                  value={manualTapers}
+                  onChange={v => setManualTapers(Number(v) || 0)}
+                />
+              ) : null}
+              {!(showNote || note) || !(showTapers || manualTapers > 0) ? (
+                <Group gap="xs">
+                  {!(showNote || note) && (
+                    <Button variant="subtle" color="gray" size="sm" h={40} leftSection={<IconPlus size={14} />} onClick={() => setShowNote(true)}>
+                      Nota
+                    </Button>
+                  )}
+                  {!(showTapers || manualTapers > 0) && (
+                    <Button variant="subtle" color="gray" size="sm" h={40} leftSection={<IconPlus size={14} />} onClick={() => setShowTapers(true)}>
+                      Táper
                     </Button>
                   )}
                 </Group>
+              ) : null}
+            </Stack>
+          </div>
 
-                <SegmentedControl
-                  fullWidth
-                  value={channel}
-                  onChange={setChannel}
-                  data={[
-                    { label: 'Mesa', value: 'MESA' },
-                    { label: 'Para llevar', value: 'RECOJO' },
-                    { label: 'Delivery', value: 'DELIVERY' },
-                  ]}
-                />
-
-                {channel === 'MESA' && (
-                  <Group grow align="center">
-                    <Select
-                      label="Mesa"
-                      data={['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Mesa 5', 'Mesa 6']}
-                      value={table}
-                      onChange={v => v && setTable(v)}
-                      allowDeselect={false}
-                    />
-                    <Switch
-                      mt="md"
-                      label="Para llevar"
-                      checked={takeaway}
-                      onChange={e => setTakeaway(e.currentTarget.checked)}
-                    />
-                  </Group>
-                )}
-
-                <Divider label="Productos seleccionados" labelPosition="left" />
-
-                {cart.length === 0 ? (
-                  <Paper p="md" className="pos-surface-subtle" withBorder>
-                    <Text size="sm" c="dimmed" ta="center">
-                      Agrega productos desde la izquierda para armar el pedido.
-                    </Text>
-                  </Paper>
-                ) : (
-                  <Stack gap="xs" mah={240} className="pos-well" style={{ overflowY: 'auto' }}>
-                    {cart.map((it, idx) => (
-                      <Paper key={`${it.menuId}-${idx}`} p="xs" className="pos-order-item-card" data-tone="accent" withBorder>
-                        <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
-                          <Box style={{ flex: 1, minWidth: 0 }}>
-                            <Text size="xs" fw={700} lh={1.25}>
-                              {it.name}
-                            </Text>
-                            {it.extras?.length > 0 && (
-                              <Text size="11px" c="dimmed">
-                                + {it.extras.map(ex => ex.name).join(', ')}
-                              </Text>
-                            )}
-                            {it.flavors?.length > 0 && (
-                              <Text size="11px" c="dimmed">
-                                Sabores: {it.flavors.join(', ')}
-                              </Text>
-                            )}
-                            {it.fries && (
-                              <SauceChips
-                                value={noteSauces(it.note)}
-                                onChange={vals =>
-                                  setCart(prev =>
-                                    prev.map((row, i) => (i === idx ? { ...row, note: noteWithSauces(row.note, vals) } : row))
-                                  )
-                                }
-                              />
-                            )}
-                            {(it.fries ? noteWithoutSauces(it.note) : it.note) && (
-                              <NoteCallout mt={4}>Nota: {it.fries ? noteWithoutSauces(it.note) : it.note}</NoteCallout>
-                            )}
-                          </Box>
-                          <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-                            <ActionIcon
-                              variant="default"
-                              size="md"
-                              aria-label="Restar unidad"
-                              onClick={() =>
-                                setCart(prev =>
-                                  prev
-                                    .map((row, i) => (i === idx ? { ...row, qty: row.qty - 1 } : row))
-                                    .filter(row => row.qty > 0)
-                                )
-                              }
-                            >
-                              {it.qty <= 1 ? <IconTrash size={14} /> : <IconMinus size={14} />}
-                            </ActionIcon>
-                            <Text size="sm" fw={700} w={20} ta="center" className="pos-num">
-                              {it.qty}
-                            </Text>
-                            <ActionIcon
-                              variant="default"
-                              size="md"
-                              aria-label="Sumar unidad"
-                              onClick={() =>
-                                setCart(prev => prev.map((row, i) => (i === idx ? { ...row, qty: row.qty + 1 } : row)))
-                              }
-                            >
-                              <IconPlus size={14} />
-                            </ActionIcon>
-                          </Group>
-                        </Group>
-                      </Paper>
-                    ))}
-                  </Stack>
-                )}
-
-                <Divider label="Datos del cliente" labelPosition="left" />
-
-                <TextInput
-                  label="Nombre del cliente"
-                  required
-                  placeholder="Ej. Carlos"
-                  value={customer}
-                  onChange={e => setCustomer(e.currentTarget.value)}
-                />
-
-                {channel !== 'MESA' && (
-                  <TextInput
-                    label={channel === 'DELIVERY' ? 'Teléfono o WhatsApp (requerido)' : 'Teléfono (opcional)'}
-                    required={channel === 'DELIVERY'}
-                    placeholder="Ej. 958 123 456"
-                    value={phone}
-                    onChange={e => setPhone(e.currentTarget.value)}
-                  />
-                )}
-
-                {channel === 'DELIVERY' && (
-                  <>
-                    <TextInput
-                      label="Dirección exacta"
-                      required
-                      placeholder="Calle, número, distrito y referencia"
-                      value={address}
-                      onChange={e => setAddress(e.currentTarget.value)}
-                    />
-                    <Group grow>
-                      <Select
-                        label="Método si ya pagó"
-                        data={['Yape', 'Plin', 'Tarjeta']}
-                        value={paymentMethod}
-                        onChange={v => v && setPaymentMethod(v)}
-                        allowDeselect={false}
-                      />
-                      <TextInput
-                        label="N° operación (opcional)"
-                        placeholder="Ej. 123456"
-                        value={payRef}
-                        onChange={e => setPayRef(e.currentTarget.value)}
-                      />
-                    </Group>
-                  </>
-                )}
-
-                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-                  <NumberInput
-                    label="Táperes adicionales"
-                    min={0}
-                    max={99}
-                    value={manualTapers}
-                    onChange={v => setManualTapers(Number(v) || 0)}
-                  />
-                  <TextInput
-                    label="Nota del pedido"
-                    placeholder="Ej. Cremas aparte"
-                    value={note}
-                    onChange={e => setNote(e.currentTarget.value)}
-                  />
-                </SimpleGrid>
-
-                <Stack gap="sm" className="pos-cart-footer">
-                <Paper p="sm" className="pos-cash-expected-card" withBorder>
-                  <Group justify="space-between" mb={4}>
-                    <Text size="xs" opacity={0.85}>
-                      Táperes auto ({autoTapers}) + extras ({manualTapers})
-                    </Text>
-                    <Text size="xs" fw={700} className="pos-num">
-                      {money(totalTapers * 1)}
-                    </Text>
-                  </Group>
-                  <Group justify="space-between" align="baseline">
-                    <Text size="sm" fw={700}>
-                      Total a cobrar
-                    </Text>
-                    <Title order={2} fz={24} fw={800} className="pos-num pos-cash-expected-value">
-                      {money(pricing.total)}
-                    </Title>
-                  </Group>
-                </Paper>
-
-                <Button
-                  type="submit"
-                  size="md"
-                  h={46}
-                  loading={submitting}
-                  disabled={!cart.length}
-                  leftSection={<IconSend size={17} />}
-                >
-                  Enviar pedido
-                </Button>
-                </Stack>
-              </Stack>
-            </form>
-          </Card>
-        </Grid.Col>
-      </Grid>
+          <Stack gap="xs" className="pos-cart-foot">
+            {totalTapers > 0 && (
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">
+                  Táperes ({autoTapers} auto + {manualTapers})
+                </Text>
+                <Text size="xs" c="dimmed" className="pos-num">
+                  {money(totalTapers * 1)}
+                </Text>
+              </Group>
+            )}
+            <Group justify="space-between" align="baseline">
+              <Text size="sm" fw={700}>
+                Total
+              </Text>
+              <Text fz={26} fw={800} className="pos-num">
+                {money(pricing.total)}
+              </Text>
+            </Group>
+            <Button type="submit" size="md" h={52} loading={submitting} disabled={!cart.length} leftSection={<IconSend size={17} />}>
+              Enviar pedido
+            </Button>
+          </Stack>
+        </form>
+      </aside>
 
       <Modal
         opened={Boolean(customProduct)}
@@ -650,6 +707,6 @@ export function NewOrderView() {
           </Group>
         </Button>
       )}
-    </Stack>
+    </Box>
   );
 }

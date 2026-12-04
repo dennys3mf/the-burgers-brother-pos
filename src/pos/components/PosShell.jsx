@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ActionIcon,
   Alert,
@@ -19,7 +19,6 @@ import {
   Text,
   ThemeIcon,
   Title,
-  Tooltip,
   UnstyledButton,
   useComputedColorScheme,
   useMantineColorScheme,
@@ -35,14 +34,13 @@ import {
   IconCup,
   IconHistory,
   IconHome,
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
   IconLogout,
   IconMenu2,
   IconMoon,
   IconPackage,
   IconPlus,
   IconQrcode,
+  IconSelector,
   IconSettings,
   IconShieldCheck,
   IconSun,
@@ -62,8 +60,6 @@ import {
   getMoreDrawerGroups,
   renderNavBadgeText,
 } from '../../../public/pos/shell.js';
-
-const SIDEBAR_PREF_KEY = 'pos-sidebar-opened';
 
 const ICON_MAP = {
   home: IconHome,
@@ -118,13 +114,6 @@ export function PosShell({ children }) {
   const { toggleColorScheme } = useMantineColorScheme();
   const computedColorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true });
   const isDark = computedColorScheme === 'dark';
-  const [desktopOpened, setDesktopOpened] = useState(() => {
-    try {
-      return localStorage.getItem(SIDEBAR_PREF_KEY) !== '0';
-    } catch {
-      return true;
-    }
-  });
 
   const {
     staffArea,
@@ -154,16 +143,6 @@ export function PosShell({ children }) {
     staffArea,
   });
 
-  const toggleDesktop = () => {
-    setDesktopOpened(prev => {
-      const next = !prev;
-      try {
-        localStorage.setItem(SIDEBAR_PREF_KEY, next ? '1' : '0');
-      } catch {}
-      return next;
-    });
-  };
-
   const handleNavClick = id => {
     if (id === 'pedidos') setSelectedOrderId(null);
     navigate(id);
@@ -180,110 +159,13 @@ export function PosShell({ children }) {
 
   return (
     <AppShell
-      header={{ height: { base: 0, sm: 56 } }}
       navbar={{
         width: 272,
         breakpoint: 'sm',
-        collapsed: { mobile: true, desktop: !desktopOpened },
+        collapsed: { mobile: true, desktop: false },
       }}
       padding={{ base: 'sm', sm: 'lg' }}
     >
-      {/* Phones get no global header: each module's own compact bar is the only header (ModuleHeader). */}
-      <AppShell.Header px="lg" visibleFrom="sm">
-        <Group h="100%" justify="space-between" wrap="nowrap" gap="xs">
-          <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-            <Tooltip label={desktopOpened ? 'Ocultar barra lateral' : 'Mostrar barra lateral'}>
-              <ActionIcon
-                id="btn-toggle-desktop-sidebar"
-                variant="default"
-                size="lg"
-                visibleFrom="sm"
-                onClick={toggleDesktop}
-                aria-label={desktopOpened ? 'Ocultar barra lateral' : 'Mostrar barra lateral'}
-                aria-pressed={desktopOpened}
-              >
-                {desktopOpened ? <IconLayoutSidebarLeftCollapse size={20} /> : <IconLayoutSidebarLeftExpand size={20} />}
-              </ActionIcon>
-            </Tooltip>
-            <Box style={{ minWidth: 0 }}>
-              <Group gap="xs" align="center" wrap="nowrap">
-                <Text size="xs" c="dimmed" fw={600} lh={1.15} truncate>
-                  {headerMeta.contextText}
-                </Text>
-                {businessStatus && !businessStatus.open && (
-                  <Badge color="red" variant="light" size="sm" visibleFrom="xs">
-                    Local cerrado hoy
-                  </Badge>
-                )}
-              </Group>
-            </Box>
-          </Group>
-
-          <Group gap="sm" wrap="nowrap">
-            <Menu shadow="md" width={240} position="bottom-end" withinPortal>
-              <Menu.Target>
-                <Button
-                  variant="default"
-                  radius="xl"
-                  size="md"
-                  px="sm"
-                  rightSection={<IconChevronDown size={15} />}
-                  aria-label="Menú de cuenta"
-                >
-                  <Group gap="xs" wrap="nowrap">
-                    <Avatar color="brandGold" variant="filled" radius="xl" size="sm">
-                      {isAdmin ? 'N' : 'C'}
-                    </Avatar>
-                    <Box ta="left" visibleFrom="xs">
-                      <Text size="sm" fw={700} lh={1.1}>
-                        {isAdmin ? 'Nicol' : 'Cocina'}
-                      </Text>
-                      <Text size="xs" c="dimmed" lh={1.1}>
-                        {isAdmin ? 'Admin' : 'Preparación'}
-                      </Text>
-                    </Box>
-                  </Group>
-                </Button>
-              </Menu.Target>
-
-              <Menu.Dropdown>
-                <Menu.Label>{isAdmin ? 'Administración · Nicol' : 'Estaciones · Cocina y Barra'}</Menu.Label>
-                <Menu.Item
-                  id="header-theme-toggle"
-                  closeMenuOnClick={false}
-                  leftSection={isDark ? <IconMoon size={18} /> : <IconSun size={18} />}
-                  rightSection={
-                    <Switch
-                      size="xs"
-                      checked={isDark}
-                      readOnly
-                      tabIndex={-1}
-                      style={{ pointerEvents: 'none' }}
-                      aria-hidden="true"
-                    />
-                  }
-                  onClick={toggleColorScheme}
-                >
-                  Modo oscuro
-                </Menu.Item>
-                <Menu.Item
-                  id="header-sound-toggle"
-                  color={soundEnabled ? 'teal' : 'gray'}
-                  leftSection={soundEnabled ? <IconVolume size={18} /> : <IconVolumeOff size={18} />}
-                  onClick={toggleSound}
-                >
-                  {soundEnabled ? 'Sonido activo' : 'Silenciado'}
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item color="red" leftSection={<IconLogout size={18} />} onClick={handleSignOut}>
-                  Cerrar sesión
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        </Group>
-      </AppShell.Header>
-
       <AppShell.Navbar p="md">
         <AppShell.Section>
           <Group gap="sm" px="xs" py="xs">
@@ -293,7 +175,7 @@ export function PosShell({ children }) {
                 The Burgers Brother
               </Text>
               <Text size="xs" c="dimmed">
-                Sistema POS · Arequipa
+                {headerMeta.contextText}
               </Text>
             </Box>
           </Group>
@@ -332,6 +214,62 @@ export function PosShell({ children }) {
               </Box>
             ))}
           </Stack>
+        </AppShell.Section>
+
+        {/* Profile, theme, sound and sign-out live at the foot of the sidebar: there is no global header. */}
+        <AppShell.Section pt="sm" className="pos-sidebar-foot">
+          <Menu shadow="md" width={240} position="top-start" withinPortal>
+            <Menu.Target>
+              <UnstyledButton className="pos-sidebar-profile" aria-label="Menú de cuenta">
+                <Avatar color="brandGold" variant="filled" radius="xl" size={36}>
+                  {isAdmin ? 'N' : 'C'}
+                </Avatar>
+                <Box style={{ flex: 1, minWidth: 0 }}>
+                  <Text size="sm" fw={700} lh={1.2} truncate>
+                    {isAdmin ? 'Nicol' : 'Cocina'}
+                  </Text>
+                  <Text size="xs" c="dimmed" lh={1.2} truncate>
+                    {isAdmin ? 'Administradora' : 'Preparación'}
+                  </Text>
+                </Box>
+                <IconSelector size={16} opacity={0.6} />
+              </UnstyledButton>
+            </Menu.Target>
+
+            <Menu.Dropdown>
+              <Menu.Label>{isAdmin ? 'Administración · Nicol' : 'Estaciones · Cocina y Barra'}</Menu.Label>
+              <Menu.Item
+                id="header-theme-toggle"
+                closeMenuOnClick={false}
+                leftSection={isDark ? <IconMoon size={18} /> : <IconSun size={18} />}
+                rightSection={
+                  <Switch
+                    size="xs"
+                    checked={isDark}
+                    readOnly
+                    tabIndex={-1}
+                    style={{ pointerEvents: 'none' }}
+                    aria-hidden="true"
+                  />
+                }
+                onClick={toggleColorScheme}
+              >
+                Modo oscuro
+              </Menu.Item>
+              <Menu.Item
+                id="header-sound-toggle"
+                color={soundEnabled ? 'teal' : 'gray'}
+                leftSection={soundEnabled ? <IconVolume size={18} /> : <IconVolumeOff size={18} />}
+                onClick={toggleSound}
+              >
+                {soundEnabled ? 'Sonido activo' : 'Silenciado'}
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item color="red" leftSection={<IconLogout size={18} />} onClick={handleSignOut}>
+                Cerrar sesión
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
         </AppShell.Section>
       </AppShell.Navbar>
 

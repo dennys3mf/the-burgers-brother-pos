@@ -621,7 +621,8 @@ test('Mantine POS bundle compiles into public/pos-app and mounts exclusively on 
   assert.match(bundleJs, /unmountMantinePos/);
   assert.match(bundleJs, /Pendiente de confirmación/);
   assert.match(bundleJs, /Confirmar pago/);
-  assert.match(bundleJs, /btn-toggle-desktop-sidebar/);
+  // The sidebar is persistent (no global header to hold a collapse toggle); the profile sits at its foot.
+  assert.match(bundleJs, /pos-sidebar-profile/);
   assert.ok(!bundleJs.includes('Avisos sonoros ON'));
 
   const brandCss = readFileSync(new URL('../public/brand.css', import.meta.url), 'utf8');
@@ -978,7 +979,8 @@ test('Custom menu food & category SVG icons exist on disk for every catalog item
   assert.match(posUi, /export function PosFoodIcon/);
 
   const newOrderJsx = readFileSync(new URL('../src/pos/views/NewOrderView.jsx', import.meta.url), 'utf8');
-  assert.match(newOrderJsx, /<PosFoodIcon product=\{product\}/);
+  // Nuevo pedido draws a per-product SVG illustration (ProductArt) in its quick-select grid.
+  assert.match(newOrderJsx, /<ProductArt product=\{product\}/);
 
   const catalogJsx = readFileSync(new URL('../src/pos/views/CatalogView.jsx', import.meta.url), 'utf8');
   assert.match(catalogJsx, /<PosFoodIcon product=\{p\}/);

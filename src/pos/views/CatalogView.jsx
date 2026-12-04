@@ -196,7 +196,7 @@ export function CatalogView() {
                     )}
                   </Group>
                   {isAdmin && (
-                    <Button variant="light" size="xs" h={32} leftSection={<IconPencil size={14} />} onClick={() => openModal(p)}>
+                    <Button variant="default" size="xs" h={32} leftSection={<IconPencil size={14} />} onClick={() => openModal(p)}>
                       Editar
                     </Button>
                   )}

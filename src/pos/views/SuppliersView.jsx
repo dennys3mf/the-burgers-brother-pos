@@ -194,7 +194,7 @@ export function SuppliersView() {
                         </Button>
                       ) : (
                         <>
-                          <Button size="xs" variant="light" onClick={() => openSupModal(s)}>
+                          <Button size="xs" variant="default" onClick={() => openSupModal(s)}>
                             Editar
                           </Button>
                           <Button
@@ -258,7 +258,7 @@ export function SuppliersView() {
                                 </Button>
                               ) : (
                                 <>
-                                  <Button size="xs" variant="light" onClick={() => openSupModal(s)}>
+                                  <Button size="xs" variant="default" onClick={() => openSupModal(s)}>
                                     Editar
                                   </Button>
                                   <Button

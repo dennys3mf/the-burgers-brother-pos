@@ -166,7 +166,7 @@ export function KardexView() {
                           Corregido
                         </Badge>
                       ) : (
-                        <Button size="xs" variant="light" leftSection={<IconRotate size={14} />} onClick={() => setCorrTarget(m)}>
+                        <Button size="xs" variant="default" leftSection={<IconRotate size={14} />} onClick={() => setCorrTarget(m)}>
                           Corregir
                         </Button>
                       )}
@@ -232,7 +232,7 @@ export function KardexView() {
                               Corregido
                             </Badge>
                           ) : (
-                            <Button size="xs" variant="light" leftSection={<IconRotate size={14} />} onClick={() => setCorrTarget(m)}>
+                            <Button size="xs" variant="default" leftSection={<IconRotate size={14} />} onClick={() => setCorrTarget(m)}>
                               Corregir
                             </Button>
                           )}
