@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { onRequest } from '../functions/api/[[route]].js';
+import { onRequest as onMiddleware } from '../functions/_middleware.js';
 
 const migrations = new URL('../migrations/', import.meta.url);
 const origin = 'https://pos.example';
@@ -210,3 +211,98 @@ test('staff validators are scoped to their endpoint and role after authorization
   assert.equal((await call('/api/kitchen', { cookie: chef, headers: withTag(chefKitchenTag) })).status, 304);
   assert.equal((await call('/api/kitchen', { headers: withTag(chefKitchenTag) })).status, 401);
 });
+
+test('edge middleware blocks malware scanner probes and enforces security headers', async () => {
+  const nextOk = async () => new Response('{"ok":true}', { status: 200 });
+
+  for (const probePath of ['/.env', '/.git/config', '/wp-login.php', '/admin/shell.php', '/phpmyadmin/', '/webshell', '/cmd.sh']) {
+    const res = await onMiddleware({
+      request: new Request(origin + probePath, { method: 'GET' }),
+      next: nextOk,
+    });
+    assert.equal(res.status, 403, `expected 403 for ${probePath}`);
+    assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
+  }
+
+  for (const validAsset of ['/pos/shell.js', '/pos/views.js', '/pos/admin-views.js', '/pos-app/pos-app.js', '/vendor/qrcode.js', '/personal/login.js', '/brand.css']) {
+    const res = await onMiddleware({
+      request: new Request(origin + validAsset, { method: 'GET' }),
+      next: nextOk,
+    });
+    assert.equal(res.status, 200, `expected legitimate asset ${validAsset} not to be blocked`);
+  }
+
+  const traversalRes = await onMiddleware({
+    request: { method: 'GET', url: origin + '/%2e%2e/secret' },
+    next: nextOk,
+  });
+  assert.equal(traversalRes.status, 403);
+
+  const traceRes = await onMiddleware({
+    request: { method: 'TRACE', url: origin + '/' },
+    next: nextOk,
+  });
+  assert.equal(traceRes.status, 405);
+
+  const apiRes = await onMiddleware({
+    request: new Request(origin + '/api/health', { method: 'GET' }),
+    next: nextOk,
+  });
+  assert.equal(apiRes.status, 200);
+  assert.equal(apiRes.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(apiRes.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(apiRes.headers.get('X-Robots-Tag'), 'noindex, nofollow, noarchive');
+});
+
+test('public carta delivery order note and item notes persist verbatim into POS state and kitchen after approval', async t => {
+  const { call, signIn } = createFixture(t);
+  const admin = await signIn(adminPassword, 'admin');
+
+  const draft = {
+    id: crypto.randomUUID(),
+    channel: 'DELIVERY',
+    customer: 'Gabriel (Prueba)',
+    phone: '922466078',
+    location: { mode: 'gps', lat: -16.451426, lng: -71.528183, reference: 'Puerta con rejas' },
+    paymentMethod: '',
+    note: 'Cremas aparte',
+    items: [
+      {
+        menuId: 'm13',
+        qty: 1,
+        flavors: ['Crispy (Brothers)', 'Buffalo (Vuela y Pica)'],
+        note: 'Cremas: Mayonesa, Aceituna',
+      },
+    ],
+  };
+
+  const postRes = await call('/api/orders', { method: 'POST', body: draft });
+  assert.equal(postRes.status, 201);
+  const created = await postRes.json();
+  assert.equal(created.order.note, 'Cremas aparte');
+  assert.equal(created.order.items[0].note, 'Cremas: Mayonesa, Aceituna');
+
+  const stateRes = await call('/api/state', { cookie: admin });
+  assert.equal(stateRes.status, 200);
+  const { state } = await stateRes.json();
+  const saved = state.orders.find(o => o.id === draft.id);
+  assert.ok(saved, 'saved delivery order should be returned in POS /api/state');
+  assert.equal(saved.note, 'Cremas aparte');
+  assert.equal(saved.items[0].note, 'Cremas: Mayonesa, Aceituna');
+
+  const approveRes = await call(`/api/orders/${encodeURIComponent(draft.id)}/approve`, {
+    method: 'POST',
+    cookie: admin,
+    body: { verifiedPayment: true, paymentMethod: 'Yape' },
+  });
+  assert.equal(approveRes.status, 200);
+
+  const kitchenRes = await call('/api/kitchen', { cookie: admin });
+  assert.equal(kitchenRes.status, 200);
+  const kitchenData = await kitchenRes.json();
+  const prepOrder = kitchenData.orders.find(o => o.id === draft.id);
+  assert.ok(prepOrder);
+  assert.equal(prepOrder.note, 'Cremas aparte');
+  assert.equal(prepOrder.items[0].note, 'Cremas: Mayonesa, Aceituna');
+});
+

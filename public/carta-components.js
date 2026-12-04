@@ -1,4 +1,6 @@
 // Reusable Carta UI components and responsive geometry helpers.
+import { renderCategorySvg } from './menu-icons.js?v=20261203-ux-redesign-1';
+import { kitIconSvg } from './carta-iconos-publicos.js?v=20261203-ux-redesign-1';
 
 export const CARTA_CATEGORIES = [
   { index: 0, id: 'hamburguesas', label: 'Hamburguesas', icon: 'burger', listCategory: 'Hamburguesas' },
@@ -12,33 +14,40 @@ export const PAGE_ASPECT_RATIO = 559 / 790;
 export const SPREAD_ASPECT_RATIO = 1118 / 790;
 const MIN_SPREAD_LEAF_WIDTH = 355;
 
-export function burgerIconSvg(size = 24) {
-  return `
-    <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M5 10.5C5 6.8 8.1 4.5 12 4.5s7 2.3 7 6H5z" />
-      <path d="M4 13.5h16" />
-      <path d="M4.8 16.2c1.2.8 2.3.8 3.6 0 1.2-.8 2.4-.8 3.6 0 1.2.8 2.4.8 3.6 0 1.3-.8 2.4-.8 3.6 0" />
-      <path d="M5.5 18.8c0 1.1.9 1.7 2 1.7h9c1.1 0 2-.6 2-1.7H5.5z" />
-    </svg>`;
+export function burgerIconSvg(size = 32) {
+  return kitIconSvg('burger', { size }) || renderCategorySvg('hamburguesas', { size });
 }
 
+const CATEGORY_ICON_KEY_BY_NAME = {
+  burger: 'burger',
+  drumstick: 'wings',
+  'cup-soda': 'drink',
+  utensils: 'fries',
+  martini: 'cocktail',
+};
+
 function categoryIconMarkup(iconName) {
-  if (iconName === 'burger') return burgerIconSvg(20);
-  return `<i data-lucide="${iconName}" aria-hidden="true"></i>`;
+  const key = CATEGORY_ICON_KEY_BY_NAME[iconName];
+  if (key) return kitIconSvg(key, { size: 22 });
+  return renderCategorySvg('todos-los-productos', { size: 22 });
 }
 
 /**
  * Populates category navigation controls from CARTA_CATEGORIES so desktop
- * sidebar and mobile/tablet bottom sheet share one single source of truth.
+ * sidebar, mobile strip, and bottom sheet share one single source of truth.
  */
 export function renderCategoryNav(container, { variant = 'sidebar' } = {}) {
   if (!container) return;
   const isSheet = variant === 'sheet';
+  const isStrip = variant === 'strip';
   container.replaceChildren(...CARTA_CATEGORIES.map(category => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = isSheet ? 'carta-sheet-item' : 'carta-sidebar-item';
+    button.className = isSheet
+      ? 'carta-sheet-item'
+      : isStrip
+        ? 'carta-mobile-cat-pill'
+        : 'carta-sidebar-item';
     button.dataset.cartaCategoryPage = String(category.index);
     button.setAttribute('aria-pressed', 'false');
     button.innerHTML = `

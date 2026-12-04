@@ -3,7 +3,7 @@
  * Completely decoupled visually from Public Carta QR while sharing catalog, customization, and checkout services.
  */
 
-import { escapeHtml, money } from './views.js?v=20261128a';
+import { escapeHtml, money } from './views.js?v=20261202-admin-clarity-1';
 
 export const NP_CATEGORIES = [
   { id: 'Todos', label: 'Todos' },
@@ -137,7 +137,7 @@ export function renderNuevoPedidoShellHtml({ mode = 'MESA', mesa = 'Mesa 4', cat
                 <div id="np-delivery-box" class="pos-np-delivery-box" hidden>
                   <div class="checkout-delivery-head">
                     <i data-lucide="bike" aria-hidden="true"></i>
-                    <span>Datos de Delivery y pago previo</span>
+                    <span>Datos de entrega</span>
                   </div>
                   <div class="pos-np-field">
                     <label for="np-phone"><span>Teléfono o WhatsApp</span><span class="checkout-badge-req">Requerido</span></label>
@@ -180,14 +180,14 @@ export function renderNuevoPedidoShellHtml({ mode = 'MESA', mesa = 'Mesa 4', cat
                     </div>
                   </div>
                   <fieldset class="checkout-payment">
-                    <legend>Método de pago previo</legend>
+                    <legend>Método de pago (si ya pagó)</legend>
                     <div class="checkout-methods">
                       <button type="button" data-np-del-pay="Yape" class="del-pay-btn" aria-pressed="true">Yape</button>
                       <button type="button" data-np-del-pay="Plin" class="del-pay-btn" aria-pressed="false">Plin</button>
                       <button type="button" data-np-del-pay="Tarjeta" class="del-pay-btn" aria-pressed="false">Tarjeta <span>+5 %</span></button>
                     </div>
                     <div class="pos-np-field">
-                      <label for="np-pay-ref"><span>N° de operación o código</span><span class="checkout-badge-req">Requerido</span></label>
+                      <label for="np-pay-ref"><span>N° de operación o código</span><span>Opcional</span></label>
                       <input id="np-pay-ref" type="text" maxlength="80" autocomplete="off" placeholder="Ej. 123456">
                     </div>
                   </fieldset>

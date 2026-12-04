@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
@@ -16,7 +16,9 @@ import {
   renderNuevoPedidoCartItemsHtml
 } from '../public/pos/order-entry.js';
 import { MENU } from '../public/catalog.js';
+import { CATEGORY_ICON_PATHS, CATEGORY_SVG_INNER, resolveProductIconRelPath, resolvePublicIllustrationPath } from '../public/menu-icons.js';
 import { automaticTaperCount } from '../public/order-pricing.js';
+import { thermalReceiptText } from '../public/bixolon.js';
 
 import {
   resolveActiveNavId,
@@ -28,17 +30,21 @@ import {
   renderNavBadgeText
 } from '../public/pos/shell.js';
 
+import { preparationEntry } from '../public/staff-entry.js';
+import { computeReportInsights, renderReportsChartsGridHtml } from '../public/pos/report-charts.js';
 import {
   computeDashboardModel,
   renderDashboardHtml,
   renderAdminOrderListHtml,
   renderAdminOrderDetailHtml,
+  getOrderStatusMeta,
   filterIngredients,
   renderInventoryKpisHtml,
   renderInventoryRowsAndCards,
   filterKardexMovements,
   renderKardexRowsAndCards,
-  formatElapsedFromOrder
+  formatElapsedFromOrder,
+  formatOrderDateParts
 } from '../public/pos/views.js';
 
 import {
@@ -78,6 +84,13 @@ test('navigation shell strictly enforces Admin vs Cocina role permissions withou
   assert.equal(resolveActiveNavId({ role: 'qr' }), 'qr');
   assert.equal(renderNavBadgeText('pedidos', { pendingCount: 3 }), '3');
   assert.equal(getHeaderMeta('cocina', { prepFilter: 'ready' }).title, 'Cocina · Terminados');
+  const beforeMidnightMeta = getHeaderMeta('inicio', { now: new Date('2026-11-26T23:59:00-05:00') });
+  const afterMidnightMeta = getHeaderMeta('inicio', { now: new Date('2026-11-27T00:01:00-05:00') });
+  assert.notEqual(beforeMidnightMeta.contextText, afterMidnightMeta.contextText);
+  const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(htmlSrc, /function rolloverPosBusinessDay/);
+  assert.match(htmlSrc, /function checkMidnightRollover/);
+  assert.match(htmlSrc, /function pruneExpiredTrackedOrders/);
 });
 
 test('dashboard model orders real queue accurately and scopes financial cards strictly to Admin', () => {
@@ -218,7 +231,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(posUiCss, /\.pos-kpi-grid\.is-3\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
-  assert.match(html, /carta-publica\.css\?v=20261129-book-page-turn/);
+  assert.match(html, /carta-publica\.css\?v=20261203-ux-redesign-1/);
   assert.match(html, /function createCartaPageTurn/);
   assert.match(html, /function playCartaPageTurn/);
   assert.match(html, /duration: 420/);
@@ -230,7 +243,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /business-closed-modal-top[\s\S]*business-closed-pill[\s\S]*business-closed-x[\s\S]*business-closed-modal-body/);
   assert.doesNotMatch(html, /business-closed-pill-icon/);
   assert.match(html, /getElementById\('closed-modal-badge-label'\)\.textContent = badge/);
-  assert.match(html, /carta-publica-pedido\.css\?v=20261129-closed-modal-refine-4/);
+  assert.match(html, /carta-publica-pedido\.css\?v=20261203-ux-redesign-1/);
   assert.match(publicOrderCss, /body\[data-public-menu\]\s+\.business-closed-pill\s*\{[^}]*background:\s*var\(--menu-error\)/s);
   assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*border-inline-start:\s*0/);
   assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*margin-inline-start:\s*calc\(-1\.25rem - 1px\)/);
@@ -312,7 +325,7 @@ test('automatic takeaway packaging counts food units only and is not customer-ed
 test('cashbox reopening is separate from reopening the digital menu', () => {
   const clientUi = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(clientUi, /id="btn-reopen-shift"[^>]*>Reabrir Caja/);
-  assert.match(clientUi, /Reabrir Carta Digital Hoy/);
+  assert.match(clientUi, /Activar carta para clientes/);
   assert.match(clientUi, /api\/shifts\/reopen/);
 });
 
@@ -425,3 +438,634 @@ test('system sound defaults to enabled, persists mute override cleanly, and hand
   sounds.mute();
   assert.equal(sounds.isRunning(), false);
 });
+
+test('delivery WhatsApp checkout removes pre-payment fields, generates TBB tracking UI, and Nicole confirms payment into En preparación', () => {
+  assert.equal(getOrderStatusMeta({ channel: 'DELIVERY', status: 'POR_APROBAR' }).label, 'Pendiente de confirmación');
+  assert.equal(getOrderStatusMeta({ channel: 'DELIVERY', status: 'EN_COCINA' }).label, 'En preparación');
+  assert.equal(getOrderStatusMeta({ channel: 'MESA', status: 'POR_APROBAR' }).label, 'Por aprobar');
+
+  const pendingDeliveryHtml = renderAdminOrderDetailHtml(
+    {
+      id: 'd1', code: 'TBB-0001', channel: 'DELIVERY', table: '-', customer: 'Lucía',
+      phone: '958111222', address: 'Av. Ejército 120', status: 'POR_APROBAR',
+      paymentStatus: 'PENDIENTE', paymentMethod: 'Por confirmar', total: 15,
+      items: [{ name: 'Burger Classic', qty: 1, unitPrice: 14, station: 'COCINA' }]
+    },
+    { canEdit: true, canCancel: true, stationLabelFn: s => s, stationReadyFn: () => false, orderStationsFn: () => ['COCINA'] }
+  );
+  assert.match(pendingDeliveryHtml, /Pendiente de confirmación/);
+  assert.match(pendingDeliveryHtml, /Confirmar pago/);
+  assert.match(pendingDeliveryHtml, /Pago pendiente por confirmar/);
+  assert.ok(!pendingDeliveryHtml.includes('Aprobar e imprimir'));
+  assert.ok(!pendingDeliveryHtml.includes('Cobrar en caja'));
+
+  const prepDeliveryHtml = renderAdminOrderDetailHtml(
+    {
+      id: 'd1', code: 'TBB-0001', channel: 'DELIVERY', table: '-', customer: 'Lucía',
+      phone: '958111222', address: 'Av. Ejército 120', status: 'EN_COCINA',
+      paymentStatus: 'PAGADO', paymentMethod: 'Yape', total: 15,
+      items: [{ name: 'Burger Classic', qty: 1, unitPrice: 14, station: 'COCINA' }]
+    },
+    { canEdit: true, canCancel: true, stationLabelFn: s => s, stationReadyFn: () => false, orderStationsFn: () => ['COCINA'] }
+  );
+  assert.match(prepDeliveryHtml, /En preparación/);
+
+  const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const deliveryBlockMatch = htmlSrc.match(/id="client-delivery-fields"[\s\S]*?<label for="client-order-note"/);
+  assert.ok(deliveryBlockMatch, 'expected #client-delivery-fields block before client-order-note');
+  const deliveryBlock = deliveryBlockMatch[0];
+  assert.match(deliveryBlock, /id="client-phone"/);
+  assert.match(deliveryBlock, /id="btn-loc-gps"/);
+  assert.match(deliveryBlock, /id="btn-loc-manual"/);
+  assert.match(deliveryBlock, /id="client-address"/);
+  assert.match(deliveryBlock, /id="client-address-ref"/);
+  assert.ok(!deliveryBlock.includes('client-pay-ref'));
+  assert.ok(!deliveryBlock.includes('client-mobile-payment'));
+  assert.ok(!deliveryBlock.includes('Pago previo para delivery'));
+  assert.ok(!deliveryBlock.includes('N° de operación'));
+
+  assert.match(htmlSrc, /WHATSAPP_BUSINESS_PHONE\s*=\s*'51958656930'/);
+  assert.match(htmlSrc, /function buildDeliveryWhatsAppUrl\(order\)/);
+  assert.match(htmlSrc, /https:\/\/wa\.me\/\$\{WHATSAPP_BUSINESS_PHONE\}\?text=/);
+  assert.match(htmlSrc, /\^\(\?:BB\|TBB\)-\[A-Z0-9\]\{1,12\}\$/);
+  assert.match(htmlSrc, /id="confirm-modal-payment-method"/);
+  assert.equal(preparationEntry(new URLSearchParams('chef=TBB-0001')).get('chef'), '0001');
+});
+
+test('dashboard active orders show order date, expanded workspace hierarchy, and sound toggle inside account menu', () => {
+  assert.equal(formatOrderDateParts({ createdIso: '2026-12-01T23:48:00.000Z' }).date, '01/12/2026');
+  assert.equal(formatOrderDateParts({ businessDate: '2026-12-01' }).date, '01/12/2026');
+
+  const nowMs = Date.parse('2026-12-01T23:55:00.000Z');
+  const model = computeDashboardModel({
+    orders: [
+      {
+        id: 'd1',
+        code: 'TBB-0001',
+        channel: 'DELIVERY',
+        customer: 'Gabriel',
+        status: 'POR_APROBAR',
+        total: 16,
+        createdIso: '2026-12-01T23:53:00.000Z',
+        items: [{ station: 'COCINA', qty: 1 }]
+      }
+    ],
+    ingredients: []
+  }, { staffArea: 'admin', nowMs });
+  const dashHtml = renderDashboardHtml(model, { staffArea: 'admin' });
+  assert.match(dashHtml, /<th>Fecha<\/th>/);
+  assert.match(dashHtml, /01\/12\/2026/);
+  assert.match(dashHtml, /class="pos-section-sub"/);
+
+  const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const accountMenuMatch = htmlSrc.match(/id="header-account-menu"[\s\S]*?<button type="button" role="menuitem" data-pos-route="configuracion">/);
+  assert.ok(accountMenuMatch, 'expected #header-account-menu block');
+  assert.match(accountMenuMatch[0], /id="header-sound-toggle"/);
+  const topActionsBeforeAccount = htmlSrc.match(/class="pos-header-actions"[\s\S]*?class="pos-account-wrap"/);
+  assert.ok(topActionsBeforeAccount && !topActionsBeforeAccount[0].includes('id="header-sound-toggle"'));
+
+  const brandCss = readFileSync(new URL('../public/brand.css', import.meta.url), 'utf8');
+  assert.match(brandCss, /body\[data-staff-shell\] #view-modulos\.modules-page\s*\{[^}]*max-width:\s*min\(1560px,\s*100%\)/);
+  assert.match(brandCss, /\.pos-account-menu button\.pos-account-sound-item\[aria-pressed="true"\]/);
+});
+
+test('admin modules include plain-language guides and Caja labels its opening cash input clearly', () => {
+  const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(htmlSrc, /<h3>¿Cómo usar Caja\?<\/h3>/);
+  assert.match(htmlSrc, /<label class="pos-inline-label" for="shift-opening-input">Dinero inicial en caja \(S\/\)<\/label>/);
+  assert.match(htmlSrc, /Debe haber en caja/);
+  assert.match(htmlSrc, /Registrar gasto \/ salida/);
+  assert.match(htmlSrc, /<h3>Inventario de ingredientes e insumos<\/h3>/);
+  assert.match(htmlSrc, /<h3>Historial de movimientos de stock \(Kardex\)<\/h3>/);
+  assert.match(htmlSrc, /<h3>Proveedores y compras de mercadería<\/h3>/);
+  assert.match(htmlSrc, /<h3>Ajustes del sistema y sonido<\/h3>/);
+
+  const brandCss = readFileSync(new URL('../public/brand.css', import.meta.url), 'utf8');
+  assert.match(brandCss, /\.pos-module-guide\s*\{/);
+  assert.match(brandCss, /\.pos-inline-label\s*\{/);
+});
+
+test('reports render donut charts, hourly/timeline histograms, and top products diagram', () => {
+  const sampleReport = {
+    range: { period: 'day', startDate: '2026-12-02', endDate: '2026-12-02' },
+    byMethod: { Efectivo: 60, Yape: 40, Plin: 0, Tarjeta: 0 },
+    shifts: [{ businessDate: '2026-12-02', cashSales: 60, digitalSales: 40, expensesTotal: 15 }],
+    months: [],
+    orders: [
+      {
+        id: 'o1',
+        channel: 'MESA',
+        status: 'ENTREGADO',
+        total: 60,
+        createdIso: '2026-12-02T19:15:00-05:00',
+        items: [
+          { menuId: 'm1', name: 'Burger Classic', qty: 3, unitPrice: 14 },
+          { menuId: 'taper', name: 'Táper', qty: 1, unitPrice: 1 }
+        ]
+      },
+      {
+        id: 'o2',
+        channel: 'DELIVERY',
+        status: 'EN_COCINA',
+        total: 40,
+        createdIso: '2026-12-02T20:10:00-05:00',
+        items: [{ menuId: 'm4', name: 'Burger Royal', qty: 2, unitPrice: 20 }]
+      },
+      {
+        id: 'o3',
+        channel: 'RECOJO',
+        status: 'CANCELADO',
+        total: 50,
+        createdIso: '2026-12-02T20:20:00-05:00',
+        items: [{ menuId: 'm1', name: 'Burger Classic', qty: 4, unitPrice: 12.5 }]
+      }
+    ]
+  };
+
+  const insights = computeReportInsights(sampleReport);
+  assert.equal(insights.methodTotal, 100);
+  assert.deepEqual(insights.methodSlices.map(s => [s.key, s.pct]), [['Efectivo', 60], ['Yape', 40]]);
+  assert.deepEqual(insights.channelSlices.map(s => [s.key, s.count]), [['MESA', 1], ['DELIVERY', 1]]);
+  assert.equal(insights.hourlyBars.length, 2);
+  assert.equal(insights.topProducts[0].name, 'Burger Classic');
+  assert.equal(insights.topProducts[0].qty, 3);
+  assert.ok(!insights.topProducts.some(p => p.name === 'Táper'));
+
+  const dayChartsHtml = renderReportsChartsGridHtml(sampleReport);
+  assert.match(dayChartsHtml, /¿Cómo pagan los clientes\?/);
+  assert.match(dayChartsHtml, /¿Por dónde piden más\?/);
+  assert.match(dayChartsHtml, /Histograma por hora \(Hoy\)/);
+  assert.match(dayChartsHtml, /Productos más vendidos \(Top 5\)/);
+  assert.match(dayChartsHtml, /pos-donut-svg/);
+  assert.match(dayChartsHtml, /pos-histogram-svg/);
+
+  const weekChartsHtml = renderReportsChartsGridHtml({
+    ...sampleReport,
+    range: { period: 'week', startDate: '2026-11-30', endDate: '2026-12-06' }
+  });
+  assert.match(weekChartsHtml, /Histograma: Ventas vs Gastos/);
+
+  const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(htmlSrc, /id="reports-charts-grid"/);
+});
+
+test('Mantine POS bundle compiles into public/pos-app and mounts exclusively on staff routes without touching public menu', () => {
+  const bundleJsPath = new URL('../public/pos-app/pos-app.js', import.meta.url);
+  const bundleCssPath = new URL('../public/pos-app/pos-app.css', import.meta.url);
+  assert.equal(existsSync(bundleJsPath), true);
+  assert.equal(existsSync(bundleCssPath), true);
+
+  const bundleJs = readFileSync(bundleJsPath, 'utf8');
+  assert.match(bundleJs, /mountMantinePos/);
+  assert.match(bundleJs, /unmountMantinePos/);
+  assert.match(bundleJs, /Pendiente de confirmación/);
+  assert.match(bundleJs, /Confirmar pago/);
+  assert.match(bundleJs, /btn-toggle-desktop-sidebar/);
+  assert.ok(!bundleJs.includes('Avisos sonoros ON'));
+
+  const brandCss = readFileSync(new URL('../public/brand.css', import.meta.url), 'utf8');
+  assert.match(brandCss, /body\[data-mantine-pos\] #pos-app-shell/);
+
+  const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(htmlSrc, /id="mantine-pos-root"/);
+  assert.match(htmlSrc, /data-mantine-pos/);
+  assert.match(htmlSrc, /function activateMantinePos\(generation\)/);
+  assert.match(htmlSrc, /import\('\.\/pos-app\/pos-app\.js/);
+  assert.ok(!htmlSrc.includes('<link rel="stylesheet" href="./pos-app/pos-app.css'));
+});
+
+test('public site includes Restaurant SEO metadata, JSON-LD menu/FAQ, llms.txt, AI bot rules, and edge CSP security headers', () => {
+  const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(htmlSrc, /<meta name="description" content="[^"]*The Burgers Brother/);
+  const titleMatch = htmlSrc.match(/<title>([\s\S]*?)<\/title>/i);
+  const descMatch = htmlSrc.match(/<meta name="description" content="([^"]+)"/i);
+  assert.ok(titleMatch && titleMatch[1].trim().length <= 65, 'SEO <title> should stay <= 65 chars for Google/Bing');
+  assert.ok(descMatch && descMatch[1].length >= 120 && descMatch[1].length <= 160, 'SEO meta description should stay 120-160 chars for Google/Bing');
+  assert.doesNotMatch(htmlSrc, /<img\b[^>]*\balt=""/i, 'All <img> tags should have non-empty alt attributes');
+  assert.match(htmlSrc, /<meta property="og:title"/);
+  assert.match(htmlSrc, /<meta name="twitter:card"/);
+  assert.match(htmlSrc, /<meta name="geo\.region" content="PE-ARE"/);
+  assert.match(htmlSrc, /"@type":\s*"Restaurant"/);
+  assert.match(htmlSrc, /<h1>The Burgers Brother \(The Burgers Brothers\)/);
+  const firstStaticH1 = htmlSrc
+    .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+    .match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  assert.ok(firstStaticH1 && firstStaticH1[1].startsWith('The Burgers Brother'), 'first static <h1> must belong to the public restaurant page, not hidden POS markup');
+
+  const ldMatch = htmlSrc.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
+  assert.ok(ldMatch, 'expected JSON-LD script block in public/index.html');
+  const ld = JSON.parse(ldMatch[1]);
+  const restaurant = ld['@graph'].find(n => n['@type'] === 'Restaurant');
+  const faq = ld['@graph'].find(n => n['@type'] === 'FAQPage');
+  assert.ok(restaurant && faq);
+  assert.equal(restaurant.address.streetAddress, 'Av. José Carlos Mariátegui #201, 4 de octubre');
+  assert.equal(restaurant.address.addressLocality, 'Socabaya');
+  assert.equal(restaurant.address.postalCode, '04009');
+  assert.equal(restaurant.logo, 'https://theburgersbrother.com/logo-burgers-brother.webp');
+  assert.ok(restaurant.sameAs.includes('https://www.instagram.com/theburgersbrothersaqp/'));
+  assert.ok(restaurant.sameAs.includes('https://www.tiktok.com/@theburgersbrothers'));
+  assert.ok(restaurant.alternateName.includes('The Burgers Brothers'));
+  assert.ok(restaurant.alternateName.includes('The Burgers Brothers Aqp Sede Socabaya'));
+  assert.match(htmlSrc, /id="staff-roles"[^>]*data-nosnippet/);
+  assert.match(htmlSrc, /id="modal-qr"[^>]*data-nosnippet/);
+  assert.match(htmlSrc, /id="client-cart"[^>]*data-nosnippet/);
+  assert.equal(restaurant.openingHoursSpecification?.[0]?.opens, '15:00');
+  assert.equal(restaurant.openingHoursSpecification?.[0]?.closes, '22:00');
+  assert.equal(restaurant.openingHoursSpecification?.[0]?.dayOfWeek?.length, 6);
+  assert.match(htmlSrc, /href="\.\/apple-touch-icon\.png"/);
+  assert.match(htmlSrc, /<meta property="og:image" content="https:\/\/theburgersbrother\.com\/og-cover\.jpg"/);
+  assert.equal(existsSync(new URL('../public/og-cover.jpg', import.meta.url)), true);
+  assert.equal(existsSync(new URL('../public/apple-touch-icon.png', import.meta.url)), true);
+
+  const activeItems = MENU.filter(m => !m.retired);
+  const ldItemNames = new Set(
+    restaurant.hasMenu.hasMenuSection.flatMap(sec => sec.hasMenuItem.map(it => it.name))
+  );
+  const llmsTxt = readFileSync(new URL('../public/llms.txt', import.meta.url), 'utf8');
+  for (const item of activeItems) {
+    assert.ok(ldItemNames.has(item.name), `missing MenuItem in JSON-LD: ${item.name}`);
+    assert.ok(llmsTxt.includes(item.name), `missing item in public/llms.txt: ${item.name}`);
+    assert.ok(htmlSrc.includes(item.name), `missing semantic HTML menu item: ${item.name}`);
+  }
+  assert.match(llmsTxt, /Av\. José Carlos Mariátegui #201/);
+  assert.match(llmsTxt, /theburgersbrothersaqp/);
+  assert.match(llmsTxt, /15:00 a 22:00/);
+  assert.equal(
+    readFileSync(new URL('../public/8c4a2f7e91d34b60a5c8e1f4d7b2903c.txt', import.meta.url), 'utf8').trim(),
+    '8c4a2f7e91d34b60a5c8e1f4d7b2903c'
+  );
+
+  const personalSrc = readFileSync(new URL('../public/personal/index.html', import.meta.url), 'utf8');
+  assert.match(personalSrc, /<meta name="robots" content="noindex, nofollow, noarchive">/);
+
+  const robotsTxt = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
+  assert.match(robotsTxt, /Disallow: \/personal\//);
+  assert.match(robotsTxt, /OAI-SearchBot/);
+  assert.match(robotsTxt, /GPTBot/);
+  assert.match(robotsTxt, /PerplexityBot/);
+  assert.match(robotsTxt, /ClaudeBot/);
+  assert.match(robotsTxt, /Google-Extended/);
+  assert.match(robotsTxt, /Sitemap: https:\/\/theburgersbrother\.com\/sitemap\.xml/);
+
+  const sitemapXml = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
+  assert.match(sitemapXml, /<loc>https:\/\/theburgersbrother\.com\/<\/loc>/);
+  for (const slug of ['hamburguesas', 'alitas', 'salchipapas', 'cocteles', 'delivery']) {
+    assert.match(sitemapXml, new RegExp(`<loc>https://theburgersbrother\\.com/${slug}/</loc>`));
+    assert.match(htmlSrc, new RegExp(`href="/${slug}/"`), `index.html footer should link to /${slug}/ for Google sitelinks`);
+    assert.ok(
+      ld['@graph'].some(n => n['@type'] === 'SiteNavigationElement' && n.url === `https://theburgersbrother.com/${slug}/`),
+      `missing SiteNavigationElement for /${slug}/`
+    );
+    const subHtml = readFileSync(new URL(`../public/${slug}/index.html`, import.meta.url), 'utf8');
+    const subTitle = subHtml.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim() || '';
+    const subDesc = subHtml.match(/<meta name="description" content="([^"]+)"/i)?.[1] || '';
+    assert.ok(subTitle.length > 0 && subTitle.length <= 65, `${slug} title length ${subTitle.length} invalid`);
+    assert.ok(subDesc.length >= 120 && subDesc.length <= 160, `${slug} desc length ${subDesc.length} invalid`);
+    assert.match(subHtml, new RegExp(`<link rel="canonical" href="https://theburgersbrother\\.com/${slug}/"`));
+    assert.match(subHtml, /"@type":\s*"BreadcrumbList"/);
+    assert.doesNotMatch(subHtml, /<img\b[^>]*\balt=""/i);
+  }
+  assert.match(htmlSrc, /showMenuFormat\('list'\)/);
+  assert.match(htmlSrc, /id="carta-public-footer"/);
+  assert.equal(existsSync(new URL('../public/seo-pages.css', import.meta.url)), true);
+
+  assert.equal(existsSync(new URL('../public/.well-known/security.txt', import.meta.url)), true);
+
+  const headersCfg = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  assert.match(headersCfg, /X-Content-Type-Options: nosniff/);
+  assert.match(headersCfg, /X-Frame-Options: SAMEORIGIN/);
+  assert.match(headersCfg, /Strict-Transport-Security:/);
+  assert.match(headersCfg, /Content-Security-Policy: .*object-src 'none'/);
+  assert.match(headersCfg, /X-Robots-Tag: noindex, nofollow/);
+  assert.match(headersCfg, /\/llms\.txt/);
+});
+
+test('Mantine POS AppShell uses full screen width without legacy 90rem cap and DashboardView renders real KPI keys', () => {
+  const brandCss = readFileSync(new URL('../public/brand.css', import.meta.url), 'utf8');
+  assert.match(brandCss, /body:not\(\[data-public-menu\]\):not\(\[data-mantine-pos\]\):has\(#view-cliente:not\(\.hidden\)\)\s+main\s*\{\s*max-width:\s*90rem;/);
+  assert.match(brandCss, /body:not\(\[data-mantine-pos\]\)\s+main\s*\{/);
+
+  const posMantineCss = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
+  assert.match(posMantineCss, /#mantine-pos-root \.mantine-AppShell-main[\s\S]*max-width:\s*none;/);
+  assert.match(posMantineCss, /#mantine-pos-root \.mantine-Table-td \.mantine-Badge-root[\s\S]*max-width:\s*none;/);
+
+  const dashJsx = readFileSync(new URL('../src/pos/views/DashboardView.jsx', import.meta.url), 'utf8');
+  assert.match(dashJsx, /model\.pendingCount/);
+  assert.match(dashJsx, /model\.readyCount/);
+  assert.match(dashJsx, /model\.expectedCash/);
+  assert.doesNotMatch(dashJsx, /model\.(porAprobarCount|listosCount|criticalCount|todaySales)/);
+});
+
+test('Mantine POS supports comfortable Dark Mode by default with persistent Light/Dark switch in account menu', () => {
+  const posAppJsx = readFileSync(new URL('../src/pos/PosApp.jsx', import.meta.url), 'utf8');
+  assert.match(posAppJsx, /localStorageColorSchemeManager/);
+  assert.match(posAppJsx, /tbb-pos-color-scheme/);
+  assert.match(posAppJsx, /defaultColorScheme="dark"/);
+
+  const posShellJsx = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
+  assert.match(posShellJsx, /useMantineColorScheme/);
+  assert.match(posShellJsx, /id="header-theme-toggle"/);
+  assert.match(posShellJsx, /Modo oscuro/);
+
+  const posMainJsx = readFileSync(new URL('../src/pos/main.jsx', import.meta.url), 'utf8');
+  assert.match(posMainJsx, /removeAttribute\('data-mantine-color-scheme'\)/);
+
+  const posMantineCss = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
+  assert.match(posMantineCss, /\[data-mantine-color-scheme='dark'\] #mantine-pos-root[\s\S]*#111111/);
+  assert.match(posMantineCss, /\.pos-surface-subtle/);
+  assert.match(posMantineCss, /\.pos-order-item-card/);
+  assert.match(posMantineCss, /\.pos-cash-expected-card/);
+  assert.match(posMantineCss, /\.pos-accent-text/);
+
+  const themeJs = readFileSync(new URL('../src/pos/theme.js', import.meta.url), 'utf8');
+  assert.match(themeJs, /#efb342/);
+  assert.match(themeJs, /#111111/);
+  assert.match(themeJs, /#1c1c1c/);
+  assert.match(themeJs, /#f5eedc/);
+  assert.match(themeJs, /autoContrast:\s*true/);
+  assert.match(themeJs, /primaryColor:\s*'brandGold'/);
+});
+
+test('public order notes and item notes render consistently across POS views, modals, tracker fallback, and receipts', () => {
+  const dashJsx = readFileSync(new URL('../src/pos/views/DashboardView.jsx', import.meta.url), 'utf8');
+  assert.match(dashJsx, /Nota del pedido:/);
+
+  const ordersJsx = readFileSync(new URL('../src/pos/views/OrdersView.jsx', import.meta.url), 'utf8');
+  assert.match(ordersJsx, /Nota del pedido:/);
+  assert.match(ordersJsx, /noteSnippet/);
+
+  const modalsJsx = readFileSync(new URL('../src/pos/components/OrderModals.jsx', import.meta.url), 'utf8');
+  assert.match(modalsJsx, /Nota del pedido: \{order\.note\}/);
+  assert.match(modalsJsx, /Nota: \{it\.note\}/);
+
+  const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /return \{ id, code, status, channel, table, total, businessDate, note: order\.note \|\| '' \}/);
+  assert.match(indexHtml, /Nota del pedido: \$\{o\.note\}/);
+
+  const receiptPdfJs = readFileSync(new URL('../public/receipt-pdf.js', import.meta.url), 'utf8');
+  assert.match(receiptPdfJs, /Nota del pedido: ' \+ order\.note/);
+  assert.match(receiptPdfJs, /Nota: ' \+ item\.note/);
+
+  const receiptTxt = thermalReceiptText(
+    {
+      boletaNum: 'B001-0001',
+      code: 'TBB-0001',
+      channel: 'DELIVERY',
+      customer: 'Gabriel (Prueba)',
+      address: 'GPS: Puerta con rejas',
+      total: 16,
+      paymentMethod: 'Yape',
+      paymentStatus: 'PAGADO',
+      note: 'Cremas aparte',
+      items: [
+        {
+          name: 'Alitas Vuela y Pica',
+          qty: 1,
+          unitPrice: 15,
+          flavors: ['Buffalo'],
+          extras: [],
+          note: 'Cremas: Mayonesa, Aceituna',
+        },
+        { name: 'Táper', qty: 1, unitPrice: 1, flavors: [], extras: [], note: '' },
+      ],
+    },
+    '02/12/2026 8:00 p. m.'
+  );
+  assert.match(receiptTxt, /Sabores: Buffalo/);
+  assert.match(receiptTxt, /Nota: Cremas: Mayonesa, Aceituna/);
+  assert.match(receiptTxt, /Nota del pedido: Cremas aparte/);
+});
+
+test('Mantine mobile layout provides thumb bottom navigation, Más drawer, card stack on Dashboard, and master-detail Orders flow', () => {
+  const posShellJsx = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
+  assert.match(posShellJsx, /AppShell\.Footer/);
+  assert.match(posShellJsx, /getMobileBottomItems/);
+  assert.match(posShellJsx, /getMoreDrawerGroups/);
+  assert.match(posShellJsx, /id="btn-mobile-more"/);
+  assert.match(posShellJsx, /Todos los módulos/);
+  assert.match(posShellJsx, /pos-drawer-sheet/);
+  assert.match(posShellJsx, /pos-drawer-hero-tile/);
+  assert.match(posShellJsx, /pos-drawer-tile/);
+
+  const dashJsx = readFileSync(new URL('../src/pos/views/DashboardView.jsx', import.meta.url), 'utf8');
+  assert.match(dashJsx, /hiddenFrom="sm"[\s\S]*Nuevo pedido/);
+  assert.match(dashJsx, /<Stack hiddenFrom="sm"/);
+
+  const ordersJsx = readFileSync(new URL('../src/pos/views/OrdersView.jsx', import.meta.url), 'utf8');
+  assert.match(ordersJsx, /isMobileLayout/);
+  assert.match(ordersJsx, /mobileShowDetail/);
+  assert.match(ordersJsx, /Volver a pedidos/);
+
+  const newOrderJsx = readFileSync(new URL('../src/pos/views/NewOrderView.jsx', import.meta.url), 'utf8');
+  assert.match(newOrderJsx, /pos-mobile-cart-jump/);
+  assert.match(newOrderJsx, /IntersectionObserver/);
+
+  const cajaJsx = readFileSync(new URL('../src/pos/views/CajaView.jsx', import.meta.url), 'utf8');
+  assert.match(cajaJsx, /pos-caja-divider-col/);
+});
+
+test('Light mode uses Warm Ivory & Toasted Amber ergonomic palette across theme, CSS, and charts', () => {
+  const themeJs = readFileSync(new URL('../src/pos/theme.js', import.meta.url), 'utf8');
+  assert.match(themeJs, /burgersWarmGray/);
+  assert.match(themeJs, /posCssVariablesResolver/);
+  assert.match(themeJs, /#faf6ee/);
+  assert.match(themeJs, /#2b241e/);
+  assert.match(themeJs, /#6b5f53/);
+  assert.match(themeJs, /#d99b38/);
+  assert.match(themeJs, /#824e0d/);
+  assert.match(themeJs, /#8c530d/);
+  assert.match(themeJs, /autoContrast:\s*true/);
+
+  const posAppJsx = readFileSync(new URL('../src/pos/PosApp.jsx', import.meta.url), 'utf8');
+  assert.match(posAppJsx, /cssVariablesResolver=\{posCssVariablesResolver\}/);
+
+  const posCss = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
+  assert.match(posCss, /#efe9df/);
+  assert.match(posCss, /#faf6ee/);
+  assert.match(posCss, /#f1ebe0/);
+  assert.match(posCss, /\.pos-cash-expected-card[\s\S]*#f6ead2[\s\S]*#efe0be/);
+  assert.match(posCss, /#e8e0d2/);
+
+  const shellJsx = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
+  assert.match(shellJsx, /Avatar color="brandGold"/);
+
+  const cajaJsx = readFileSync(new URL('../src/pos/views/CajaView.jsx', import.meta.url), 'utf8');
+  assert.match(cajaJsx, /brandGold\.4['"]\s*:\s*['"]brandGold\.6/);
+
+  const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /20261203-icons-1/);
+});
+
+test('All POS modules implement unified visual hierarchy, note callouts, sticky panels, and mobile card views', () => {
+  const posUi = readFileSync(new URL('../src/pos/components/PosUi.jsx', import.meta.url), 'utf8');
+  assert.match(posUi, /export function ModuleHeader/);
+  assert.match(posUi, /export function KpiStatCard/);
+  assert.match(posUi, /export function ToolbarCard/);
+  assert.match(posUi, /export function NoteCallout/);
+  assert.match(posUi, /export function EmptyState/);
+
+  const posCss = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
+  assert.match(posCss, /\.pos-well/);
+  assert.match(posCss, /\.pos-kpi-card/);
+  assert.match(posCss, /\.pos-note-callout/);
+  assert.match(posCss, /\.pos-toolbar/);
+  assert.match(posCss, /\.pos-sticky-aside/);
+
+  for (const rel of [
+    '../src/pos/views/DashboardView.jsx',
+    '../src/pos/views/OrdersView.jsx',
+    '../src/pos/views/NewOrderView.jsx',
+    '../src/pos/views/KitchenView.jsx',
+    '../src/pos/views/CatalogView.jsx',
+    '../src/pos/views/CajaView.jsx',
+    '../src/pos/views/InventoryView.jsx',
+    '../src/pos/views/KardexView.jsx',
+    '../src/pos/views/SuppliersView.jsx',
+    '../src/pos/views/AttendanceView.jsx',
+    '../src/pos/views/QrView.jsx',
+    '../src/pos/views/SettingsAndRolesView.jsx',
+  ]) {
+    const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.match(src, /ModuleHeader/, `${rel} should use ModuleHeader`);
+    assert.doesNotMatch(src, /['"]blue['"]/, `${rel} should not emit raw blue Mantine badges`);
+  }
+
+  for (const mobileTableView of [
+    '../src/pos/views/CajaView.jsx',
+    '../src/pos/views/InventoryView.jsx',
+    '../src/pos/views/KardexView.jsx',
+    '../src/pos/views/SuppliersView.jsx',
+    '../src/pos/views/AttendanceView.jsx',
+  ]) {
+    const src = readFileSync(new URL(mobileTableView, import.meta.url), 'utf8');
+    assert.match(src, /hiddenFrom="sm"[\s\S]*visibleFrom="sm"/, `${mobileTableView} should render mobile card stack and desktop table`);
+  }
+});
+
+test('Custom menu food & category SVG icons exist on disk for every catalog item and render across public menu and POS', () => {
+  for (const product of MENU) {
+    const relPath = resolveProductIconRelPath(product);
+    assert.equal(
+      existsSync(new URL(`../public/icons/svg-dorado/${relPath}`, import.meta.url)),
+      true,
+      `missing svg-dorado asset for ${product.id} (${relPath})`
+    );
+    assert.equal(
+      existsSync(new URL(`../public/icons/svg-currentcolor/${relPath}`, import.meta.url)),
+      true,
+      `missing svg-currentcolor asset for ${product.id} (${relPath})`
+    );
+  }
+
+  for (const relPath of Object.values(CATEGORY_ICON_PATHS)) {
+    assert.equal(existsSync(new URL(`../public/icons/svg-dorado/${relPath}`, import.meta.url)), true);
+    assert.equal(existsSync(new URL(`../public/icons/svg-currentcolor/${relPath}`, import.meta.url)), true);
+  }
+  assert.equal(Object.keys(CATEGORY_SVG_INNER).length, 6);
+
+  const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /resolveProductIconPath/);
+  assert.match(indexHtml, /carta-product-icon-wrap/);
+  assert.match(indexHtml, /cust-icon-img/);
+  assert.match(indexHtml, /renderCategorySvg\('todos-los-productos'/);
+
+  const cartaComp = readFileSync(new URL('../public/carta-components.js', import.meta.url), 'utf8');
+  assert.match(cartaComp, /renderCategorySvg/);
+
+  const posUi = readFileSync(new URL('../src/pos/components/PosUi.jsx', import.meta.url), 'utf8');
+  assert.match(posUi, /export function PosFoodIcon/);
+
+  const newOrderJsx = readFileSync(new URL('../src/pos/views/NewOrderView.jsx', import.meta.url), 'utf8');
+  assert.match(newOrderJsx, /<PosFoodIcon product=\{product\}/);
+
+  const catalogJsx = readFileSync(new URL('../src/pos/views/CatalogView.jsx', import.meta.url), 'utf8');
+  assert.match(catalogJsx, /<PosFoodIcon product=\{p\}/);
+});
+
+test('POS modules eliminate duplicate headers, redundant nav/counters, and useless empty-state actions', () => {
+  const posShell = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(posShell, /\{headerMeta\.title\}/);
+
+  const posUi = readFileSync(new URL('../src/pos/components/PosUi.jsx', import.meta.url), 'utf8');
+  assert.match(posUi, /<Title order=\{1\}/);
+
+  const kitchen = readFileSync(new URL('../src/pos/views/KitchenView.jsx', import.meta.url), 'utf8');
+  assert.match(kitchen, /station === 'BARRA' \? IconCup : IconChefHat/);
+  assert.match(kitchen, /Pendientes \(\$\{pendingOrders\.length\}\)/);
+  assert.match(kitchen, /Terminados \(\$\{readyOrders\.length\}\)/);
+  assert.match(kitchen, /\{pendingOrders\.length > 0 &&/);
+  assert.doesNotMatch(kitchen, /setRouteState\(prev => \(\{ \.\.\.prev, prepStation: v \}\)\)/);
+
+  const orders = readFileSync(new URL('../src/pos/views/OrdersView.jsx', import.meta.url), 'utf8');
+  assert.match(orders, /\{filtered\.length === 0 \? \(\s*<Card p="xl">\s*<EmptyState/);
+
+  const attendance = readFileSync(new URL('../src/pos/views/AttendanceView.jsx', import.meta.url), 'utf8');
+  assert.match(attendance, /disabled=\{employees\.length === 0 \|\| !empId\}/);
+
+  const kardex = readFileSync(new URL('../src/pos/views/KardexView.jsx', import.meta.url), 'utf8');
+  assert.match(kardex, /disabled=\{filtered\.length === 0\} onClick=\{exportCsv\}/);
+
+  const inventory = readFileSync(new URL('../src/pos/views/InventoryView.jsx', import.meta.url), 'utf8');
+  assert.match(inventory, /disabled=\{activeIngredients\.length === 0\} onClick=\{openRecipes\}/);
+});
+
+test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gold for primary CTAs', () => {
+  const theme = readFileSync(new URL('../src/pos/theme.js', import.meta.url), 'utf8');
+  assert.match(theme, /--pos-card-shadow['"]?:\s*['"]none['"]/);
+  assert.match(theme, /shadow:\s*['"]none['"]/);
+
+  const posCss = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(posCss, /border-left-width:\s*[34]px/);
+  assert.doesNotMatch(posCss, /border-left:\s*[34]px/);
+
+  const posUi = readFileSync(new URL('../src/pos/components/PosUi.jsx', import.meta.url), 'utf8');
+  assert.match(posUi, /iconColor\s*=\s*['"]gray['"]/);
+  assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
+
+  const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /pos-app\.css\?v=20261203-flat-ui-1/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261203-flat-ui-1/);
+});
+
+test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
+  for (const product of MENU.filter(item => !item.retired)) {
+    const relUrl = resolvePublicIllustrationPath(product);
+    assert.match(relUrl, /^\.\/illustrations\/[a-z0-9-]+\.svg$/);
+    const diskUrl = new URL(`../public/${relUrl.slice(2)}`, import.meta.url);
+    assert.equal(existsSync(diskUrl), true, `missing illustration for ${product.id}: ${relUrl}`);
+  }
+
+  const publicCss = readFileSync(new URL('../public/carta-publica.css', import.meta.url), 'utf8');
+  assert.match(publicCss, /--menu-bg:\s*#121212/);
+  assert.match(publicCss, /--menu-surface:\s*#1c1c1c/);
+  assert.match(publicCss, /--menu-elevated:\s*#242424/);
+  assert.match(publicCss, /--menu-primary:\s*#f0b445/);
+  assert.match(publicCss, /--menu-on-primary:\s*#17130b/);
+  assert.match(publicCss, /--menu-text:\s*#f5f0e6/);
+  assert.match(publicCss, /--menu-muted:\s*#b2aea5/);
+  assert.match(publicCss, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(publicCss, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(publicCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+
+  const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /showMenuFormat\('list'\)/);
+  assert.match(indexHtml, /id="public-mobile-cats"/);
+  assert.match(indexHtml, /id="public-mobile-cart-bar"/);
+  assert.match(indexHtml, /id="btn-carta-zoom"/);
+  assert.match(indexHtml, /id="btn-reset-public-search"/);
+  assert.match(indexHtml, /clientCategory:\s*'Hamburguesas'/);
+  assert.match(indexHtml, /<footer id="carta-public-footer"/);
+  assert.match(indexHtml, /resolvePublicIllustrationPath/);
+  assert.match(indexHtml, /carta-publica\.css\?v=20261203-ux-redesign-1/);
+  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261203-ux-redesign-1/);
+
+  const iconMod = readFileSync(new URL('../public/carta-iconos-publicos.js', import.meta.url), 'utf8');
+  assert.match(iconMod, /stroke-width="1\.7"/);
+  assert.match(iconMod, /viewBox="0 0 24 24"/);
+});
+
+
+
+
+
+

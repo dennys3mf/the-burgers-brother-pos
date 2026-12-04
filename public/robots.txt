@@ -1,0 +1,71 @@
+User-agent: *
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /personal/
+Disallow: /api/
+Disallow: /pos/
+Disallow: /pos-app/
+
+Sitemap: https://theburgersbrother.com/sitemap.xml

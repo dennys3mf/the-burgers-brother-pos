@@ -637,3 +637,202 @@ test('inventory CRUD archives safely and Kardex corrects with an immutable count
   assert.equal((await call(`/api/inventory/ingredients/${encodeURIComponent(ingredient.id)}/restore`, { method: 'POST', cookie: admin, body: {} })).status, 200);
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM kardex_movements WHERE correction_of = ?').get(originalMovement.id).count, 1);
 });
+
+test('previous-day orders reset to 0 in POS and kitchen at 00:00 Lima while preserving historical reports', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 23:40 Lima (UTC-5) = 2026-11-27T04:40:00.000Z
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T04:40:00.000Z') });
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', {
+    method: 'POST', cookie: admin, body: { openingAmount: 50 }
+  })).status, 200);
+
+  // Create 4 orders across different lifecycle states on 2026-11-26
+  const unapprovedId = crypto.randomUUID();
+  const cookingUnpaidId = crypto.randomUUID();
+  const deliveryPaidUndispatchedId = crypto.randomUUID();
+  const deliveredId = crypto.randomUUID();
+
+  for (const body of [
+    { id: unapprovedId, channel: 'MESA', table: 'Mesa 1', customer: 'Draft', items: [{ menuId: 'm1', qty: 1 }] },
+    { id: cookingUnpaidId, channel: 'MESA', table: 'Mesa 2', customer: 'Mario', items: [{ menuId: 'm1', qty: 1 }] },
+    { id: deliveryPaidUndispatchedId, channel: 'DELIVERY', customer: 'Ana', phone: '999888777', address: 'Av. Lima 10', payRef: 'OP-99', paymentMethod: 'Yape', items: [{ menuId: 'm1', qty: 1 }] },
+    { id: deliveredId, channel: 'MESA', table: 'Mesa 3', customer: 'Luis', items: [{ menuId: 'm45', qty: 1 }] }
+  ]) {
+    assert.equal((await call('/api/orders', { method: 'POST', body })).status, 201);
+  }
+
+  assert.equal((await call(`/api/orders/${cookingUnpaidId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal((await call(`/api/orders/${deliveryPaidUndispatchedId}/approve`, { method: 'POST', cookie: admin, body: { verifiedPayment: true } })).status, 200);
+  assert.equal((await call('/api/kitchen/complete', { method: 'POST', cookie: admin, body: { id: deliveryPaidUndispatchedId, station: 'COCINA' } })).status, 200);
+  assert.equal((await call(`/api/orders/${deliveredId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal((await call('/api/kitchen/complete', { method: 'POST', cookie: admin, body: { id: deliveredId, station: 'BARRA' } })).status, 200);
+  assert.equal((await call(`/api/orders/${deliveredId}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Efectivo' } })).status, 200);
+
+  // Setup Chef session and verify all Day 1 orders are visible before midnight
+  const chefPw = 'cocina-midnight-test';
+  assert.equal((await call('/api/access/chef', { method: 'PUT', cookie: admin, body: { password: chefPw } })).status, 200);
+  const chefLogin = await call('/api/session', { method: 'POST', body: { password: chefPw, role: 'chef' } });
+  const chef = chefLogin.headers.get('Set-Cookie').split(';')[0];
+
+  const day1StateRes = await call('/api/state', { cookie: admin });
+  assert.equal(day1StateRes.status, 200);
+  const day1StateTag = day1StateRes.headers.get('ETag');
+  const day1State = await day1StateRes.json();
+  assert.equal(day1State.state.orders.length, 4);
+
+  const day1KitchenRes = await call('/api/kitchen', { cookie: chef });
+  assert.equal(day1KitchenRes.status, 200);
+  const day1KitchenTag = day1KitchenRes.headers.get('ETag');
+  const day1Kitchen = await day1KitchenRes.json();
+  assert.equal(day1Kitchen.orders.length, 4);
+
+  // Cross midnight -> Friday 2026-11-27 00:00:05 Lima (05:00:05Z)
+  t.mock.timers.setTime(Date.parse('2026-11-27T05:00:05.000Z'));
+
+  // Even with Day 1 ETags, /api/state and /api/kitchen must invalidate and return 0 orders
+  const day2StateRes = await call('/api/state', { cookie: admin, headers: { 'If-None-Match': day1StateTag } });
+  assert.equal(day2StateRes.status, 200);
+  const day2State = await day2StateRes.json();
+  assert.equal(day2State.businessStatus.businessDate, '2026-11-27');
+  assert.equal(day2State.state.orders.length, 0);
+  assert.equal(day2State.activeShift, null);
+  assert.equal(day2State.lastClosedShift.businessDate, '2026-11-26');
+  assert.equal(day2State.lastClosedShift.status, 'AUTO_CLOSED');
+  assert.equal(day2State.lastClosedShift.ordersCount, 2);
+
+  const day2KitchenRes = await call('/api/kitchen', { cookie: chef, headers: { 'If-None-Match': day1KitchenTag } });
+  assert.equal(day2KitchenRes.status, 200);
+  const day2KitchenTag = day2KitchenRes.headers.get('ETag');
+  const day2Kitchen = await day2KitchenRes.json();
+  assert.equal(day2Kitchen.businessDate, '2026-11-27');
+  assert.equal(day2Kitchen.orders.length, 0);
+
+  const day2OrdersRes = await (await call('/api/orders', { cookie: admin })).json();
+  assert.equal(day2OrdersRes.orders.length, 0);
+
+  // Expired unpaid orders from yesterday are marked CANCELADO; paid undispatched order becomes ENTREGADO
+  assert.equal((await (await call(`/api/orders/${unapprovedId}`)).json()).status, 'CANCELADO');
+  assert.equal((await (await call(`/api/orders/${cookingUnpaidId}`)).json()).status, 'CANCELADO');
+  assert.equal((await (await call(`/api/orders/${deliveryPaidUndispatchedId}`)).json()).status, 'ENTREGADO');
+  assert.equal((await call(`/api/orders/${unapprovedId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 409);
+
+  // Historical D1 reports for yesterday remain completely intact
+  const prevReport = await (await call('/api/reports?period=day&date=2026-11-26', { cookie: admin })).json();
+  assert.equal(prevReport.summary.ordersCount, 2);
+  assert.equal(prevReport.summary.cancelledCount, 2);
+  assert.equal(prevReport.orders.length, 4);
+
+  // Day 2 receives 1 order and closes shift manually BEFORE midnight -> Kitchen ETag still resets at 00:00 Day 3
+  const friId = crypto.randomUUID();
+  assert.equal((await call('/api/orders', {
+    method: 'POST',
+    body: { id: friId, channel: 'MESA', table: 'Mesa 4', customer: 'Sofia', items: [{ menuId: 'm45', qty: 1 }] }
+  })).status, 201);
+  assert.equal((await call(`/api/orders/${friId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal((await call('/api/kitchen/complete', { method: 'POST', cookie: admin, body: { id: friId, station: 'BARRA' } })).status, 200);
+  assert.equal((await call(`/api/orders/${friId}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Efectivo' } })).status, 200);
+  assert.equal((await call('/api/shifts/close', { method: 'POST', cookie: admin, body: { countedCash: 5 } })).status, 200);
+
+  const day2KitchenAfterClose = await call('/api/kitchen', { cookie: chef, headers: { 'If-None-Match': day2KitchenTag } });
+  assert.equal(day2KitchenAfterClose.status, 200);
+  const day2KitchenClosedTag = day2KitchenAfterClose.headers.get('ETag');
+  assert.equal((await day2KitchenAfterClose.json()).orders.length, 1);
+
+  // Advance across midnight to Saturday 2026-11-28 00:00:02 Lima (no open shift existed) -> still resets to 0!
+  t.mock.timers.setTime(Date.parse('2026-11-28T05:00:02.000Z'));
+  const day3Admin = await signInAdmin();
+  const day3Chef = (await call('/api/session', { method: 'POST', body: { password: chefPw, role: 'chef' } })).headers.get('Set-Cookie').split(';')[0];
+  const day3KitchenRes = await call('/api/kitchen', { cookie: day3Chef, headers: { 'If-None-Match': day2KitchenClosedTag } });
+  assert.equal(day3KitchenRes.status, 200);
+  assert.equal((await day3KitchenRes.json()).orders.length, 0);
+  const day3State = await (await call('/api/state', { cookie: day3Admin })).json();
+  assert.equal(day3State.state.orders.length, 0);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM pos_orders').get().cnt, 5);
+});
+
+test('delivery checkout saves before WhatsApp with sequential TBB- code, no payment ref required, and Confirmar pago transitions to EN_COCINA', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T20:00:00.000Z') });
+  const admin = await signInAdmin();
+
+  // Public Delivery order without payRef or paymentMethod succeeds with sequential TBB-0001 code
+  const del1Id = crypto.randomUUID();
+  const payload1 = {
+    id: del1Id,
+    channel: 'DELIVERY',
+    customer: 'Lucía Paredes',
+    phone: '958111222',
+    address: 'Calle Mercaderes 220',
+    location: { mode: 'manual' },
+    items: [{ menuId: 'm1', qty: 1 }]
+  };
+  const res1 = await call('/api/orders', { method: 'POST', body: payload1 });
+  assert.equal(res1.status, 201);
+  const body1 = await res1.json();
+  assert.equal(body1.order.code, 'TBB-0001');
+  assert.equal(body1.order.status, 'POR_APROBAR');
+  assert.equal(body1.order.address, 'Calle Mercaderes 220');
+  assert.equal(body1.order.phone, '958111222');
+
+  // Idempotent retry with same order ID returns TBB-0001 without skipping sequence numbers
+  const retry1 = await call('/api/orders', { method: 'POST', body: payload1 });
+  assert.equal(retry1.status, 201);
+  assert.equal((await retry1.json()).order.code, 'TBB-0001');
+
+  // Second Delivery order with GPS coordinates allocates TBB-0002 (no gaps)
+  const del2Id = crypto.randomUUID();
+  const res2 = await call('/api/orders', {
+    method: 'POST',
+    body: {
+      id: del2Id,
+      channel: 'DELIVERY',
+      customer: 'Mateo Díaz',
+      phone: '958333444',
+      location: { mode: 'gps', lat: -16.409047, lng: -71.537451, reference: 'Puerta verde' },
+      items: [{ menuId: 'm1', qty: 1 }]
+    }
+  });
+  assert.equal(res2.status, 201);
+  const body2 = await res2.json();
+  assert.equal(body2.order.code, 'TBB-0002');
+  assert.equal(body2.order.status, 'POR_APROBAR');
+
+  // MESA order continues using BB- code series
+  const mesaId = crypto.randomUUID();
+  const mesaRes = await call('/api/orders', {
+    method: 'POST',
+    body: { id: mesaId, channel: 'MESA', table: 'Mesa 1', customer: 'Ana', items: [{ menuId: 'm1', qty: 1 }] }
+  });
+  assert.equal(mesaRes.status, 201);
+  assert.match((await mesaRes.json()).order.code, /^BB-/);
+
+  // Admin state shows pending Delivery order as POR_APROBAR / PENDIENTE / Por confirmar
+  const beforeState = await (await call('/api/state', { cookie: admin })).json();
+  const pendingAdminOrder = beforeState.state.orders.find(o => o.id === del1Id);
+  assert.equal(pendingAdminOrder.status, 'POR_APROBAR');
+  assert.equal(pendingAdminOrder.paymentStatus, 'PENDIENTE');
+  assert.equal(pendingAdminOrder.paymentMethod, 'Por confirmar');
+
+  // Nicole confirms payment -> EN_COCINA (En preparación) + PAGADO + Plin boleta/cash movement
+  const approveRes = await call(`/api/orders/${del1Id}/approve`, {
+    method: 'POST',
+    cookie: admin,
+    body: { verifiedPayment: true, paymentMethod: 'Plin' }
+  });
+  assert.equal(approveRes.status, 200);
+  const approveBody = await approveRes.json();
+  assert.equal(approveBody.order.code, 'TBB-0001');
+  assert.equal(approveBody.order.status, 'EN_COCINA');
+  assert.equal(approveBody.order.paymentStatus, 'PAGADO');
+  assert.equal(approveBody.order.paymentMethod, 'Plin');
+
+  const boleta = sqlite.prepare('SELECT payment_method, total FROM pos_boletas WHERE order_id = ?').get(del1Id);
+  assert.equal(boleta.payment_method, 'Plin');
+  assert.equal(boleta.total, body1.order.total);
+  const movement = sqlite.prepare('SELECT method, amount, type FROM cash_movements WHERE order_id = ?').get(del1Id);
+  assert.equal(movement.method, 'Plin');
+  assert.equal(movement.type, 'VENTA');
+  assert.equal(movement.amount, body1.order.total);
+});
+

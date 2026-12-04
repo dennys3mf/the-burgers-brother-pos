@@ -136,14 +136,14 @@ export function getMoreDrawerGroups(staffArea, { includeNuevoPedido = true } = {
 /**
  * Returns Header title and subtitle for the active POS screen.
  */
-export function getHeaderMeta(navId, { businessStatus, prepFilter, staffArea } = {}) {
+export function getHeaderMeta(navId, { businessStatus, prepFilter, staffArea, now = new Date() } = {}) {
   const item = Object.values(POS_ROUTES).find(entry => entry.id === navId) || POS_ROUTES.inicio;
   let title = item.title;
   if (navId === 'carta' && staffArea === 'chef') title = 'Carta de referencia';
   if ((navId === 'cocina' || navId === 'barra') && prepFilter === 'ready') {
     title = `${item.label} · Terminados`;
   }
-  const datePart = formatLimaHeaderDate();
+  const datePart = formatLimaHeaderDate(now);
   const statusSuffix = businessStatus && !businessStatus.open ? ' · Local cerrado hoy' : '';
   return {
     title,
