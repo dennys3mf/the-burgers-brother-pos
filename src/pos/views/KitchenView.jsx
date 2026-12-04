@@ -1,0 +1,233 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Divider,
+  Group,
+  Paper,
+  SegmentedControl,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { IconCheck, IconChefHat, IconClock, IconCup, IconQrcode } from '@tabler/icons-react';
+import { usePos } from '../store/PosContext.jsx';
+import { posApi } from '../services/api.js';
+import { orderStations, stationReady } from '../../../public/preparation.js';
+import { formatElapsedFromOrder, orderOriginText } from '../../../public/pos/views.js';
+import { EmptyState, ModuleHeader, NoteCallout, ToolbarCard } from '../components/PosUi.jsx';
+
+export function KitchenView() {
+  const { state, routeState, setRouteState, nowMs, syncNow, notify, triggerCue } = usePos();
+  const [quickCode, setQuickCode] = useState('');
+  const [busyId, setBusyId] = useState('');
+
+  const station = routeState.prepStation === 'BARRA' ? 'BARRA' : 'COCINA';
+  const filter = routeState.prepFilter === 'ready' ? 'ready' : 'pending';
+
+  const { pendingOrders, readyOrders } = useMemo(() => {
+    const orders = (state.orders || []).filter(
+      o => ['EN_COCINA', 'LISTO_CHEF', 'ENTREGADO'].includes(o.status) && orderStations(o).includes(station)
+    );
+    return {
+      pendingOrders: orders.filter(o => o.status !== 'ENTREGADO' && !stationReady(o, station)),
+      readyOrders: orders.filter(o => stationReady(o, station)),
+    };
+  }, [state.orders, station]);
+
+  const stationOrders = filter === 'ready' ? readyOrders : pendingOrders;
+  const EmptyStationIcon = filter === 'ready' ? IconCheck : station === 'BARRA' ? IconCup : IconChefHat;
+
+  const handleComplete = async (order, targetStation = station) => {
+    setBusyId(order.id);
+    try {
+      await posApi.completeStation(order.id, targetStation);
+      await syncNow({ force: true });
+      triggerCue('order-ready');
+      notify('Comanda lista', `${order.code} completada en ${targetStation === 'BARRA' ? 'Barra' : 'Cocina'}.`, 'teal');
+    } catch (err) {
+      triggerCue('error');
+      notify('Error en KDS', err.message, 'red');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const handleQuickSubmit = e => {
+    e.preventDefault();
+    const raw = quickCode.trim().toUpperCase();
+    const code = raw.replace(/^(?:TBB|BB)-/, '');
+    const order =
+      code &&
+      (state.orders || []).find(
+        entry =>
+          entry.num === code ||
+          entry.code === raw ||
+          entry.code === 'BB-' + code.padStart(3, '0') ||
+          entry.code === 'TBB-' + code.padStart(4, '0')
+      );
+    if (!order) {
+      notify('No encontrada', 'No se encontró ninguna comanda activa con ese código.', 'red');
+      return;
+    }
+    const areas = orderStations(order);
+    const targetStation = areas.includes(station) ? station : areas[0] || station;
+    setQuickCode('');
+    handleComplete(order, targetStation);
+  };
+
+  return (
+    <Stack gap="md">
+      <ModuleHeader
+        title={station === 'BARRA' ? 'Barra' : 'Cocina'}
+        subtitle={station === 'BARRA' ? 'Preparación de bebidas y cócteles' : 'Preparación de platos y combos'}
+      />
+
+      <ToolbarCard>
+        <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+          <SegmentedControl
+            value={filter}
+            onChange={v => setRouteState(prev => ({ ...prev, prepFilter: v }))}
+            data={[
+              { label: `Pendientes (${pendingOrders.length})`, value: 'pending' },
+              { label: `Terminados (${readyOrders.length})`, value: 'ready' },
+            ]}
+          />
+
+          {pendingOrders.length > 0 && (
+            <form onSubmit={handleQuickSubmit}>
+              <Group gap="xs" wrap="nowrap">
+                <TextInput
+                  leftSection={<IconQrcode size={16} />}
+                  placeholder="Código BB-001 / TBB-0001"
+                  value={quickCode}
+                  onChange={e => setQuickCode(e.currentTarget.value)}
+                  w={{ base: '100%', xs: 215 }}
+                />
+                <Button type="submit" variant="light" loading={Boolean(busyId)}>
+                  Marcar lista
+                </Button>
+              </Group>
+            </form>
+          )}
+        </Group>
+      </ToolbarCard>
+
+      {stationOrders.length === 0 ? (
+        <EmptyState
+          icon={EmptyStationIcon}
+          title={
+            filter === 'ready'
+              ? 'No hay comandas terminadas'
+              : station === 'BARRA'
+              ? 'No hay bebidas pendientes'
+              : 'No hay platos pendientes'
+          }
+          description={
+            filter === 'ready'
+              ? 'Las comandas completadas de hoy aparecerán aquí.'
+              : 'Los nuevos pedidos aparecerán aquí.'
+          }
+        />
+      ) : (
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+          {stationOrders.map(order => {
+            const elapsed = formatElapsedFromOrder(order, nowMs) || 'Reciente';
+            const stationItems = (order.items || []).filter(
+              it => (it.station || 'COCINA') === station && it.menuId !== 'taper' && it.menuId !== 'delivery-card-fee'
+            );
+            const isReady = stationReady(order, station);
+
+            return (
+              <Card
+                key={order.id}
+                p="md"
+                className="pos-kpi-card"
+                data-tone={isReady ? 'success' : 'warning'}
+              >
+                <Box>
+                  <Group justify="space-between" align="center" mb="xs">
+                    <Badge size="lg" color={isReady ? 'teal' : 'gray'} variant="light" className="pos-mono">
+                      {order.code}
+                    </Badge>
+                    <Badge
+                      color={isReady ? 'teal' : 'orange'}
+                      variant="light"
+                      leftSection={<IconClock size={12} />}
+                      className="pos-num"
+                    >
+                      {elapsed}
+                    </Badge>
+                  </Group>
+
+                  <Title order={4} fz={16} fw={800}>
+                    {orderOriginText(order)} · {order.customer}
+                  </Title>
+
+                  {order.note && (
+                    <NoteCallout mt={8}>
+                      <strong>Nota del pedido:</strong> {order.note}
+                    </NoteCallout>
+                  )}
+
+                  <Divider my="sm" />
+
+                  <Stack gap="xs" className="pos-well">
+                    {stationItems.map((it, idx) => (
+                      <Paper key={`${it.menuId}-${idx}`} p="sm" className="pos-order-item-card" data-tone={isReady ? 'success' : 'accent'} withBorder>
+                        <Group gap="xs" align="flex-start" wrap="nowrap">
+                          <Badge size="md" variant="filled" color="brandGold" className="pos-num" style={{ flexShrink: 0 }}>
+                            {it.qty}×
+                          </Badge>
+                          <Box style={{ flex: 1, minWidth: 0 }}>
+                            <Text size="sm" fw={700} lh={1.25}>
+                              {it.name}
+                            </Text>
+                            {it.flavors?.length > 0 && (
+                              <Text size="xs" c="dimmed" mt={3}>
+                                Sabores: {it.flavors.join(', ')}
+                              </Text>
+                            )}
+                            {it.extras?.length > 0 && (
+                              <Text size="xs" c="dimmed">
+                                + Extras: {it.extras.map(e => e.name || e).join(', ')}
+                              </Text>
+                            )}
+                            {it.note && (
+                              <NoteCallout mt={6}>
+                                Nota: {it.note}
+                              </NoteCallout>
+                            )}
+                          </Box>
+                        </Group>
+                      </Paper>
+                    ))}
+                  </Stack>
+                </Box>
+
+                {!isReady && (
+                  <Button
+                    mt="md"
+                    fullWidth
+                    size="md"
+                    h={46}
+                    color="teal"
+                    loading={busyId === order.id}
+                    leftSection={<IconCheck size={18} />}
+                    onClick={() => handleComplete(order, station)}
+                  >
+                    Marcar listo ({station === 'BARRA' ? 'Barra' : 'Cocina'})
+                  </Button>
+                )}
+              </Card>
+            );
+          })}
+        </SimpleGrid>
+      )}
+    </Stack>
+  );
+}

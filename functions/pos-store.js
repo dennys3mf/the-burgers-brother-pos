@@ -53,7 +53,7 @@ export function orderToDbValues(order, { businessDate, shiftId = null, createdIs
     order.preparationStartedAt || null,
     order.stationCompletedAt ? JSON.stringify(order.stationCompletedAt) : null,
     Number(order.fee) || 0,
-    order.num || order.code.replace(/^BB-/, ''),
+    order.num || order.code.replace(/^(?:TBB|BB)-/, ''),
     createdIso,
     sortOrder
   ];
@@ -436,15 +436,45 @@ export function revisionBumpStatement(db, nextRevision) {
 }
 
 /**
- * Automatically closes any open shift whose Lima business_date is before today (past 00:00).
+ * Automatically finalizes previous-day open orders and closes open shifts whose Lima business_date is before today (past 00:00).
  */
 export async function reconcileOpenShifts(db, now = new Date()) {
   const clock = limaClock(now);
+  const { results: expiredOrders } = await db.prepare(
+    `SELECT id, status, payment_status, business_date
+     FROM pos_orders
+     WHERE status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
+       AND (business_date < ? OR business_date IS NULL)`
+  ).bind(clock.businessDate).all();
+
+  if (expiredOrders.length) {
+    const orderStatements = expiredOrders.map(ord => {
+      const closedAt = ord.business_date ? limaMidnightAfterIso(ord.business_date) : clock.iso;
+      const nextStatus = ord.payment_status === 'PAGADO' && ['EN_COCINA', 'LISTO_CHEF'].includes(ord.status)
+        ? 'ENTREGADO'
+        : 'CANCELADO';
+      return db.prepare(
+        `UPDATE pos_orders
+         SET status = ?,
+             completed_at = COALESCE(completed_at, ?)
+         WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')`
+      ).bind(nextStatus, closedAt, ord.id);
+    });
+    for (let offset = 0; offset < orderStatements.length; offset += 80) {
+      await db.batch(orderStatements.slice(offset, offset + 80));
+    }
+  }
+
   const { results: expired } = await db.prepare(
     "SELECT * FROM cash_shifts WHERE status = 'OPEN' AND business_date < ? ORDER BY business_date ASC"
   ).bind(clock.businessDate).all();
 
-  if (!expired.length) return [];
+  if (!expired.length) {
+    if (expiredOrders.length) {
+      await revisionBumpStatement(db, crypto.randomUUID()).run();
+    }
+    return [];
+  }
   const closedShifts = [];
   for (const shift of expired) {
     const stats = await computeShiftStats(db, shift);
@@ -496,6 +526,21 @@ export async function ensureTodayOpenShift(db, businessDate, nowIso) {
      ON CONFLICT(business_date) DO NOTHING`
   ).bind(id, businessDate, nowIso).run();
   return db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(businessDate).first();
+}
+
+/**
+ * Generates an atomic sequential unique order code (TBB-0001, TBB-0002, ...) for delivery orders.
+ */
+export async function nextTbbOrderNumber(db) {
+  const row = await db.prepare(
+    `INSERT INTO pos_counters (name, val)
+     VALUES ('tbb_order', 1)
+     ON CONFLICT(name) DO UPDATE SET val = pos_counters.val + 1
+     RETURNING val`
+  ).first();
+  const seq = Number(row?.val) || 1;
+  const num = String(seq).padStart(4, '0');
+  return { num, code: `TBB-${num}` };
 }
 
 export async function getActiveRecipeOverrides(db) {
@@ -580,10 +625,10 @@ export async function loadKitchenOrders(db, now = new Date()) {
   const clock = limaClock(now);
   const { results } = await db.prepare(
     `SELECT * FROM pos_orders
-     WHERE status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF', 'ENTREGADO')
-       AND (status != 'ENTREGADO' OR business_date = ? OR id IN (SELECT id FROM pos_orders ORDER BY sort_order DESC, rowid DESC LIMIT 120))
+     WHERE business_date = ?
+       AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF', 'ENTREGADO')
      ORDER BY sort_order DESC, rowid DESC
-     LIMIT 250`
+     LIMIT 500`
   ).bind(clock.businessDate).all();
 
   return results.map(row => {
@@ -596,6 +641,7 @@ export async function loadKitchenOrders(db, now = new Date()) {
       channel: o.channel,
       status: o.status,
       takeaway: o.takeaway,
+      businessDate: o.businessDate,
       approvedAt: o.approvedAt,
       preparationStartedAt: o.preparationStartedAt,
       stationCompletedAt: o.stationCompletedAt,
@@ -636,11 +682,9 @@ export async function loadStateSnapshot(db, now = new Date()) {
   ] = await Promise.all([
     db.prepare(
       `SELECT * FROM pos_orders
-       WHERE status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
-          OR business_date = ?
-          OR id IN (SELECT id FROM pos_orders ORDER BY sort_order DESC, rowid DESC LIMIT 100)
+       WHERE business_date = ?
        ORDER BY sort_order DESC, rowid DESC
-       LIMIT 250`
+       LIMIT 500`
     ).bind(clock.businessDate).all(),
     db.prepare('SELECT * FROM ingredients ORDER BY code ASC').all(),
     db.prepare('SELECT * FROM pos_suppliers ORDER BY name ASC').all(),

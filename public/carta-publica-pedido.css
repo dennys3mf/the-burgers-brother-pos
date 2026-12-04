@@ -297,13 +297,13 @@ body[data-public-menu] #client-cart :is(.checkout-remote-btn, .checkout-loc-btn,
 body[data-public-menu] #modal-customize :is(.customize-option[aria-pressed="true"], .customize-cream:has(input:checked), #cust-flavors-grid button[aria-pressed="true"]) {
   border-color: var(--menu-primary);
   background: var(--menu-primary);
-  color: var(--menu-bg);
+  color: var(--menu-on-primary, #17130b);
   box-shadow: none;
 }
 
 body[data-public-menu] #client-cart :is(.checkout-remote-btn, .checkout-loc-btn, .del-pay-btn)[aria-pressed="true"] :is(svg, span),
 body[data-public-menu] #modal-customize .customize-option[aria-pressed="true"] .customize-extra-meta {
-  color: var(--menu-bg);
+  color: var(--menu-on-primary, #17130b);
 }
 
 body[data-public-menu] #modal-customize .customize-cream:has(input:checked) input {
@@ -341,10 +341,11 @@ body[data-public-menu] :is(#client-cart-total, #cust-price-preview) {
 body[data-public-menu] :is(.checkout-empty-browse, #btn-submit-client-order, #customize-submit-label,
   .business-closed-modal-cta, .checkout-tracker-btn) {
   min-height: 48px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: .6rem;
   background: var(--menu-primary);
-  color: var(--menu-bg);
+  color: var(--menu-on-primary, #17130b);
+  font-weight: 750;
   box-shadow: none;
 }
 

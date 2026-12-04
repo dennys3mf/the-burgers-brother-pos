@@ -14,6 +14,7 @@ import {
   getBusinessStatus,
   loadKitchenOrders,
   loadStateSnapshot,
+  nextTbbOrderNumber,
   orderToDbValues,
   padNum,
   reconcileOpenShifts,
@@ -212,9 +213,10 @@ function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0
   if (delivery && !address) {
     throw new RangeError('Ingresa tu ubicación o dirección de entrega.');
   }
-  if (delivery && (!paymentRef || !['Yape', 'Plin', 'Tarjeta'].includes(draft.paymentMethod))) {
-    throw new RangeError('Completa los datos de pago previo para delivery.');
-  }
+  const hasExplicitMethod = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(draft.paymentMethod);
+  const paymentMethod = delivery
+    ? (hasExplicitMethod ? draft.paymentMethod : 'Por confirmar')
+    : 'Por cobrar';
 
   const items = validateOrderItems(draft.items, { menuById });
   const automaticTapers = delivery || takeaway ? automaticTaperCount(items) : 0;
@@ -223,14 +225,14 @@ function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0
   return {
     id: draft.id,
     num,
-    code: `BB-${num}`,
+    code: delivery ? '' : `BB-${num}`,
     channel: draft.channel,
     table,
     customer,
     phone,
     address,
     paymentStatus: 'PENDIENTE',
-    paymentMethod: delivery ? draft.paymentMethod : 'Por cobrar',
+    paymentMethod,
     paymentRef,
     status: 'POR_APROBAR',
     boletaNum: null,
@@ -239,19 +241,30 @@ function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0
     completedAt: null,
     note: clean(draft.note, 350),
     takeaway,
-    ...priceOrder(items, { tapers, channel: draft.channel, paymentMethod: draft.paymentMethod })
+    ...priceOrder(items, { tapers, channel: draft.channel, paymentMethod })
   };
 }
 
 function publicOrder(row) {
+  let items = [];
+  try {
+    items = JSON.parse(row.items_json || '[]');
+  } catch {
+    items = [];
+  }
   return {
     id: row.id,
     code: row.code,
     channel: row.channel,
     table: row.table_name,
     customer: row.customer,
-    total: row.total,
-    status: row.status
+    phone: row.phone || '',
+    address: row.address || '',
+    note: row.note || '',
+    total: roundMoney(row.total),
+    status: row.status,
+    items,
+    businessDate: row.business_date || null
   };
 }
 
@@ -274,24 +287,44 @@ async function createOrder(db, draft, now = new Date(), menuById = defaultMenuBy
     return reject(businessStatus.message, 403, { closed: true, businessStatus });
   }
   const order = orderDraft(draft, clock, menuById, options);
+  const publicCols = 'id, code, channel, table_name, customer, phone, address, note, total, status, items_json, business_date';
+  const existing = await db.prepare(`SELECT ${publicCols} FROM pos_orders WHERE id = ?`).bind(order.id).first();
+  if (existing) {
+    return json({ ok: true, order: publicOrder(existing) }, 201);
+  }
   const shift = await ensureTodayOpenShift(db, clock.businessDate, clock.iso);
-  const nextRevision = crypto.randomUUID();
 
-  await db.batch([
-    db.prepare(
-      `INSERT INTO pos_orders (${ORDER_COLUMNS})
-       VALUES (${'?,'.repeat(26)}(SELECT COALESCE(MAX(sort_order), 0) + 1 FROM pos_orders))
-       ON CONFLICT(id) DO NOTHING`
-    ).bind(...orderToDbValues(order, {
-      businessDate: clock.businessDate,
-      shiftId: shift.id,
-      createdIso: clock.iso,
-      sortOrder: 0
-    }).slice(0, 26)),
-    revisionBumpStatement(db, nextRevision)
-  ]);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (order.channel === 'DELIVERY') {
+      const tbb = await nextTbbOrderNumber(db);
+      order.num = tbb.num;
+      order.code = tbb.code;
+    }
+    const nextRevision = crypto.randomUUID();
+    try {
+      await db.batch([
+        db.prepare(
+          `INSERT INTO pos_orders (${ORDER_COLUMNS})
+           VALUES (${'?,'.repeat(26)}(SELECT COALESCE(MAX(sort_order), 0) + 1 FROM pos_orders))
+           ON CONFLICT(id) DO NOTHING`
+        ).bind(...orderToDbValues(order, {
+          businessDate: clock.businessDate,
+          shiftId: shift.id,
+          createdIso: clock.iso,
+          sortOrder: 0
+        }).slice(0, 26)),
+        revisionBumpStatement(db, nextRevision)
+      ]);
+      break;
+    } catch (error) {
+      if (order.channel === 'DELIVERY' && /UNIQUE constraint failed: pos_orders\.code/i.test(error?.message || '') && attempt < 4) {
+        continue;
+      }
+      throw error;
+    }
+  }
 
-  const row = await db.prepare('SELECT id, code, channel, table_name, customer, total, status FROM pos_orders WHERE id = ?').bind(order.id).first();
+  const row = await db.prepare(`SELECT ${publicCols} FROM pos_orders WHERE id = ?`).bind(order.id).first();
   return json({ ok: true, order: publicOrder(row) }, 201);
 }
 
@@ -441,18 +474,18 @@ export async function onRequest({ request, env }) {
       ? path.slice('/api/orders/'.length)
       : '';
     if (method === 'GET' && uuid.test(trackedId)) {
-      const row = await db.prepare('SELECT status, total FROM pos_orders WHERE id = ?').bind(trackedId).first();
-      return row ? json({ ok: true, status: row.status, total: roundMoney(row.total) }) : reject('Pedido no encontrado.', 404);
+      const row = await db.prepare('SELECT status, total, business_date FROM pos_orders WHERE id = ?').bind(trackedId).first();
+      return row ? json({ ok: true, status: row.status, total: roundMoney(row.total), businessDate: row.business_date || null }) : reject('Pedido no encontrado.', 404);
     }
 
     const role = await signedRole(request, env.STAFF_PASSWORD, db);
     if (!role) return reject('Inicia sesión para continuar.', 401);
 
     if (path === '/api/kitchen' && method === 'GET') {
-      const { rawRev, headers, notModified } = await readStaffETag(db, request, 'kitchen-v1-' + role);
+      const { rawRev, headers, notModified } = await readStaffETag(db, request, 'kitchen-v1-' + role, clock.businessDate);
       if (notModified) return new Response(null, { status: 304, headers });
       const orders = await loadKitchenOrders(db, now);
-      return json({ ok: true, role, revision: rawRev, serverTimeIso: clock.iso, orders }, 200, headers);
+      return json({ ok: true, role, revision: rawRev, serverTimeIso: clock.iso, businessDate: clock.businessDate, orders }, 200, headers);
     }
 
     if (path === '/api/kitchen/complete' && method === 'POST') {
@@ -698,8 +731,11 @@ export async function onRequest({ request, env }) {
     }
 
     if (path === '/api/orders' && method === 'GET') {
-      const { results } = await db.prepare('SELECT * FROM pos_orders ORDER BY sort_order DESC, rowid DESC LIMIT 100').all();
-      return json({ ok: true, orders: results });
+      const requestedDate = url.searchParams.get('date');
+      const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : clock.businessDate;
+      const { results } = await db.prepare('SELECT * FROM pos_orders WHERE business_date = ? ORDER BY sort_order DESC, rowid DESC LIMIT 500')
+        .bind(targetDate).all();
+      return json({ ok: true, businessDate: targetDate, orders: results });
     }
 
     // ---- SHIFT LIFECYCLE & BUSINESS DAY STATUS ----
@@ -876,10 +912,14 @@ export async function onRequest({ request, env }) {
         if (order.status !== 'POR_APROBAR') return reject('El pedido ya no está pendiente de aprobación.', 409);
         const delivery = order.channel === 'DELIVERY';
         let paymentStatus = order.paymentStatus;
+        let paymentMethod = order.paymentMethod;
         let boletaNum = order.boletaNum;
         if (delivery && paymentStatus !== 'PAGADO') {
-          if (body.verifiedPayment !== true) return reject('Confirma la verificación del pago de delivery.', 400);
+          if (body.verifiedPayment !== true) return reject('Confirma el pago del delivery antes de pasarlo a preparación.', 400);
           paymentStatus = 'PAGADO';
+          paymentMethod = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(body.paymentMethod)
+            ? body.paymentMethod
+            : (['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(order.paymentMethod) ? order.paymentMethod : 'Yape');
         }
         const approvedAt = clock.dateTimeLabel;
         const prepStarted = clock.iso;
@@ -896,11 +936,11 @@ export async function onRequest({ request, env }) {
             db.prepare(
               `INSERT INTO pos_boletas (boleta_num, code, order_id, shift_id, business_date, customer, payment_method, total, date_label, created_iso)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-            ).bind(boletaNum, order.code, order.id, shift?.id || null, clock.businessDate, order.customer, order.paymentMethod, order.total, approvedAt, clock.iso),
+            ).bind(boletaNum, order.code, order.id, shift?.id || null, clock.businessDate, order.customer, paymentMethod, order.total, approvedAt, clock.iso),
             db.prepare(
               `INSERT INTO cash_movements (id, time, desc, method, amount, type, shift_id, business_date, order_id, boleta_num, created_iso)
                VALUES (?, ?, ?, ?, ?, 'VENTA', ?, ?, ?, ?, ?)`
-            ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `Delivery ${order.code} (${boletaNum})`, order.paymentMethod, order.total, shift?.id || null, clock.businessDate, order.id, boletaNum, clock.iso)
+            ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `Delivery ${order.code} (${boletaNum})`, paymentMethod, order.total, shift?.id || null, clock.businessDate, order.id, boletaNum, clock.iso)
           );
         }
 
@@ -917,12 +957,13 @@ export async function onRequest({ request, env }) {
             `UPDATE pos_orders
              SET status = 'EN_COCINA',
                  payment_status = ?,
+                 payment_method = ?,
                  approved_at = ?,
                  preparation_started_at = ?,
                  boleta_num = COALESCE(?, boleta_num)
              WHERE id = ? AND status = 'POR_APROBAR'
                AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-          ).bind(paymentStatus, approvedAt, prepStarted, boletaNum, order.id, nextRev),
+          ).bind(paymentStatus, paymentMethod, approvedAt, prepStarted, boletaNum, order.id, nextRev),
           ...deductions
         );
 

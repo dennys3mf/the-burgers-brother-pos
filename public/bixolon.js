@@ -326,13 +326,20 @@ export function thermalReceiptText(order, issuedAt) {
         'Importe',
         amount(item.qty * item.unitPrice)
       ),
+      ...(item.flavors?.length
+        ? wrap('Sabores: ' + item.flavors.join(', '))
+        : []),
       ...(item.extras?.length
         ? wrap(
             '+ ' +
             item.extras.map(extra => extra.name).join(', ')
           )
+        : []),
+      ...(item.note
+        ? wrap('Nota: ' + item.note)
         : [])
     ]),
+    ...(order.note ? [rule, ...wrap('Nota del pedido: ' + order.note)] : []),
     rule,
     pair('Operación gravada', amount(subtotal)),
     pair('IGV (18%)', amount(total - subtotal)),

@@ -3,7 +3,7 @@
  * Covers Proveedores/Compras, Caja/Boletas/Reportes, Códigos QR, Configuración, and Roles.
  */
 
-import { escapeHtml, money } from './views.js?v=20261128a';
+import { escapeHtml, money } from './views.js?v=20261202-admin-clarity-1';
 
 export function renderSuppliersDirectoryHtml(suppliers) {
   if (!suppliers?.length) {
@@ -147,8 +147,8 @@ export function renderCajaMovementsHtml(movements) {
     const empty = `
       <div class="pos-empty-state">
         <span class="pos-empty-icon" aria-hidden="true"><i data-lucide="wallet"></i></span>
-        <h3>Sin movimientos en esta jornada</h3>
-        <p>Las ventas cobradas y egresos registrados durante el turno aparecerán aquí.</p>
+        <h3>Sin movimientos por ahora</h3>
+        <p>Cuando cobres un pedido o registres un gasto de caja, aparecerá aquí con su hora y monto.</p>
       </div>`;
     return { tableHtml: `<tr><td colspan="4">${empty}</td></tr>`, mobileHtml: empty };
   }
@@ -284,6 +284,14 @@ export function renderQrTablesGridHtml({ baseUrl, makeQrSvgFn }) {
   const isLocalHost = !/^https?:\/\//i.test(normalizedBase) || /^http:\/\/(127\.|localhost)/i.test(normalizedBase);
 
   return `
+    <div class="pos-module-guide">
+      <span class="pos-module-guide-icon" aria-hidden="true"><i data-lucide="qr-code"></i></span>
+      <div>
+        <h3>Códigos QR para mesas y enlace Delivery</h3>
+        <p>Descarga o prueba el QR de cada mesa para pegarlo en el local. Para clientes por WhatsApp o redes sociales, copia el enlace web de Delivery de abajo.</p>
+      </div>
+    </div>
+
     <div class="pos-qr-top-panel pos-card">
       <div class="pos-qr-config-row">
         <div class="pos-qr-url-field">
@@ -325,6 +333,13 @@ export function renderQrTablesGridHtml({ baseUrl, makeQrSvgFn }) {
 
 export function renderRolesCardsHtml() {
   return `
+    <div class="pos-module-guide" style="margin-bottom:14px;">
+      <span class="pos-module-guide-icon" aria-hidden="true"><i data-lucide="shield-check"></i></span>
+      <div>
+        <h3>Permisos de cada perfil</h3>
+        <p>Revisa qué puede ver y hacer cada persona que entra al sistema según su rol.</p>
+      </div>
+    </div>
     <div class="pos-roles-grid">
       <article class="pos-card pos-role-card">
         <div class="pos-role-head">

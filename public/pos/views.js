@@ -29,6 +29,18 @@ export const ORDER_STATUS_META = {
   RECHAZADO: { label: 'Rechazado', tone: 'neutral', icon: 'ban' }
 };
 
+export function getOrderStatusMeta(order) {
+  if (order?.channel === 'DELIVERY') {
+    if (order.status === 'POR_APROBAR') {
+      return { label: 'Pendiente de confirmación', tone: 'error', icon: 'bell-ring' };
+    }
+    if (order.status === 'EN_COCINA') {
+      return { label: 'En preparación', tone: 'warning', icon: 'chef-hat' };
+    }
+  }
+  return ORDER_STATUS_META[order?.status] || ORDER_STATUS_META.POR_APROBAR;
+}
+
 export function orderOriginText(order) {
   if (!order) return '-';
   if (order.channel === 'DELIVERY') return 'Delivery';
@@ -63,6 +75,42 @@ export function orderElapsedRefMs(order) {
  */
 export function formatElapsedFromOrder(order, nowMs = Date.now()) {
   return formatElapsedMinutesLabel(orderElapsedRefMs(order), nowMs);
+}
+
+const LIMA_ORDER_DATE_FMT = new Intl.DateTimeFormat('es-PE', {
+  timeZone: 'America/Lima',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric'
+});
+const LIMA_ORDER_TIME_FMT = new Intl.DateTimeFormat('es-PE', {
+  timeZone: 'America/Lima',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true
+});
+
+/**
+ * Formats an order creation date (and short time) in America/Lima for dashboard and history cues.
+ */
+export function formatOrderDateParts(order) {
+  const isoMs = Date.parse(order?.createdIso || '');
+  const createdMs = Number.isFinite(isoMs) ? isoMs : parseLimaDateTime(order?.createdAt);
+  if (Number.isFinite(createdMs)) {
+    const dt = new Date(createdMs);
+    return { date: LIMA_ORDER_DATE_FMT.format(dt), time: LIMA_ORDER_TIME_FMT.format(dt) };
+  }
+  const bDate = String(order?.businessDate || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(bDate)) {
+    const [y, m, d] = bDate.split('-');
+    return { date: `${d}/${m}/${y}`, time: '' };
+  }
+  const raw = String(order?.createdAt || '').trim();
+  if (raw) {
+    const [datePart, ...rest] = raw.split(',');
+    return { date: datePart.trim() || '—', time: rest.join(',').trim() };
+  }
+  return { date: '—', time: '' };
 }
 
 /**
@@ -158,6 +206,7 @@ export function renderDashboardHtml(model, { staffArea }) {
             <tr>
               <th>Cliente / Pedido</th>
               <th>Canal</th>
+              <th>Fecha</th>
               <th>Estado</th>
               <th class="text-right">Total</th>
               <th>Tiempo</th>
@@ -166,11 +215,12 @@ export function renderDashboardHtml(model, { staffArea }) {
           </thead>
           <tbody>
             ${visibleOrders.map(order => {
-              const st = ORDER_STATUS_META[order.status] || ORDER_STATUS_META.POR_APROBAR;
+              const st = getOrderStatusMeta(order);
               const refMs = orderElapsedRefMs(order);
               const elapsed = formatElapsedMinutesLabel(refMs, model.nowMs) || '—';
+              const dateInfo = formatOrderDateParts(order);
               const quickLabel = isAdmin
-                ? (order.status === 'POR_APROBAR' ? 'Revisar' : order.status === 'LISTO_CHEF' ? (order.paymentStatus === 'PAGADO' ? 'Despachar' : 'Cobrar') : 'Ver')
+                ? (order.status === 'POR_APROBAR' ? (order.channel === 'DELIVERY' ? 'Confirmar pago' : 'Revisar') : order.status === 'LISTO_CHEF' ? (order.paymentStatus === 'PAGADO' ? 'Despachar' : 'Cobrar') : 'Ver')
                 : 'Preparar';
               const quickAction = isAdmin ? `open-order:${escapeHtml(order.id)}` : `open-station:${orderStations(order)[0] || 'COCINA'}`;
               return `
@@ -180,6 +230,10 @@ export function renderDashboardHtml(model, { staffArea }) {
                     <div class="pos-cell-code font-mono-ticket">${escapeHtml(order.code)}</div>
                   </td>
                   <td><span class="pos-cell-meta">${escapeHtml(orderOriginText(order))}</span></td>
+                  <td>
+                    <span class="pos-cell-date">${escapeHtml(dateInfo.date)}</span>
+                    ${dateInfo.time ? `<span class="pos-cell-code">${escapeHtml(dateInfo.time)}</span>` : ''}
+                  </td>
                   <td><span class="pos-badge" data-tone="${st.tone}"><i data-lucide="${st.icon}" aria-hidden="true"></i>${st.label}</span></td>
                   <td class="text-right pos-num-cell">${money(order.total)}</td>
                   <td class="pos-num-cell pos-muted-cell"><span ${Number.isFinite(refMs) ? `data-order-elapsed-ref="${refMs}"` : ''}>${escapeHtml(elapsed)}</span></td>
@@ -194,16 +248,17 @@ export function renderDashboardHtml(model, { staffArea }) {
       </div>
       <div class="pos-dash-list-mobile">
         ${visibleOrders.map(order => {
-          const st = ORDER_STATUS_META[order.status] || ORDER_STATUS_META.POR_APROBAR;
+          const st = getOrderStatusMeta(order);
           const refMs = orderElapsedRefMs(order);
           const elapsed = formatElapsedMinutesLabel(refMs, model.nowMs);
+          const dateInfo = formatOrderDateParts(order);
           const quickAction = isAdmin ? `open-order:${escapeHtml(order.id)}` : `open-station:${orderStations(order)[0] || 'COCINA'}`;
           return `
             <button type="button" class="pos-mobile-row-btn" data-dash-action="${quickAction}">
               <div class="pos-mobile-row-top">
                 <div>
                   <span class="pos-cell-title">${escapeHtml(orderOriginText(order))} · ${escapeHtml(order.customer || 'Cliente')}</span>
-                  <span class="pos-cell-code font-mono-ticket">${escapeHtml(order.code)}${elapsed ? ` · <span ${Number.isFinite(refMs) ? `data-order-elapsed-ref="${refMs}"` : ''}>${escapeHtml(elapsed)}</span>` : ''}</span>
+                  <span class="pos-cell-code font-mono-ticket">${escapeHtml(order.code)} · ${escapeHtml(dateInfo.date)}${elapsed ? ` · <span ${Number.isFinite(refMs) ? `data-order-elapsed-ref="${refMs}"` : ''}>${escapeHtml(elapsed)}</span>` : ''}</span>
                 </div>
                 <strong class="pos-num-cell">${money(order.total)}</strong>
               </div>
@@ -275,6 +330,7 @@ export function renderDashboardHtml(model, { staffArea }) {
     <div class="pos-dash-top">
       <div>
         <h2 class="pos-section-heading">Operación en vivo</h2>
+        <p class="pos-section-sub">Resumen operativo del día y pedidos en curso</p>
       </div>
       <div class="pos-dash-cta-group">
         ${secondaryCta}
@@ -319,7 +375,7 @@ export function renderAdminOrderListHtml(filtered, selectedId, nowMs = Date.now(
     const isDel = order.channel === 'DELIVERY';
     const isRecojo = order.channel === 'RECOJO';
     const icon = isDel ? 'bike' : isRecojo || order.takeaway ? 'shopping-bag' : 'utensils';
-    const st = ORDER_STATUS_META[order.status] || ORDER_STATUS_META.POR_APROBAR;
+    const st = getOrderStatusMeta(order);
     const refMs = orderElapsedRefMs(order);
     const elapsed = formatElapsedMinutesLabel(refMs, nowMs) || order.createdAt || '';
     const selected = order.id === selectedId;
@@ -355,14 +411,15 @@ export function renderAdminOrderDetailHtml(order, { canEdit, canCancel, stationL
 
   const isDel = order.channel === 'DELIVERY';
   const isRecojo = order.channel === 'RECOJO';
-  const st = ORDER_STATUS_META[order.status] || ORDER_STATUS_META.POR_APROBAR;
+  const st = getOrderStatusMeta(order);
   const mapsUrl = isDel ? extractMapsUrl(order.address) : '';
   const cleanAddr = isDel ? (stripMapsUrl(order.address) || order.address) : '';
   const payHint = order.paymentStatus === 'PAGADO'
     ? `${order.paymentMethod} pagado`
-    : (isDel ? 'Pago por verificar' : isRecojo ? 'Pago al recoger' : 'Pago en mesa');
+    : (isDel ? 'Pago pendiente por confirmar' : isRecojo ? 'Pago al recoger' : 'Pago en mesa');
   const refMs = orderElapsedRefMs(order);
   const elapsed = formatElapsedMinutesLabel(refMs, nowMs);
+  const dateInfo = formatOrderDateParts(order);
 
   const itemsHtml = (order.items || []).map(it => `
     <li class="pos-detail-item">
@@ -383,11 +440,15 @@ export function renderAdminOrderDetailHtml(order, { canEdit, canCancel, stationL
   `).join('');
 
   let primaryAction = '';
-  const canCollectInPerson = order.paymentStatus !== 'PAGADO' && !order.paymentRef
+  const canCollectInPerson = !isDel && order.paymentStatus !== 'PAGADO' && !order.paymentRef
     && ['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status);
   const canPrintOrderTicket = !['CANCELADO', 'RECHAZADO'].includes(order.status);
   if (order.status === 'POR_APROBAR') {
-    primaryAction = `<button type="button" data-admin-approve="${escapeHtml(order.id)}" class="pos-btn pos-btn-primary pos-btn-lg pos-action-main"><i data-lucide="printer" aria-hidden="true"></i><span>Aprobar e imprimir</span></button>`;
+    if (isDel) {
+      primaryAction = `<button type="button" data-admin-approve="${escapeHtml(order.id)}" class="pos-btn pos-btn-primary pos-btn-lg pos-action-main"><i data-lucide="badge-check" aria-hidden="true"></i><span>Confirmar pago</span></button>`;
+    } else {
+      primaryAction = `<button type="button" data-admin-approve="${escapeHtml(order.id)}" class="pos-btn pos-btn-primary pos-btn-lg pos-action-main"><i data-lucide="printer" aria-hidden="true"></i><span>Aprobar e imprimir</span></button>`;
+    }
   } else if (order.status === 'LISTO_CHEF') {
     primaryAction = order.paymentStatus !== 'PAGADO'
       ? (order.paymentRef
@@ -417,6 +478,7 @@ export function renderAdminOrderDetailHtml(order, { canEdit, canCancel, stationL
             <span>${escapeHtml(orderOriginText(order))}</span>
             <span>·</span>
             <span class="font-mono-ticket">${escapeHtml(order.code)}</span>
+            ${dateInfo.date !== '—' ? `<span>·</span><span>${escapeHtml(dateInfo.date)}${dateInfo.time ? ` ${escapeHtml(dateInfo.time)}` : ''}</span>` : ''}
             ${order.boletaNum ? `<span>·</span><span class="font-mono-ticket">${escapeHtml(order.boletaNum)}</span>` : ''}
           </p>
         </div>
@@ -500,15 +562,15 @@ export function renderInventoryKpisHtml(ingredients) {
 
   return `
     <div class="pos-kpi-card" data-tone="neutral">
-      <div class="pos-kpi-head"><span class="pos-kpi-label">Insumos controlados</span><span class="pos-kpi-icon" aria-hidden="true"><i data-lucide="package"></i></span></div>
-      <strong class="pos-kpi-value">${list.length}</strong>
+      <div class="pos-kpi-head"><span class="pos-kpi-label">Insumos registrados</span><span class="pos-kpi-icon" aria-hidden="true"><i data-lucide="package"></i></span></div>
+      <div class="pos-kpi-foot"><strong class="pos-kpi-value">${list.length}</strong><span class="pos-kpi-sub">activos en lista</span></div>
     </div>
     <div class="pos-kpi-card" data-tone="${lowCount > 0 ? 'warning' : 'success'}">
-      <div class="pos-kpi-head"><span class="pos-kpi-label">Stock bajo / Faltante</span><span class="pos-kpi-icon" aria-hidden="true"><i data-lucide="alert-triangle"></i></span></div>
-      <div class="pos-kpi-foot"><strong class="pos-kpi-value">${lowCount}</strong><span class="pos-kpi-sub">${deficitCount ? `${deficitCount} negativos` : 'mínimo'}</span></div>
+      <div class="pos-kpi-head"><span class="pos-kpi-label">Por acabarse o en falta</span><span class="pos-kpi-icon" aria-hidden="true"><i data-lucide="alert-triangle"></i></span></div>
+      <div class="pos-kpi-foot"><strong class="pos-kpi-value">${lowCount}</strong><span class="pos-kpi-sub">${deficitCount ? `${deficitCount} en falta` : 'debajo del mínimo'}</span></div>
     </div>
     <div class="pos-kpi-card" data-tone="${negativeVal ? 'error' : 'success'}">
-      <div class="pos-kpi-head"><span class="pos-kpi-label">Valor del almacén</span><span class="pos-kpi-icon" aria-hidden="true"><i data-lucide="${negativeVal ? 'alert-octagon' : 'circle-dollar-sign'}"></i></span></div>
+      <div class="pos-kpi-head"><span class="pos-kpi-label">Valor total del almacén</span><span class="pos-kpi-icon" aria-hidden="true"><i data-lucide="${negativeVal ? 'alert-octagon' : 'circle-dollar-sign'}"></i></span></div>
       <div class="pos-kpi-foot">
         <strong class="pos-kpi-value pos-money-val" data-negative="${negativeVal}">${money(valTotal)}</strong>
         ${negativeVal ? '<span class="pos-badge pos-badge-sm" data-tone="error">Déficit real</span>' : ''}

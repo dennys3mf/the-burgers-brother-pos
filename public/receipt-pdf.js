@@ -29,7 +29,13 @@ export function receiptPdf(Pdf, order, issuedAt) {
   rule();
   for (const item of order.items) {
     add(item.qty + ' × ' + item.name, { right: amount(item.qty * item.unitPrice) });
+    if (item.flavors?.length) add('Sabores: ' + item.flavors.join(', '), { size: 8 });
     if (item.extras?.length) add('+ ' + item.extras.map(extra => extra.name).join(', '), { size: 8 });
+    if (item.note) add('Nota: ' + item.note, { size: 8 });
+  }
+  if (order.note) {
+    rule();
+    add('Nota del pedido: ' + order.note, { bold: true, size: 8 });
   }
   rule();
   add('Operación gravada', { right: amount(subtotal) });
