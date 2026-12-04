@@ -779,27 +779,10 @@
   }
 }
 
-/* Sidebar foot: profile and account menu (replaces the global header). */
-.pos-sidebar-foot {
-  border-top: 1px solid var(--pos-border);
-}
-.pos-sidebar-profile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 52px;
-  padding: 6px 8px;
-  border-radius: var(--mantine-radius-md);
-}
-.pos-sidebar-profile:hover {
-  background-color: var(--pos-well);
-}
-
 /* Tablet portrait (sidebar visible, no bottom bar): the comanda bar starts after the sidebar. */
 @media (min-width: 48em) and (max-width: 61.99em) {
   .pos-mobile-cart-jump {
-    left: calc(272px + 12px);
+    left: calc(var(--app-shell-navbar-offset, 0px) + 12px);
     bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
@@ -820,21 +803,6 @@ body[data-mantine-pos] {
 }
 #mantine-pos-root .mantine-AppShell-main {
   background-color: transparent;
-}
-
-/* Sidebar: menu groups keep their natural height; the list scrolls only when it does not fit. */
-.pos-sidebar-nav {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  margin-inline: calc(var(--mantine-spacing-md) * -1);
-  padding-inline: var(--mantine-spacing-md);
-  padding-bottom: var(--mantine-spacing-sm);
-}
-#mantine-pos-root .mantine-AppShell-navbar {
-  height: 100dvh;
-  top: 0;
 }
 
 @media (min-width: 48em) {
@@ -1048,4 +1016,274 @@ body[data-mantine-pos] {
   .pos-orders-list-head {
     padding-inline: 16px 12px;
   }
+}
+
+/* ------------------------------------------------------------------
+   Side navigation (SideNav.jsx). 248 px expanded, 68 px compact.
+   States: default (muted), hover (subtle fill), active (amber tint + amber
+   icon), focus-visible (amber ring), disabled (faded, no pointer).
+   ------------------------------------------------------------------ */
+#mantine-pos-root .mantine-AppShell-navbar {
+  height: 100dvh;
+  top: 0;
+  transition: width 160ms ease;
+}
+#mantine-pos-root .mantine-AppShell-main {
+  transition: padding-inline-start 160ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #mantine-pos-root .mantine-AppShell-navbar,
+  #mantine-pos-root .mantine-AppShell-main {
+    transition: none;
+  }
+}
+
+.pos-sidenav {
+  --sidenav-pad: 12px;
+  --sidenav-item-h: 36px;
+  --sidenav-fg: #52525b;
+  --sidenav-hover: rgba(24, 24, 27, 0.05);
+  --sidenav-active-bg: rgba(228, 162, 60, 0.16);
+  --sidenav-active-fg: #8a5a12;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+[data-mantine-color-scheme='dark'] .pos-sidenav {
+  --sidenav-fg: #a1a1aa;
+  --sidenav-hover: rgba(255, 255, 255, 0.06);
+  --sidenav-active-bg: rgba(228, 162, 60, 0.16);
+  --sidenav-active-fg: #f0b85c;
+}
+@media (pointer: coarse) {
+  .pos-sidenav {
+    --sidenav-item-h: 44px;
+  }
+}
+
+.pos-sidenav-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px var(--sidenav-pad) 10px;
+  min-height: 56px;
+}
+.pos-sidenav-brand {
+  flex: 1;
+  min-width: 0;
+}
+.pos-sidenav-logo {
+  flex-shrink: 0;
+}
+.pos-sidenav-toggle {
+  flex-shrink: 0;
+  color: var(--sidenav-fg);
+}
+
+.pos-sidenav-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 var(--sidenav-pad) 8px;
+  min-height: 42px;
+  border-radius: var(--mantine-radius-md);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mantine-primary-color-contrast, #18181b);
+  background-color: var(--mantine-color-brandGold-filled);
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+.pos-sidenav-primary:hover {
+  background-color: var(--mantine-color-brandGold-filled-hover);
+}
+.pos-sidenav-primary[data-active='true'] {
+  box-shadow: 0 0 0 2px var(--pos-chrome), 0 0 0 4px var(--mantine-color-brandGold-filled);
+}
+
+.pos-sidenav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 0 var(--sidenav-pad) 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pos-border) transparent;
+}
+.pos-sidenav-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.pos-sidenav-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--pos-border);
+  border-radius: 3px;
+}
+.pos-sidenav-group + .pos-sidenav-group {
+  margin-top: 4px;
+}
+.pos-sidenav-label {
+  padding: 4px 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pos-sidenav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pos-sidenav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--sidenav-item-h);
+  padding: 0 10px;
+  border-radius: var(--mantine-radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sidenav-fg);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.pos-sidenav-icon {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+.pos-sidenav-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) {
+  .pos-sidenav-item:not([data-active='true']):not(:disabled):hover {
+    background-color: var(--sidenav-hover);
+    color: var(--mantine-color-text);
+  }
+}
+.pos-sidenav-item[data-active='true'] {
+  background-color: var(--sidenav-active-bg);
+  color: var(--sidenav-active-fg);
+  font-weight: 700;
+}
+.pos-sidenav-item:focus-visible,
+.pos-sidenav-primary:focus-visible,
+.pos-sidebar-profile:focus-visible {
+  outline: 2px solid var(--mantine-color-brandGold-filled);
+  outline-offset: -2px;
+}
+.pos-sidenav-item:disabled,
+.pos-sidenav-item[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pos-sidenav-count {
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pos-sidenav-count[data-tone='red'] {
+  color: #fff;
+  background-color: var(--mantine-color-red-7);
+}
+.pos-sidenav-count[data-tone='orange'] {
+  color: var(--mantine-color-orange-9);
+  background-color: var(--mantine-color-orange-light);
+}
+[data-mantine-color-scheme='dark'] .pos-sidenav-count[data-tone='orange'] {
+  color: var(--mantine-color-orange-3);
+}
+.pos-sidenav-count[data-tone='gray'] {
+  color: var(--mantine-color-dimmed);
+  background-color: var(--sidenav-hover);
+}
+.pos-sidenav-dot {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--pos-chrome);
+}
+.pos-sidenav-dot[data-tone='red'] {
+  background-color: var(--mantine-color-red-7);
+}
+.pos-sidenav-dot[data-tone='orange'] {
+  background-color: var(--mantine-color-orange-6);
+}
+
+.pos-sidenav-foot {
+  padding: 6px var(--sidenav-pad) 8px;
+  border-top: 1px solid var(--pos-border);
+}
+.pos-sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: var(--mantine-radius-md);
+}
+@media (hover: hover) {
+  .pos-sidebar-profile:hover {
+    background-color: var(--sidenav-hover);
+  }
+}
+
+/* Compact rail: icons centred, labels become tooltips, group labels become short rules. */
+.pos-sidenav[data-compact='true'] {
+  --sidenav-pad: 10px;
+}
+.pos-sidenav[data-compact='true'] .pos-sidenav-head {
+  flex-direction: column;
+  gap: 8px;
+  padding-inline: 0;
+}
+.pos-sidenav[data-compact='true'] .pos-sidenav-primary {
+  width: 44px;
+  margin-inline: auto;
+  padding: 0;
+}
+.pos-sidenav[data-compact='true'] .pos-sidenav-item {
+  justify-content: center;
+  padding: 0;
+  width: 44px;
+  margin-inline: auto;
+}
+.pos-sidenav[data-compact='true'] .pos-sidenav-label {
+  height: 1px;
+  padding: 0;
+  margin: 8px 12px;
+  font-size: 0;
+  background-color: var(--pos-border);
+}
+.pos-sidenav[data-compact='true'] .pos-sidenav-group:first-child .pos-sidenav-label {
+  display: none;
+}
+.pos-sidenav[data-compact='true'] .pos-sidebar-profile {
+  justify-content: center;
+  padding: 6px 0;
 }

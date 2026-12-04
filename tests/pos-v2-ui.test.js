@@ -26,6 +26,9 @@ import {
   getMobileBottomItems,
   getDesktopSidebarGroups,
   getMoreDrawerGroups,
+  getNavGroups,
+  getPrimaryNavAction,
+  navBadgeTone,
   getHeaderMeta,
   renderNavBadgeText
 } from '../public/pos/shell.js';
@@ -842,7 +845,8 @@ test('Mantine mobile layout provides thumb bottom navigation, Más drawer, card 
   const posShellJsx = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
   assert.match(posShellJsx, /AppShell\.Footer/);
   assert.match(posShellJsx, /getMobileBottomItems/);
-  assert.match(posShellJsx, /getMoreDrawerGroups/);
+  // The Más drawer reuses the sidebar groups, minus what the bottom bar already shows.
+  assert.match(posShellJsx, /getNavGroups\(staffArea \|\| 'admin', \{\s*exclude: mobileBottomItems/);
   assert.match(posShellJsx, /id="btn-mobile-more"/);
   assert.match(posShellJsx, /Todos los módulos/);
   assert.match(posShellJsx, /pos-drawer-sheet/);
@@ -1101,9 +1105,42 @@ test('Pedidos: master-detail panels, paid-order guards and separate comanda/tick
 
   const shell = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(shell, /grow component=\{ScrollArea\}/);
-  assert.match(shell, /className="pos-sidebar-nav"/);
+  const sideNav = readFileSync(new URL('../src/pos/components/SideNav.jsx', import.meta.url), 'utf8');
+  assert.match(sideNav, /className="pos-sidebar-nav pos-sidenav-scroll"/);
 
   const css = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
   assert.match(css, /\.pos-orders-split \{[^}]*grid-template-columns/);
   assert.match(css, /html:has\(body\[data-mantine-pos\]\)/);
+});
+
+test('side navigation: four groups, Nuevo pedido as primary action, compact rail with tooltips and saved preference', () => {
+  assert.deepEqual(getNavGroups('admin').map(g => g.id), ['operacion', 'comercial', 'almacen', 'sistema']);
+  assert.deepEqual(
+    getNavGroups('admin').map(g => g.items.map(i => i.id)),
+    [['inicio', 'pedidos', 'cocina', 'barra'], ['caja', 'carta', 'qr'], ['inventario', 'kardex', 'proveedores'], ['asistencia', 'configuracion', 'roles']]
+  );
+  const allAdminIds = getNavGroups('admin').flatMap(g => g.items.map(i => i.id));
+  assert.ok(!allAdminIds.includes('nuevo-pedido'), 'Nuevo pedido is an action, not a destination');
+  assert.equal(getPrimaryNavAction('admin').id, 'nuevo-pedido');
+  assert.equal(getPrimaryNavAction('chef'), null);
+
+  const chefIds = getNavGroups('chef', { exclude: ['terminados'] }).flatMap(g => g.items.map(i => i.id));
+  assert.deepEqual(chefIds, ['inicio', 'cocina', 'barra', 'carta', 'configuracion']);
+
+  assert.equal(navBadgeTone('pedidos'), 'red');
+  assert.equal(navBadgeTone('cocina'), 'orange');
+
+  const sideNav = readFileSync(new URL('../src/pos/components/SideNav.jsx', import.meta.url), 'utf8');
+  assert.match(sideNav, /<nav className="pos-sidebar-nav pos-sidenav-scroll" aria-label="Módulos del POS">/);
+  assert.match(sideNav, /aria-current=\{active \? 'page' : undefined\}/);
+  // Only one thing can look selected: a destination is never active while the primary action is.
+  assert.match(sideNav, /const active = !primaryActive && activeId === item\.id;/);
+  assert.match(sideNav, /<Tooltip[^>]*position="right"/);
+
+  const shell = readFileSync(new URL('../src/pos/components/PosShell.jsx', import.meta.url), 'utf8');
+  assert.match(shell, /NAV_COMPACT_KEY = 'tbb\.pos\.nav\.compact'/);
+  assert.match(shell, /width: navCompact \? NAV_WIDTH_COMPACT : NAV_WIDTH/);
+  assert.match(shell, /const NAV_WIDTH = 248;/);
+  assert.match(shell, /const NAV_WIDTH_COMPACT = 68;/);
+  assert.doesNotMatch(shell, /headerMeta\.contextText/);
 });
