@@ -147,17 +147,6 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
         }
       />
 
-      <Button
-        hiddenFrom="sm"
-        size="md"
-        h={48}
-        fullWidth
-        leftSection={isAdmin ? <IconPlus size={18} /> : <IconChefHat size={18} />}
-        onClick={() => navigate(isAdmin ? 'nuevo-pedido' : 'cocina')}
-      >
-        {isAdmin ? 'Nuevo pedido' : 'Abrir comandas'}
-      </Button>
-
       <SimpleGrid cols={{ base: 2, md: isAdmin ? 4 : 2 }} spacing={{ base: 'sm', sm: 'md' }}>
         {kpiCards.map(card => (
           <KpiStatCard

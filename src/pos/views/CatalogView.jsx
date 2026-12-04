@@ -173,7 +173,7 @@ export function CatalogView() {
                       </Text>
                     </Box>
                   </Group>
-                  <Badge size="xs" color={stationBadgeColor(p.station)} variant="light" style={{ flexShrink: 0 }}>
+                  <Badge size="xs" color={stationBadgeColor(p.station)} variant="light" style={{ flexShrink: 0 }} visibleFrom="sm">
                     {p.station}
                   </Badge>
                 </Group>

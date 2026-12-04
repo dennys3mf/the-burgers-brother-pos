@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ActionIcon,
   Alert,
   Box,
   Button,
@@ -32,29 +33,46 @@ export function stationBadgeColor(station) {
  */
 export function ModuleHeader({ title, subtitle, meta, helpTitle, helpText, actions }) {
   const [helpOpen, setHelpOpen] = useState(false);
+  const toggleHelp = () => setHelpOpen(o => !o);
 
   return (
     <Box>
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
         <Box style={{ flex: '1 1 280px', minWidth: 0 }}>
-          <Group gap="xs" align="center" wrap="wrap">
-            <Title order={1} fz={{ base: 22, sm: 26 }} fw={800} lh={1.15} style={{ letterSpacing: '-0.02em' }}>
+          {/* On phones this row is the only header: 52 px with title and help. */}
+          <Group gap="xs" align="center" wrap="nowrap" className="pos-module-bar">
+            <Title order={1} fz={{ base: 20, sm: 26 }} fw={800} lh={1.15} style={{ letterSpacing: '-0.02em' }} lineClamp={1}>
               {title}
             </Title>
             {meta}
             {helpText && (
-              <Button
-                variant={helpOpen ? 'light' : 'subtle'}
-                size="compact-xs"
-                leftSection={<IconHelp size={14} />}
-                onClick={() => setHelpOpen(o => !o)}
-              >
-                {helpOpen ? 'Ocultar guía' : 'Guía'}
-              </Button>
+              <>
+                <Button
+                  visibleFrom="sm"
+                  variant={helpOpen ? 'light' : 'subtle'}
+                  size="compact-xs"
+                  leftSection={<IconHelp size={14} />}
+                  onClick={toggleHelp}
+                >
+                  {helpOpen ? 'Ocultar guía' : 'Guía'}
+                </Button>
+                <ActionIcon
+                  hiddenFrom="sm"
+                  variant={helpOpen ? 'light' : 'subtle'}
+                  color="gray"
+                  size={44}
+                  ml="auto"
+                  onClick={toggleHelp}
+                  aria-label={helpOpen ? 'Ocultar guía' : 'Ver guía'}
+                  aria-expanded={helpOpen}
+                >
+                  <IconHelp size={20} />
+                </ActionIcon>
+              </>
             )}
           </Group>
           {subtitle && (
-            <Text size="sm" c="dimmed" mt={3} maw={700}>
+            <Text size="sm" c="dimmed" mt={3} maw={700} visibleFrom="sm">
               {subtitle}
             </Text>
           )}

@@ -12,7 +12,6 @@ import {
   Modal,
   NumberInput,
   Paper,
-  ScrollArea,
   SegmentedControl,
   Select,
   SimpleGrid,
@@ -21,6 +20,7 @@ import {
   Text,
   TextInput,
   Title,
+  UnstyledButton,
 } from '@mantine/core';
 import { IconMinus, IconPlus, IconSearch, IconSend, IconShoppingBag, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
@@ -29,7 +29,7 @@ import { EXTRAS, WING_FLAVORS, normalizeWingFlavors, noteSauces, noteWithSauces,
 import { SauceChips } from '../components/SauceChips.jsx';
 import { automaticTaperCount, priceOrder } from '../../../public/order-pricing.js';
 import { money } from '../../../public/pos/views.js';
-import { EmptyState, ModuleHeader, NoteCallout, PosFoodIcon, stationBadgeColor, ToolbarCard } from '../components/PosUi.jsx';
+import { EmptyState, ModuleHeader, NoteCallout, PosFoodIcon } from '../components/PosUi.jsx';
 
 const CATEGORIES = [
   'Todos',
@@ -228,32 +228,37 @@ export function NewOrderView() {
 
   return (
     <Stack gap="md">
-      <ModuleHeader
-        title="Nuevo pedido"
-        subtitle="Elige platos o bebidas y completa el canal o mesa en la comanda"
-      />
+      <ModuleHeader title="Nuevo pedido" />
 
       <Grid gutter="md" align="flex-start">
         <Grid.Col span={{ base: 12, md: 7, lg: 8 }}>
           <Stack gap="md">
-            <ToolbarCard>
-              <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-                <ScrollArea type="never" w={{ base: '100%', lg: 'auto' }}>
-                  <SegmentedControl
-                    value={cat}
-                    onChange={setCat}
-                    data={CATEGORIES.map(c => ({ label: c, value: c }))}
-                  />
-                </ScrollArea>
-                <TextInput
-                  leftSection={<IconSearch size={16} />}
-                  placeholder="Buscar plato o bebida..."
-                  value={search}
-                  onChange={e => setSearch(e.currentTarget.value)}
-                  w={{ base: '100%', sm: 260 }}
-                />
-              </Group>
-            </ToolbarCard>
+            {/* Search and categories sit directly over the catalog, no extra card. */}
+            <Stack gap="xs">
+              <TextInput
+                leftSection={<IconSearch size={16} />}
+                placeholder="Buscar producto..."
+                aria-label="Buscar producto"
+                value={search}
+                onChange={e => setSearch(e.currentTarget.value)}
+                size="md"
+              />
+              <div className="pos-category-pills" role="group" aria-label="Categorías">
+                {CATEGORIES.map(c => (
+                  <Button
+                    key={c}
+                    size="sm"
+                    h={40}
+                    radius="md"
+                    variant={cat === c ? 'filled' : 'default'}
+                    aria-pressed={cat === c}
+                    onClick={() => setCat(c)}
+                  >
+                    {c}
+                  </Button>
+                ))}
+              </div>
+            </Stack>
 
             {visibleProducts.length === 0 ? (
               <EmptyState
@@ -262,56 +267,43 @@ export function NewOrderView() {
                 description="Prueba con otra categoría o limpia el campo de búsqueda."
               />
             ) : (
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={8}>
                 {visibleProducts.map(product => {
                   const qtyInCart = cartQtyByMenu[product.id] || 0;
                   return (
-                    <Card
-                      key={product.id}
-                      p="md"
-                      className="pos-kpi-card"
-                      data-tone={qtyInCart > 0 ? 'accent' : undefined}
-                    >
-                      <Box mb="sm">
-                        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs" mb={6}>
-                          <Group gap="xs" align="center" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-                            <PosFoodIcon product={product} size={38} />
-                            <Text fw={700} size="sm" lh={1.25} lineClamp={2}>
-                              {product.name}
-                            </Text>
-                          </Group>
-                          <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-                            {qtyInCart > 0 && (
-                              <Badge size="xs" color="gray" variant="light">
-                                {qtyInCart}×
-                              </Badge>
-                            )}
-                            <Badge size="xs" color={stationBadgeColor(product.station)} variant="light">
-                              {product.station}
-                            </Badge>
-                          </Group>
-                        </Group>
-                        <Text size="xs" c="dimmed" lineClamp={2}>
-                          {product.desc}
-                        </Text>
-                      </Box>
-
-                      <Box pt="xs" style={{ borderTop: '1px solid var(--pos-border-soft)' }}>
-                        <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
-                          <Text fw={800} size="md" className="pos-num pos-accent-text" style={{ whiteSpace: 'nowrap' }}>
+                    <div key={product.id} className="pos-product-row" data-in-cart={qtyInCart > 0 ? 'true' : undefined}>
+                      {/* Tapping the product opens its detail: description, flavors, extras, note and quantity. */}
+                      <UnstyledButton
+                        className="pos-product-row-main"
+                        onClick={() => openCustomize(product)}
+                        aria-label={`${product.name}, ${money(product.price)}. Ver detalle y extras`}
+                      >
+                        <PosFoodIcon product={product} size={36} />
+                        <Box style={{ flex: 1, minWidth: 0 }}>
+                          <Text fw={700} size="md" lh={1.25} lineClamp={2}>
+                            {product.name}
+                          </Text>
+                          <Text size="sm" c="dimmed" className="pos-num">
                             {money(product.price)}
                           </Text>
-                          <Group gap={6} wrap="nowrap">
-                            <Button variant="default" size="xs" h={34} onClick={() => openCustomize(product)}>
-                              Extras
-                            </Button>
-                            <Button size="xs" h={34} leftSection={<IconPlus size={14} />} onClick={() => addSimpleItem(product)}>
-                              Agregar
-                            </Button>
-                          </Group>
-                        </Group>
-                      </Box>
-                    </Card>
+                        </Box>
+                      </UnstyledButton>
+                      {qtyInCart > 0 && (
+                        <Badge size="md" color="gray" variant="light" className="pos-num" style={{ flexShrink: 0 }}>
+                          {qtyInCart}×
+                        </Badge>
+                      )}
+                      <ActionIcon
+                        size={44}
+                        radius="xl"
+                        variant="filled"
+                        aria-label={`Agregar ${product.name}`}
+                        onClick={() => addSimpleItem(product)}
+                        style={{ flexShrink: 0 }}
+                      >
+                        <IconPlus size={20} />
+                      </ActionIcon>
+                    </div>
                   );
                 })}
               </SimpleGrid>
@@ -645,13 +637,17 @@ export function NewOrderView() {
         <Button
           hiddenFrom="md"
           size="md"
-          h={46}
-          radius="xl"
+          h={52}
           className="pos-mobile-cart-jump"
-          leftSection={<IconShoppingBag size={18} />}
           onClick={() => document.getElementById('pos-neworder-cart')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
         >
-          Ver comanda ({totalItemsCount}) · {money(pricing.total)}
+          <Group justify="space-between" wrap="nowrap" w="100%" gap="sm">
+            <Group gap={8} wrap="nowrap">
+              <IconShoppingBag size={18} />
+              <span>Ver comanda ({totalItemsCount})</span>
+            </Group>
+            <span className="pos-num">{money(pricing.total)}</span>
+          </Group>
         </Button>
       )}
     </Stack>

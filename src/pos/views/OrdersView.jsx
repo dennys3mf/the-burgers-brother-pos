@@ -161,7 +161,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
             title="Pedidos"
             subtitle="Aprueba comandas QR/Delivery, edita productos, cobra y emite tickets"
             actions={
-              <Button size="sm" leftSection={<IconPlus size={16} />} onClick={() => navigate('nuevo-pedido')}>
+              <Button visibleFrom="sm" size="sm" leftSection={<IconPlus size={16} />} onClick={() => navigate('nuevo-pedido')}>
                 Nuevo pedido
               </Button>
             }

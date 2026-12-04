@@ -143,7 +143,10 @@ export function PosShell({ children }) {
   const isAdmin = staffArea === 'admin';
   const sidebarGroups = getDesktopSidebarGroups(staffArea || 'admin');
   const mobileBottomItems = getMobileBottomItems(staffArea || 'admin');
-  const moreDrawerGroups = getMoreDrawerGroups(staffArea || 'admin');
+  // Nuevo pedido already sits in the bottom bar for admin, so the drawer lists Cocina instead.
+  const moreDrawerGroups = getMoreDrawerGroups(staffArea || 'admin', {
+    includeNuevoPedido: !mobileBottomItems.some(item => item.id === 'nuevo-pedido'),
+  });
   const moreActive = !mobileBottomItems.some(item => item.id === activeNavId);
   const headerMeta = getHeaderMeta(activeNavId, {
     businessStatus,
@@ -177,7 +180,7 @@ export function PosShell({ children }) {
 
   return (
     <AppShell
-      header={{ height: 56 }}
+      header={{ height: { base: 0, sm: 56 } }}
       navbar={{
         width: 272,
         breakpoint: 'sm',
@@ -185,16 +188,10 @@ export function PosShell({ children }) {
       }}
       padding={{ base: 'sm', sm: 'lg' }}
     >
-      <AppShell.Header px={{ base: 'sm', sm: 'lg' }}>
+      {/* Phones get no global header: each module's own compact bar is the only header (ModuleHeader). */}
+      <AppShell.Header px="lg" visibleFrom="sm">
         <Group h="100%" justify="space-between" wrap="nowrap" gap="xs">
           <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-            <Avatar
-              src="./logo-burgers-brother.webp"
-              radius="md"
-              size={34}
-              hiddenFrom="sm"
-              alt="The Burgers Brother"
-            />
             <Tooltip label={desktopOpened ? 'Ocultar barra lateral' : 'Mostrar barra lateral'}>
               <ActionIcon
                 id="btn-toggle-desktop-sidebar"
@@ -210,10 +207,7 @@ export function PosShell({ children }) {
             </Tooltip>
             <Box style={{ minWidth: 0 }}>
               <Group gap="xs" align="center" wrap="nowrap">
-                <Text size="sm" fw={700} lh={1.15} hiddenFrom="sm" truncate>
-                  The Burgers Brother
-                </Text>
-                <Text size="xs" c="dimmed" fw={600} lh={1.15} visibleFrom="sm" truncate>
+                <Text size="xs" c="dimmed" fw={600} lh={1.15} truncate>
                   {headerMeta.contextText}
                 </Text>
                 {businessStatus && !businessStatus.open && (
@@ -222,9 +216,6 @@ export function PosShell({ children }) {
                   </Badge>
                 )}
               </Group>
-              <Text size="xs" c="dimmed" hiddenFrom="sm" truncate>
-                {headerMeta.contextText}
-              </Text>
             </Box>
           </Group>
 
@@ -370,16 +361,24 @@ export function PosShell({ children }) {
             const IconComp = ICON_MAP[item.icon] || IconHome;
             const badge = renderNavBadgeText(item.id, metrics);
             const active = activeNavId === item.id;
+            const primary = item.id === 'nuevo-pedido';
             return (
               <UnstyledButton
                 key={item.id}
                 className="pos-mobile-nav-btn"
                 data-active={active ? 'true' : undefined}
+                data-primary={primary ? 'true' : undefined}
                 data-mobile-nav={item.id}
                 onClick={() => handleNavClick(item.id)}
                 aria-current={active ? 'page' : undefined}
               >
-                <IconComp size={21} stroke={active ? 2.2 : 1.75} />
+                {primary ? (
+                  <span className="pos-mobile-nav-primary-icon" aria-hidden="true">
+                    <IconComp size={20} stroke={2.2} />
+                  </span>
+                ) : (
+                  <IconComp size={21} stroke={active ? 2.2 : 1.75} />
+                )}
                 {badge && (
                   <Badge
                     size="xs"
@@ -391,7 +390,7 @@ export function PosShell({ children }) {
                   </Badge>
                 )}
                 <Text size="11px" fw={active ? 700 : 600} lh={1.1} truncate>
-                  {item.label}
+                  {primary ? 'Nuevo' : item.label}
                 </Text>
               </UnstyledButton>
             );
@@ -423,9 +422,6 @@ export function PosShell({ children }) {
             <Title order={4} fz={17} fw={800} lh={1.2}>
               Todos los módulos
             </Title>
-            <Text size="xs" c="dimmed">
-              {isAdmin ? 'Operación, administración y ajustes' : 'Estación, carta y ajustes'}
-            </Text>
           </Box>
         }
         classNames={{ content: 'pos-drawer-sheet' }}
@@ -441,6 +437,51 @@ export function PosShell({ children }) {
         }}
       >
         <Stack gap="md">
+          {/* Brand, date and account live here on phones instead of a persistent header. */}
+          <Box className="pos-drawer-account">
+            <Group gap="sm" wrap="nowrap" mb="xs">
+              <Avatar src="./logo-burgers-brother.webp" radius="xl" size={36} alt="" />
+              <Box style={{ flex: 1, minWidth: 0 }}>
+                <Text size="sm" fw={800} lh={1.2} truncate>
+                  The Burgers Brother
+                </Text>
+                <Text size="xs" c="dimmed" lh={1.25} truncate>
+                  {headerMeta.contextText}
+                </Text>
+              </Box>
+              <Badge color="gray" variant="light" size="sm" style={{ flexShrink: 0 }}>
+                {isAdmin ? 'Nicol · Admin' : 'Cocina'}
+              </Badge>
+            </Group>
+            <SimpleGrid cols={3} spacing={6}>
+              <Button
+                variant="default"
+                size="sm"
+                h={44}
+                px={6}
+                leftSection={isDark ? <IconMoon size={16} /> : <IconSun size={16} />}
+                onClick={toggleColorScheme}
+                aria-pressed={isDark}
+              >
+                {isDark ? 'Oscuro' : 'Claro'}
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                h={44}
+                px={6}
+                color={soundEnabled ? 'teal' : 'gray'}
+                leftSection={soundEnabled ? <IconVolume size={16} /> : <IconVolumeOff size={16} />}
+                onClick={toggleSound}
+                aria-pressed={soundEnabled}
+              >
+                {soundEnabled ? 'Sonido' : 'Mudo'}
+              </Button>
+              <Button variant="default" size="sm" h={44} px={6} color="red" leftSection={<IconLogout size={16} />} onClick={handleSignOut}>
+                Salir
+              </Button>
+            </SimpleGrid>
+          </Box>
           {moreDrawerGroups.map(group => {
             const heroItem = group.id === 'operaciones' ? group.items.find(it => it.id === 'nuevo-pedido') : null;
             const gridItems = heroItem ? group.items.filter(it => it.id !== heroItem.id) : group.items;

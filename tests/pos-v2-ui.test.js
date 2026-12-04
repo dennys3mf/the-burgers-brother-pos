@@ -849,7 +849,9 @@ test('Mantine mobile layout provides thumb bottom navigation, Más drawer, card 
   assert.match(posShellJsx, /pos-drawer-tile/);
 
   const dashJsx = readFileSync(new URL('../src/pos/views/DashboardView.jsx', import.meta.url), 'utf8');
-  assert.match(dashJsx, /hiddenFrom="sm"[\s\S]*Nuevo pedido/);
+  // Phones reach Nuevo pedido from the bottom bar, so Inicio no longer repeats it as a big button.
+  assert.doesNotMatch(dashJsx, /hiddenFrom="sm"\s+size="md"\s+h=\{48\}\s+fullWidth/);
+  assert.deepEqual(getMobileBottomItems('admin').map(i => i.id), ['inicio', 'pedidos', 'nuevo-pedido']);
   assert.match(dashJsx, /<Stack hiddenFrom="sm"/);
 
   const ordersJsx = readFileSync(new URL('../src/pos/views/OrdersView.jsx', import.meta.url), 'utf8');
