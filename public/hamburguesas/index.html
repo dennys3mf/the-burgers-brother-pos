@@ -27,7 +27,9 @@
   <meta name="twitter:title" content="Hamburguesas en Socabaya | The Burgers Brother" />
   <meta name="twitter:description" content="Hamburguesas artesanales de asado de tira con papas nativas y pan brioche en Socabaya, Arequipa. Pide desde S/ 14.00 en local o delivery." />
   <meta name="twitter:image" content="https://theburgersbrother.com/og-cover.jpg" />
-  <link rel="stylesheet" href="/seo-pages.css?v=20261203-sitelinks-1" />
+  <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <link rel="stylesheet" href="/seo-pages.css?v=20261205-fotos" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -80,6 +82,7 @@
             "@type": "MenuItem",
             "name": "Burger Classic",
             "description": "Asado de tira 150g, tomate, cebolla blanca, lechuga, papas nativas, pan brioche.",
+            "image": "https://theburgersbrother.com/fotos/carta/m1-800.webp",
             "offers": {
               "@type": "Offer",
               "price": "14.00",
@@ -94,6 +97,7 @@
             "@type": "MenuItem",
             "name": "Classic 2.0",
             "description": "Asado de tira 150g, lechuga, tomate, queso cheddar, cebolla blanca, papas nativas.",
+            "image": "https://theburgersbrother.com/fotos/carta/m2-800.webp",
             "offers": {
               "@type": "Offer",
               "price": "16.00",
@@ -108,6 +112,7 @@
             "@type": "MenuItem",
             "name": "Burger Cheese",
             "description": "Asado de tira 150g, lechuga, tocino, tomate, queso cheddar y papas nativas.",
+            "image": "https://theburgersbrother.com/fotos/carta/m3-800.webp",
             "offers": {
               "@type": "Offer",
               "price": "18.00",
@@ -122,6 +127,7 @@
             "@type": "MenuItem",
             "name": "Burger Royal",
             "description": "Asado de tira 200g, tocino, huevo, tomate, queso cheddar, lechuga, papas nativas.",
+            "image": "https://theburgersbrother.com/fotos/carta/m4-800.webp",
             "offers": {
               "@type": "Offer",
               "price": "24.00",
@@ -136,6 +142,7 @@
             "@type": "MenuItem",
             "name": "Big Bacon",
             "description": "Asado de tira 240g, tocino, huevo, tomate, doble cheddar, mermelada de tocino, papas nativas.",
+            "image": "https://theburgersbrother.com/fotos/carta/m5-800.webp",
             "offers": {
               "@type": "Offer",
               "price": "30.00",
@@ -150,6 +157,7 @@
             "@type": "MenuItem",
             "name": "Burger Brother",
             "description": "Doble burger asado de tira 250g, cebolla crispy, lechuga, doble tocino, doble queso, papas nativas, pan brioche.",
+            "image": "https://theburgersbrother.com/fotos/carta/m6-800.webp",
             "offers": {
               "@type": "Offer",
               "price": "34.00",
@@ -185,25 +193,28 @@
   </script>
 </head>
 <body>
-  <div class="seo-wrap">
-    <header class="seo-topbar">
+  <header class="seo-topbar">
+    <div class="seo-topbar-inner">
       <a class="seo-brand" href="/">
-        <img src="/logo-burgers-brother.webp" alt="Logo The Burgers Brother" width="44" height="44" />
+        <img src="/logo-burgers-brother.webp" alt="Logo The Burgers Brother" width="40" height="40" />
         <span>
           The Burgers Brother
-          <span class="seo-brand-sub">Socabaya, Arequipa · Lun–Sáb 15:00 – 22:00</span>
+          <span class="seo-brand-sub">Socabaya, Arequipa</span>
         </span>
       </a>
-      <nav class="seo-nav" aria-label="Navegación de la carta">
-          <a href="/">La carta completa</a>
+      <a class="seo-btn-primary seo-topbar-cta" href="/?cat=Hamburguesas#delivery=1">Pedir ahora</a>
+    </div>
+    <nav class="seo-nav" aria-label="Navegación de la carta">
+        <a href="/">La carta completa</a>
           <a href="/hamburguesas/" aria-current="page">Hamburguesas</a>
           <a href="/alitas/">Alitas y combos</a>
           <a href="/salchipapas/">Salchipapas y broster</a>
           <a href="/cocteles/">Cócteles y bebidas</a>
           <a href="/delivery/">Delivery y pedidos</a>
-      </nav>
-    </header>
+    </nav>
+  </header>
 
+  <div class="seo-wrap">
     <nav class="seo-breadcrumb" aria-label="Ruta de navegación">
       <a href="/">Inicio</a>
       <span aria-hidden="true">/</span>
@@ -212,15 +223,21 @@
 
     <main>
       <section class="seo-hero">
-        <div>
+        <div class="seo-hero-copy">
           <p class="seo-kicker">Asado de tira · Pan brioche · Papas nativas</p>
           <h1>Hamburguesas artesanales en Socabaya, Arequipa</h1>
           <p>Preparadas al momento con asado de tira desde 150g hasta doble burger de 250g, queso cheddar, tocino y papas nativas crocantes.</p>
+          <ul class="seo-facts" aria-label="Datos rápidos">
+            <li><strong>Desde S/ 14.00</strong></li>
+            <li>Lun–Sáb 15:00–22:00</li>
+            <li>Delivery y recojo</li>
+          </ul>
+          <div class="seo-cta-group">
+            <a class="seo-btn-primary" href="/?cat=Hamburguesas#delivery=1">Pedir Hamburguesas ahora</a>
+            <a class="seo-btn-secondary" href="/">Abrir carta completa</a>
+          </div>
         </div>
-        <div class="seo-cta-group">
-          <a class="seo-btn-primary" href="/?cat=Hamburguesas#delivery=1">Pedir Hamburguesas ahora</a>
-          <a class="seo-btn-secondary" href="/">Abrir carta completa</a>
-        </div>
+        <div class="seo-hero-media"><div class="seo-card-media"><img src="/fotos/carta/m6-800.webp" srcset="/fotos/carta/m6-320.webp 320w, /fotos/carta/m6-800.webp 800w" sizes="(min-width: 820px) 520px, 100vw" fetchpriority="high" alt="Burger Brother (foto referencial)" width="800" height="500" loading="eager" decoding="async" /></div></div>
       </section>
 
       
@@ -229,81 +246,69 @@
         <h2>Hamburguesas</h2>
         <div class="seo-grid">
         <article class="seo-card">
-          <div>
-            <div class="seo-card-head">
-              <span class="seo-card-icon"><img src="/icons/svg-dorado/hamburguesas/burger-classic.svg" alt="Burger Classic" width="30" height="30" loading="lazy" /></span>
-              <h3>Burger Classic</h3>
-            </div>
+          <div class="seo-card-media"><img src="/fotos/carta/m1-800.webp" srcset="/fotos/carta/m1-320.webp 320w, /fotos/carta/m1-800.webp 800w" sizes="(min-width: 700px) 340px, 100vw" alt="Burger Classic (foto referencial)" width="800" height="500" loading="lazy" decoding="async" /></div>
+          <div class="seo-card-body">
+            <h3>Burger Classic</h3>
             <p>Asado de tira 150g, tomate, cebolla blanca, lechuga, papas nativas, pan brioche.</p>
-          </div>
-          <div class="seo-card-foot">
-            <span class="seo-price">S/ 14.00</span>
-            <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1">Pedir en la carta →</a>
+            <div class="seo-card-foot">
+              <span class="seo-price">S/ 14.00</span>
+              <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1" aria-label="Pedir Burger Classic en la carta">Pedir</a>
+            </div>
           </div>
         </article>
         <article class="seo-card">
-          <div>
-            <div class="seo-card-head">
-              <span class="seo-card-icon"><img src="/icons/svg-dorado/hamburguesas/classic-2-0.svg" alt="Classic 2.0" width="30" height="30" loading="lazy" /></span>
-              <h3>Classic 2.0</h3>
-            </div>
+          <div class="seo-card-media"><img src="/fotos/carta/m2-800.webp" srcset="/fotos/carta/m2-320.webp 320w, /fotos/carta/m2-800.webp 800w" sizes="(min-width: 700px) 340px, 100vw" alt="Classic 2.0 (foto referencial)" width="800" height="500" loading="lazy" decoding="async" /></div>
+          <div class="seo-card-body">
+            <h3>Classic 2.0</h3>
             <p>Asado de tira 150g, lechuga, tomate, queso cheddar, cebolla blanca, papas nativas.</p>
-          </div>
-          <div class="seo-card-foot">
-            <span class="seo-price">S/ 16.00</span>
-            <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1">Pedir en la carta →</a>
+            <div class="seo-card-foot">
+              <span class="seo-price">S/ 16.00</span>
+              <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1" aria-label="Pedir Classic 2.0 en la carta">Pedir</a>
+            </div>
           </div>
         </article>
         <article class="seo-card">
-          <div>
-            <div class="seo-card-head">
-              <span class="seo-card-icon"><img src="/icons/svg-dorado/hamburguesas/burger-cheese.svg" alt="Burger Cheese" width="30" height="30" loading="lazy" /></span>
-              <h3>Burger Cheese</h3>
-            </div>
+          <div class="seo-card-media"><img src="/fotos/carta/m3-800.webp" srcset="/fotos/carta/m3-320.webp 320w, /fotos/carta/m3-800.webp 800w" sizes="(min-width: 700px) 340px, 100vw" alt="Burger Cheese (foto referencial)" width="800" height="500" loading="lazy" decoding="async" /></div>
+          <div class="seo-card-body">
+            <h3>Burger Cheese</h3>
             <p>Asado de tira 150g, lechuga, tocino, tomate, queso cheddar y papas nativas.</p>
-          </div>
-          <div class="seo-card-foot">
-            <span class="seo-price">S/ 18.00</span>
-            <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1">Pedir en la carta →</a>
+            <div class="seo-card-foot">
+              <span class="seo-price">S/ 18.00</span>
+              <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1" aria-label="Pedir Burger Cheese en la carta">Pedir</a>
+            </div>
           </div>
         </article>
         <article class="seo-card">
-          <div>
-            <div class="seo-card-head">
-              <span class="seo-card-icon"><img src="/icons/svg-dorado/hamburguesas/burger-royal.svg" alt="Burger Royal" width="30" height="30" loading="lazy" /></span>
-              <h3>Burger Royal</h3>
-            </div>
+          <div class="seo-card-media"><img src="/fotos/carta/m4-800.webp" srcset="/fotos/carta/m4-320.webp 320w, /fotos/carta/m4-800.webp 800w" sizes="(min-width: 700px) 340px, 100vw" alt="Burger Royal (foto referencial)" width="800" height="500" loading="lazy" decoding="async" /></div>
+          <div class="seo-card-body">
+            <h3>Burger Royal</h3>
             <p>Asado de tira 200g, tocino, huevo, tomate, queso cheddar, lechuga, papas nativas.</p>
-          </div>
-          <div class="seo-card-foot">
-            <span class="seo-price">S/ 24.00</span>
-            <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1">Pedir en la carta →</a>
+            <div class="seo-card-foot">
+              <span class="seo-price">S/ 24.00</span>
+              <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1" aria-label="Pedir Burger Royal en la carta">Pedir</a>
+            </div>
           </div>
         </article>
         <article class="seo-card">
-          <div>
-            <div class="seo-card-head">
-              <span class="seo-card-icon"><img src="/icons/svg-dorado/hamburguesas/big-bacon.svg" alt="Big Bacon" width="30" height="30" loading="lazy" /></span>
-              <h3>Big Bacon</h3>
-            </div>
+          <div class="seo-card-media"><img src="/fotos/carta/m5-800.webp" srcset="/fotos/carta/m5-320.webp 320w, /fotos/carta/m5-800.webp 800w" sizes="(min-width: 700px) 340px, 100vw" alt="Big Bacon (foto referencial)" width="800" height="500" loading="lazy" decoding="async" /></div>
+          <div class="seo-card-body">
+            <h3>Big Bacon</h3>
             <p>Asado de tira 240g, tocino, huevo, tomate, doble cheddar, mermelada de tocino, papas nativas.</p>
-          </div>
-          <div class="seo-card-foot">
-            <span class="seo-price">S/ 30.00</span>
-            <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1">Pedir en la carta →</a>
+            <div class="seo-card-foot">
+              <span class="seo-price">S/ 30.00</span>
+              <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1" aria-label="Pedir Big Bacon en la carta">Pedir</a>
+            </div>
           </div>
         </article>
         <article class="seo-card">
-          <div>
-            <div class="seo-card-head">
-              <span class="seo-card-icon"><img src="/icons/svg-dorado/hamburguesas/burger-brother.svg" alt="Burger Brother" width="30" height="30" loading="lazy" /></span>
-              <h3>Burger Brother</h3>
-            </div>
+          <div class="seo-card-media"><img src="/fotos/carta/m6-800.webp" srcset="/fotos/carta/m6-320.webp 320w, /fotos/carta/m6-800.webp 800w" sizes="(min-width: 700px) 340px, 100vw" alt="Burger Brother (foto referencial)" width="800" height="500" loading="lazy" decoding="async" /></div>
+          <div class="seo-card-body">
+            <h3>Burger Brother</h3>
             <p>Doble burger asado de tira 250g, cebolla crispy, lechuga, doble tocino, doble queso, papas nativas, pan brioche.</p>
-          </div>
-          <div class="seo-card-foot">
-            <span class="seo-price">S/ 34.00</span>
-            <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1">Pedir en la carta →</a>
+            <div class="seo-card-foot">
+              <span class="seo-price">S/ 34.00</span>
+              <a class="seo-card-link" href="/?cat=Hamburguesas#delivery=1" aria-label="Pedir Burger Brother en la carta">Pedir</a>
+            </div>
           </div>
         </article>
         </div>
@@ -322,18 +327,19 @@
       
       <section class="seo-section">
         <h2>Preguntas frecuentes</h2>
-        <div class="seo-info-grid">
+        <div class="seo-faq">
           
-          <article class="seo-info-box">
-            <h3>¿Con qué carne preparan las hamburguesas de The Burgers Brother?</h3>
+          <details class="seo-faq-item" open>
+            <summary>¿Con qué carne preparan las hamburguesas de The Burgers Brother?</summary>
             <p>Todas nuestras hamburguesas artesanales se preparan con asado de tira (150g a 250g), pan brioche y guarnición de papas nativas.</p>
-          </article>
-          <article class="seo-info-box">
-            <h3>¿Cuánto cuesta pedir una hamburguesa en Socabaya?</h3>
+          </details>
+          <details class="seo-faq-item">
+            <summary>¿Cuánto cuesta pedir una hamburguesa en Socabaya?</summary>
             <p>Desde S/ 14.00 (Burger Classic) hasta S/ 34.00 (Burger Brother doble). Puedes agregar huevo, tocino, queso cheddar o salchicha ahumada.</p>
-          </article>
+          </details>
         </div>
       </section>
+      <p class="seo-photo-note">Fotos referenciales.</p>
     </main>
 
     <footer class="seo-footer">
@@ -350,6 +356,10 @@
       </nav>
       <p class="seo-footer-meta">The Burgers Brother (The Burgers Brothers Aqp Sede Socabaya) · Av. José Carlos Mariátegui #201, 4 de octubre / Calle José Gálvez, Socabaya 04009, Arequipa, Perú · Lunes a sábado 15:00 – 22:00 (domingos cerrado).</p>
     </footer>
+  </div>
+
+  <div class="seo-sticky-cta">
+    <a class="seo-btn-primary" href="/?cat=Hamburguesas#delivery=1">Pedir Hamburguesas ahora · desde S/ 14.00</a>
   </div>
 </body>
 </html>

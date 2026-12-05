@@ -756,7 +756,7 @@
   </style>
 <link rel="stylesheet" href="./brand.css?v=20261204-sabores-1">
 <link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-employees-1">
-<link rel="stylesheet" href="./carta-publica.css?v=20261204-tipografia">
+<link rel="stylesheet" href="./carta-publica.css?v=20261205-fotos">
 <link rel="stylesheet" href="./carta-publica-pedido.css?v=20261204-tipografia">
 </head>
 <body data-public-menu class="antialiased overflow-x-hidden">
@@ -1130,6 +1130,7 @@
                     <div id="client-categories" class="carta-explore-cats" role="group" aria-label="Filtrar lista por categoría"></div>
                   </div>
                   <div id="client-menu-grid" class="carta-explore-grid"></div>
+                  <p class="carta-photo-note">Fotos referenciales.</p>
                 </div>
 
                 <div id="carta-visual" hidden class="carta-visual-shell">
@@ -2442,6 +2443,7 @@
     } from './carta-components.js?v=20261203-ux-redesign-1';
     import { publicIcon, syncPublicCartIcon, syncPublicMenuIcons } from './carta-iconos-publicos.js?v=20261203-ux-redesign-1';
     import { PUBLIC_ILLUSTRATION_IDS, resolveProductIconPath, resolvePublicIllustrationPath, renderCategorySvg } from './menu-icons.js?v=20261204-ilustraciones';
+    import { productPhoto } from './product-photos.js?v=20261205-fotos';
     import {
       POS_ROUTES,
       resolveActiveNavId,
@@ -2508,6 +2510,17 @@
         const p = n => String(n).padStart(2, '0');
         return `${p(d.getHours())}:${p(d.getMinutes())}`;
       }
+      // Carta pública: foto referencial del producto si la tiene, si no su ilustración.
+      // Las 4 primeras tarjetas cargan de inmediato; el resto al acercarse con el scroll.
+      function publicProductImage(m, index = 0) {
+        const photo = productPhoto(m.id);
+        const loading = index < 4 ? 'eager' : 'lazy';
+        if (!photo) {
+          return `<img class="carta-product-icon" src="${escapeHtml(resolvePublicIllustrationPath(m))}" width="320" height="200" alt="${escapeHtml(m.name)}" loading="${loading}" decoding="async">`;
+        }
+        return `<img class="carta-product-icon is-photo" src="${escapeHtml(photo.src)}" srcset="${escapeHtml(photo.srcset)}" sizes="(min-width: 768px) 420px, 110px" width="800" height="500" alt="${escapeHtml(m.name)} (foto referencial)" loading="${loading}" decoding="async">`;
+      }
+
       function money(v) {
         return `S/ ${(Number(v) || 0).toFixed(2)}`;
       }
@@ -4620,12 +4633,12 @@
         }
 
         document.getElementById('client-menu-grid').innerHTML = items.length
-          ? items.map(m => {
+          ? items.map((m, index) => {
             if (isPublic) {
               return `
               <article class="carta-product-card tbb-motion-enter" data-card-menu-id="${escapeHtml(m.id)}">
                 <div class="carta-product-icon-wrap" aria-hidden="true">
-                  <img class="carta-product-icon" src="${escapeHtml(resolvePublicIllustrationPath(m))}" width="320" height="200" alt="${escapeHtml(m.name)}" decoding="async">
+                  ${publicProductImage(m, index)}
                 </div>
                 <div class="carta-product-card-body">
                   <div class="carta-product-card-head">
@@ -6171,7 +6184,10 @@
         const custIconWrap = document.getElementById('cust-icon-wrap');
         const custIconImg = document.getElementById('cust-icon-img');
         if (custIconWrap && custIconImg) {
-          custIconImg.src = isPublic ? resolvePublicIllustrationPath(m) : resolveProductIconPath(m);
+          const photo = isPublic ? productPhoto(m.id) : null;
+          custIconImg.removeAttribute('srcset');
+          custIconImg.src = photo ? photo.srcset.split(' ')[0] : (isPublic ? resolvePublicIllustrationPath(m) : resolveProductIconPath(m));
+          custIconWrap.classList.toggle('is-photo', Boolean(photo));
           custIconWrap.hidden = false;
         }
 
