@@ -1055,7 +1055,7 @@
                 <span id="carta-brand-icon" class="carta-brand-icon" aria-hidden="true"></span>
                 <div class="carta-brand-copy">
                   <h2 id="carta-title" class="carta-header-title">THE BURGERS BROTHER</h2>
-                  <span id="menu-order-context" class="menu-order-context" hidden>Delivery y recojo · Socabaya</span>
+                  <span id="menu-order-context" class="menu-order-context" hidden>Delivery y recojo – Socabaya</span>
                 </div>
               </div>
               <div class="carta-header-right">
@@ -4839,10 +4839,10 @@
         const context = document.getElementById('menu-order-context');
         context.hidden = !isPublic;
         const originLabel = delivery
-          ? 'Delivery y recojo · Socabaya'
+          ? 'Delivery y recojo – Socabaya'
           : recojo
-            ? 'Para llevar · Socabaya'
-            : `${ui.clientMesa} · Salón · Socabaya`;
+            ? 'Para llevar – Socabaya'
+            : `${ui.clientMesa} – Salón – Socabaya`;
         context.textContent = originLabel;
         context.setAttribute('aria-label', delivery ? 'Pedido por Delivery y recojo en Socabaya' : recojo ? 'Pedido para recoger en el local' : `Mesa fija asignada: ${ui.clientMesa}`);
         const units = ui.clientCart.reduce((sum, item) => sum + item.qty, 0);
