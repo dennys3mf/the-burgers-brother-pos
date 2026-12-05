@@ -173,7 +173,7 @@ summary:focus-visible {
 .seo-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 8px;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
@@ -181,10 +181,10 @@ summary:focus-visible {
   color: var(--seo-muted);
 }
 
-.seo-facts li + li::before {
-  content: '·';
-  margin-right: 16px;
-  color: #4a4844;
+.seo-facts li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--seo-surface);
 }
 
 .seo-facts strong { color: var(--seo-text); }
