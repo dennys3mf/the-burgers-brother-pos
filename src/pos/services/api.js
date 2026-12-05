@@ -57,7 +57,8 @@ export const posApi = {
   approveOrder: (id, payload = {}) => apiRequest(`/api/orders/${encodeURIComponent(id)}/approve`, { method: 'POST', body: payload }),
   payOrder: (id, payload) => apiRequest(`/api/orders/${encodeURIComponent(id)}/pay`, { method: 'POST', body: payload }),
   deliverOrder: id => apiRequest(`/api/orders/${encodeURIComponent(id)}/deliver`, { method: 'POST', body: {} }),
-  cancelOrder: id => apiRequest(`/api/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: {} }),
+  cancelOrder: (id, payload = {}) => apiRequest(`/api/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: payload }),
+  reviewOrder: (id, payload) => apiRequest(`/api/orders/${encodeURIComponent(id)}/review`, { method: 'POST', body: payload }),
   editOrder: (id, payload) => apiRequest(`/api/orders/${encodeURIComponent(id)}/edit`, { method: 'POST', body: payload }),
   completeStation: (id, station) => apiRequest('/api/kitchen/complete', { method: 'POST', body: { id, station } }),
 

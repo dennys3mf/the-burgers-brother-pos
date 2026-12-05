@@ -3,9 +3,11 @@ import { priceOrder } from '../public/order-pricing.js';
 import { initialState, withInventoryCatalog } from './initial-state.js';
 import { loadCatalogProducts } from './catalog-store.js';
 import {
+  BUSINESS_HOURS,
   isSundayDate,
   limaClock,
   limaMidnightAfterIso,
+  limaTimeOnDateIso,
   parseLegacyDateToLima,
   reportDateRange
 } from './business-calendar.js';
@@ -90,7 +92,8 @@ export function dbRowToOrder(row) {
     preparationStartedAt: row.preparation_started_at || null,
     completedAt: row.completed_at || null,
     businessDate: row.business_date || null,
-    shiftId: row.shift_id || null
+    shiftId: row.shift_id || null,
+    reviewStatus: row.review_status || null
   };
   if (stationCompletedAt) order.stationCompletedAt = stationCompletedAt;
   return order;
@@ -360,6 +363,7 @@ export async function getBusinessStatus(db, now = new Date()) {
     return {
       businessDate: clock.businessDate,
       weekdayName: clock.weekdayName,
+      hours: BUSINESS_HOURS,
       isSunday: clock.isSunday,
       open: !closed,
       closedManual: closed,
@@ -371,6 +375,7 @@ export async function getBusinessStatus(db, now = new Date()) {
     return {
       businessDate: clock.businessDate,
       weekdayName: clock.weekdayName,
+      hours: BUSINESS_HOURS,
       isSunday: true,
       open: false,
       closedManual: false,
@@ -381,6 +386,7 @@ export async function getBusinessStatus(db, now = new Date()) {
   return {
     businessDate: clock.businessDate,
     weekdayName: clock.weekdayName,
+    hours: BUSINESS_HOURS,
     isSunday: false,
     open: true,
     closedManual: false,
@@ -435,29 +441,52 @@ export function revisionBumpStatement(db, nextRevision) {
   ).bind(nextRevision);
 }
 
-/** Orders still active this many hours after they were created are treated as forgotten. */
-export const OPEN_ORDER_CARRY_OVER_HOURS = 6;
+/** Only orders created this close to closing time (or later) can still be cooking at 00:00. */
+export const LATE_ORDER_GRACE_MINUTES = 60;
+/** After this many hours past midnight nobody is still cooking yesterday's order. */
+export const CARRY_OVER_WINDOW_HOURS = 3;
 
 /**
- * Closes open shifts whose Lima business_date is before today (past 00:00) and settles previous-day active orders.
- * Recent active orders (created less than OPEN_ORDER_CARRY_OVER_HOURS ago, e.g. still cooking at 00:05)
- * move to today's business day so staff can finish and charge them. Older ones are forgotten orders:
- * paid ones become ENTREGADO and unpaid ones CANCELADO. A paid order is never cancelled.
+ * Decides what happens at 00:00 Lima to an order of a previous business day that is still active.
+ * - CARRY: still being prepared (POR_APROBAR/EN_COCINA), created from one hour before closing on,
+ *   and the day has just changed. It moves to today so staff can finish and charge it.
+ * - DELIVER: paid (LISTO_CHEF paid included). It becomes ENTREGADO; a paid order is never cancelled.
+ * - REVIEW: unpaid but prepared, or with a reported payment. It becomes CANCELADO and waits for Admin
+ *   in Caja, because the customer may have eaten and paid without the charge being registered.
+ * - CANCEL: unpaid, never approved and no reported payment. Nothing was cooked.
+ */
+export function midnightOrderOutcome(ord, now = new Date()) {
+  const nowMs = now.getTime();
+  const createdMs = Date.parse(ord.created_iso || '');
+  const inProgress = ord.status === 'POR_APROBAR' || ord.status === 'EN_COCINA';
+  if (inProgress && ord.business_date && Number.isFinite(createdMs)) {
+    const lateCutoffMs = Date.parse(limaTimeOnDateIso(ord.business_date, BUSINESS_HOURS.close)) - LATE_ORDER_GRACE_MINUTES * 60 * 1000;
+    const windowEndMs = Date.parse(limaMidnightAfterIso(ord.business_date)) + CARRY_OVER_WINDOW_HOURS * 3600 * 1000;
+    if (createdMs >= lateCutoffMs && nowMs < windowEndMs) return 'CARRY';
+  }
+  if (ord.payment_status === 'PAGADO') return 'DELIVER';
+  const prepared = ord.status !== 'POR_APROBAR' || Boolean(ord.approved_at);
+  if (prepared || ord.payment_ref) return 'REVIEW';
+  return 'CANCEL';
+}
+
+/**
+ * Closes open shifts whose Lima business_date is before today (past 00:00) and settles previous-day
+ * active orders according to midnightOrderOutcome.
  */
 export async function reconcileOpenShifts(db, now = new Date()) {
   const clock = limaClock(now);
   const { results: expiredOrders } = await db.prepare(
-    `SELECT id, status, payment_status, business_date, created_iso
+    `SELECT id, status, payment_status, payment_ref, approved_at, business_date, created_iso
      FROM pos_orders
      WHERE status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
        AND (business_date < ? OR business_date IS NULL)`
   ).bind(clock.businessDate).all();
 
   if (expiredOrders.length) {
-    const carryOverSince = now.getTime() - OPEN_ORDER_CARRY_OVER_HOURS * 3600 * 1000;
     const orderStatements = expiredOrders.map(ord => {
-      const createdMs = Date.parse(ord.created_iso || '');
-      if (Number.isFinite(createdMs) && createdMs >= carryOverSince) {
+      const outcome = midnightOrderOutcome(ord, now);
+      if (outcome === 'CARRY') {
         return db.prepare(
           `UPDATE pos_orders
            SET business_date = ?,
@@ -466,13 +495,15 @@ export async function reconcileOpenShifts(db, now = new Date()) {
         ).bind(clock.businessDate, ord.id);
       }
       const closedAt = ord.business_date ? limaMidnightAfterIso(ord.business_date) : clock.iso;
-      const nextStatus = ord.payment_status === 'PAGADO' ? 'ENTREGADO' : 'CANCELADO';
+      const nextStatus = outcome === 'DELIVER' ? 'ENTREGADO' : 'CANCELADO';
+      const reviewStatus = outcome === 'REVIEW' ? 'PENDIENTE' : null;
       return db.prepare(
         `UPDATE pos_orders
          SET status = ?,
-             completed_at = COALESCE(completed_at, ?)
+             completed_at = COALESCE(completed_at, ?),
+             review_status = COALESCE(?, review_status)
          WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')`
-      ).bind(nextStatus, closedAt, ord.id);
+      ).bind(nextStatus, closedAt, reviewStatus, ord.id);
     });
     for (let offset = 0; offset < orderStatements.length; offset += 80) {
       await db.batch(orderStatements.slice(offset, offset + 80));
@@ -640,6 +671,63 @@ export async function buildOrderDeductions(db, items, { orderId, code, action = 
   return statements;
 }
 
+/**
+ * Builds the Kardex statements for cancelling an order whose recipe stock was already deducted.
+ * Every ingredient first gets back what the order net consumed (approval + additions, minus
+ * corrections) as ENTRADA "Anulación". With wasPrepared the same quantity then leaves again as
+ * MERMA, so the stock ends where it was but the waste is visible in the Kardex.
+ */
+export async function buildOrderCancelStockStatements(db, order, { wasPrepared, dateLabel, businessDate, createdIso, guardRevision }) {
+  const guard = ' AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)';
+  const { results: rows } = await db.prepare(
+    `SELECT k.ingredient_id, k.qty,
+            COALESCE((SELECT SUM(c.qty) FROM kardex_movements c WHERE c.correction_of = k.id), 0) AS corrected_qty
+     FROM kardex_movements k
+     WHERE k.order_id = ? AND k.type = 'SALIDA' AND k.ingredient_id IS NOT NULL`
+  ).bind(order.id).all();
+  const consumed = new Map();
+  for (const row of rows) {
+    const net = stockQty(-(stockQty(row.qty) + stockQty(row.corrected_qty)));
+    consumed.set(row.ingredient_id, stockQty((consumed.get(row.ingredient_id) || 0) + net));
+  }
+  const used = [...consumed].filter(([, qty]) => qty > 0);
+  if (!used.length) return [];
+
+  const { results: ingRows } = await db.prepare('SELECT * FROM ingredients').all();
+  const ingMap = new Map(ingRows.map(row => [row.id, row]));
+  const counterRow = await db.prepare("SELECT val FROM pos_counters WHERE name = 'kardex'").first();
+  let nextKardex = Number(counterRow?.val) || 0;
+  const statements = [];
+  const insertMovement = (ing, type, doc, prev, qty, next) => {
+    nextKardex += 1;
+    statements.push(db.prepare(
+      `INSERT INTO kardex_movements
+        (id, date, ing_name, type, doc, prev_stock, qty, next_stock, unit, station, ingredient_id, order_id, business_date, created_iso)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE 1${guard}`
+    ).bind(
+      `k${nextKardex}`, dateLabel, ing.name, type, `${doc} ${order.code}`, prev, qty, next,
+      ing.unit, ing.station, ing.id, order.id, businessDate, createdIso, guardRevision
+    ));
+  };
+
+  for (const [ingId, qty] of used) {
+    const ing = ingMap.get(ingId);
+    if (!ing) continue;
+    const prev = stockQty(ing.stock);
+    const restored = stockQty(prev + qty);
+    insertMovement(ing, 'ENTRADA', 'Anulación', prev, qty, restored);
+    if (wasPrepared) {
+      insertMovement(ing, 'MERMA', 'Merma por anulación', restored, stockQty(-qty), prev);
+    } else {
+      statements.push(db.prepare(`UPDATE ingredients SET stock = ? WHERE id = ?${guard}`).bind(restored, ingId, guardRevision));
+    }
+  }
+  if (statements.length) {
+    statements.push(db.prepare(`INSERT OR REPLACE INTO pos_counters (name, val) SELECT 'kardex', ? WHERE 1${guard}`).bind(nextKardex, guardRevision));
+  }
+  return statements;
+}
+
 export async function loadKitchenOrders(db, now = new Date()) {
   const clock = limaClock(now);
   const { results } = await db.prepare(
@@ -697,7 +785,8 @@ export async function loadStateSnapshot(db, now = new Date()) {
     { results: counterRows },
     todayShiftRow,
     lastClosedRow,
-    recipeQuantities
+    recipeQuantities,
+    { results: reviewRows }
   ] = await Promise.all([
     db.prepare(
       `SELECT * FROM pos_orders
@@ -729,7 +818,13 @@ export async function loadStateSnapshot(db, now = new Date()) {
     db.prepare('SELECT name, val FROM pos_counters').all(),
     db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(clock.businessDate).first(),
     db.prepare("SELECT * FROM cash_shifts WHERE status IN ('CLOSED', 'AUTO_CLOSED') ORDER BY business_date DESC LIMIT 1").first(),
-    getActiveRecipeOverrides(db)
+    getActiveRecipeOverrides(db),
+    db.prepare(
+      `SELECT * FROM pos_orders
+       WHERE review_status = 'PENDIENTE'
+       ORDER BY business_date DESC, sort_order DESC
+       LIMIT 50`
+    ).all()
   ]);
 
   let shiftMovements = [];
@@ -801,6 +896,7 @@ export async function loadStateSnapshot(db, now = new Date()) {
         } : null
       })),
       orders: orderRows.map(dbRowToOrder),
+      pendingReview: reviewRows.map(dbRowToOrder),
       kardex: karRows.map(k => ({
         id: k.id,
         date: k.date,

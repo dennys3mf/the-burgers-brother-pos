@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Alert,
   Badge,
   Box,
   Button,
@@ -27,8 +28,10 @@ import {
   IconReceiptOff,
   IconWallet,
   IconNote,
+  IconAlertTriangle,
 } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
+import { posApi } from '../services/api.js';
 import {
   computeDashboardModel,
   formatElapsedFromOrder,
@@ -41,8 +44,28 @@ import { orderStations } from '../../../public/preparation.js';
 import { EmptyState, KpiStatCard, ModuleHeader, NoteCallout, TONE_COLOR } from '../components/PosUi.jsx';
 
 export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
-  const { state, staffArea, activeShift, businessStatus, nowMs, navigate, setSelectedOrderId } = usePos();
+  const { state, staffArea, activeShift, businessStatus, nowMs, navigate, setSelectedOrderId, syncNow, notify, triggerCue } =
+    usePos();
   const isAdmin = staffArea === 'admin';
+  const [deliveringId, setDeliveringId] = useState('');
+  const pendingReview = isAdmin ? state?.pendingReview || [] : [];
+  const pendingReviewTotal = pendingReview.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
+  const hoursLabel = businessStatus?.hours?.label || '';
+
+  const handleDeliver = async order => {
+    setDeliveringId(order.id);
+    try {
+      await posApi.deliverOrder(order.id);
+      await syncNow({ force: true });
+      triggerCue('action-success');
+      notify('Pedido entregado', `${order.code} salió de la lista de activos.`, 'teal');
+    } catch (err) {
+      triggerCue('error');
+      notify('No se pudo marcar como entregado', err.message, 'red');
+    } finally {
+      setDeliveringId('');
+    }
+  };
   const model = computeDashboardModel(state, { staffArea, activeShift, businessStatus, nowMs });
   const criticalCount = (state?.ingredients || []).filter(i => !i.archivedAt && Number(i.stock) <= 0).length;
 
@@ -117,7 +140,11 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
     <Stack gap="lg">
       <ModuleHeader
         title="Inicio"
-        subtitle="Resumen operativo del turno y seguimiento de pedidos"
+        subtitle={
+          hoursLabel
+            ? `Resumen operativo del turno · Atención: ${hoursLabel}`
+            : 'Resumen operativo del turno y seguimiento de pedidos'
+        }
         meta={
           <Badge color={activeShift ? 'teal' : 'orange'} variant="light" size="sm">
             {activeShift ? 'Caja abierta' : 'Caja por abrir'}
@@ -146,6 +173,24 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
           )
         }
       />
+
+      {pendingReview.length > 0 && (
+        <Alert
+          color="orange"
+          variant="light"
+          icon={<IconAlertTriangle size={18} />}
+          title={`${pendingReview.length} ${pendingReview.length === 1 ? 'pedido preparado quedó' : 'pedidos preparados quedaron'} sin cobrar en días anteriores`}
+        >
+          <Group justify="space-between" align="center" gap="sm">
+            <Text size="sm">
+              Suman {money(pendingReviewTotal)}. Revisa si se cobraron para registrar el pago o confirmar la anulación.
+            </Text>
+            <Button size="xs" color="orange" variant="light" onClick={() => navigate('caja')}>
+              Revisar en Caja
+            </Button>
+          </Group>
+        </Alert>
+      )}
 
       <SimpleGrid cols={{ base: 2, md: isAdmin ? 4 : 2 }} spacing={{ base: 'sm', sm: 'md' }}>
         {kpiCards.map(card => (
@@ -210,6 +255,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                     const elapsed = formatElapsedFromOrder(order, nowMs) || '—';
                     const isPendingDelivery = isAdmin && order.status === 'POR_APROBAR' && order.channel === 'DELIVERY';
                     const isReadyUnpaid = isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus !== 'PAGADO';
+                    const isReadyPaid = isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus === 'PAGADO';
                     const itemNotes = (order.items || [])
                       .filter(it => it && it.note)
                       .map(it => `${it.name}: ${it.note}`);
@@ -281,6 +327,17 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                             <Button size="xs" h={34} color="teal" variant="light" onClick={() => onOpenCollect(order)}>
                               Cobrar
                             </Button>
+                          ) : isReadyPaid ? (
+                            <Button
+                              size="xs"
+                              h={34}
+                              color="teal"
+                              loading={deliveringId === order.id}
+                              disabled={Boolean(deliveringId) && deliveringId !== order.id}
+                              onClick={() => handleDeliver(order)}
+                            >
+                              Entregar
+                            </Button>
                           ) : (
                             <Button
                               size="xs"
@@ -322,6 +379,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                           const elapsed = formatElapsedFromOrder(order, nowMs) || '—';
                           const isPendingDelivery = isAdmin && order.status === 'POR_APROBAR' && order.channel === 'DELIVERY';
                           const isReadyUnpaid = isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus !== 'PAGADO';
+                          const isReadyPaid = isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus === 'PAGADO';
                           const itemNotes = (order.items || [])
                             .filter(it => it && it.note)
                             .map(it => `${it.name}: ${it.note}`);
@@ -384,6 +442,16 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                                 ) : isReadyUnpaid ? (
                                   <Button size="xs" color="teal" variant="light" onClick={() => onOpenCollect(order)}>
                                     Cobrar
+                                  </Button>
+                                ) : isReadyPaid ? (
+                                  <Button
+                                    size="xs"
+                                    color="teal"
+                                    loading={deliveringId === order.id}
+                                    disabled={Boolean(deliveringId) && deliveringId !== order.id}
+                                    onClick={() => handleDeliver(order)}
+                                  >
+                                    Entregar
                                   </Button>
                                 ) : (
                                   <Button

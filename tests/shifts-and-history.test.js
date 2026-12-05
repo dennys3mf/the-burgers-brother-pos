@@ -873,3 +873,125 @@ test('delivery checkout saves before WhatsApp with sequential TBB- code, no paym
   assert.equal(movement.amount, body1.order.total);
 });
 
+
+test('at 00:00 only late orders still cooking carry over; paid ready ones are delivered and prepared unpaid ones wait for review', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 19:00 Lima, during business hours (15:00-22:00)
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T00:00:00.000Z') });
+  let admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
+
+  const paidReadyId = crypto.randomUUID();
+  const cookingUnpaidId = crypto.randomUUID();
+  const unapprovedId = crypto.randomUUID();
+  for (const body of [
+    { id: paidReadyId, channel: 'MESA', table: 'Mesa 1', customer: 'Rosa', items: [{ menuId: 'm1', qty: 1 }] },
+    { id: cookingUnpaidId, channel: 'MESA', table: 'Mesa 2', customer: 'Mario', items: [{ menuId: 'm1', qty: 1 }] },
+    { id: unapprovedId, channel: 'MESA', table: 'Mesa 3', customer: 'Draft', items: [{ menuId: 'm1', qty: 1 }] }
+  ]) {
+    assert.equal((await call('/api/orders', { method: 'POST', body })).status, 201);
+  }
+  assert.equal((await call(`/api/orders/${paidReadyId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal((await call(`/api/orders/${paidReadyId}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Yape' } })).status, 200);
+  assert.equal((await call('/api/kitchen/complete', { method: 'POST', cookie: admin, body: { id: paidReadyId, station: 'COCINA' } })).status, 200);
+  assert.equal((await (await call(`/api/orders/${paidReadyId}`)).json()).status, 'LISTO_CHEF');
+  assert.equal((await call(`/api/orders/${cookingUnpaidId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+
+  // 20:45 Lima: still before the late-order cutoff (21:00)
+  t.mock.timers.setTime(Date.parse('2026-11-27T01:45:00.000Z'));
+  const earlyEveningId = crypto.randomUUID();
+  assert.equal((await call('/api/orders', { method: 'POST', body: { id: earlyEveningId, channel: 'MESA', table: 'Mesa 4', customer: 'Ana', items: [{ menuId: 'm1', qty: 1 }] } })).status, 201);
+  assert.equal((await call(`/api/orders/${earlyEveningId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+
+  // 21:30 Lima: late order, may still be cooking at midnight
+  t.mock.timers.setTime(Date.parse('2026-11-27T02:30:00.000Z'));
+  const lateId = crypto.randomUUID();
+  assert.equal((await call('/api/orders', { method: 'POST', body: { id: lateId, channel: 'MESA', table: 'Mesa 5', customer: 'Luis', items: [{ menuId: 'm1', qty: 1 }] } })).status, 201);
+  assert.equal((await call(`/api/orders/${lateId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+
+  // Friday 2026-11-27 00:05 Lima: the old 6h rule carried every order created after 18:05
+  t.mock.timers.setTime(Date.parse('2026-11-27T05:05:00.000Z'));
+  const state = await (await call('/api/state', { cookie: admin })).json();
+  assert.equal(state.businessStatus.businessDate, '2026-11-27');
+  assert.deepEqual(state.businessStatus.hours, { open: '15:00', close: '22:00', label: 'Lunes a sábado de 15:00 a 22:00' });
+  assert.deepEqual(state.state.orders.map(order => order.id), [lateId]);
+
+  const statusOf = id => sqlite.prepare('SELECT status, review_status FROM pos_orders WHERE id = ?').get(id);
+  assert.deepEqual({ ...statusOf(paidReadyId) }, { status: 'ENTREGADO', review_status: null });
+  assert.deepEqual({ ...statusOf(cookingUnpaidId) }, { status: 'CANCELADO', review_status: 'PENDIENTE' });
+  assert.deepEqual({ ...statusOf(earlyEveningId) }, { status: 'CANCELADO', review_status: 'PENDIENTE' });
+  assert.deepEqual({ ...statusOf(unapprovedId) }, { status: 'CANCELADO', review_status: null });
+  assert.deepEqual(state.state.pendingReview.map(order => order.id).sort(), [cookingUnpaidId, earlyEveningId].sort());
+
+  // Friday 15:00 Lima: Admin charges one late and confirms the other was not paid
+  t.mock.timers.setTime(Date.parse('2026-11-27T20:00:00.000Z'));
+  admin = await signInAdmin();
+  assert.equal((await call(`/api/orders/${cookingUnpaidId}/review`, { method: 'POST', cookie: admin, body: { resolution: 'pay', paymentMethod: 'Efectivo' } })).status, 409);
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 20 } })).status, 200);
+  const latePay = await call(`/api/orders/${cookingUnpaidId}/review`, { method: 'POST', cookie: admin, body: { resolution: 'pay', paymentMethod: 'Efectivo' } });
+  assert.equal(latePay.status, 200);
+  const paid = (await latePay.json()).order;
+  assert.equal(paid.status, 'ENTREGADO');
+  assert.equal(paid.paymentStatus, 'PAGADO');
+  assert.equal(paid.reviewStatus, 'COBRADO');
+  assert.equal((await call(`/api/orders/${cookingUnpaidId}/review`, { method: 'POST', cookie: admin, body: { resolution: 'void' } })).status, 409);
+  assert.equal((await call(`/api/orders/${earlyEveningId}/review`, { method: 'POST', cookie: admin, body: { resolution: 'void' } })).status, 200);
+
+  const after = await (await call('/api/state', { cookie: admin })).json();
+  assert.equal(after.state.pendingReview.length, 0);
+  assert.equal(after.activeShift.cashSales, paid.total);
+  const movement = sqlite.prepare("SELECT business_date, desc FROM cash_movements WHERE order_id = ?").get(cookingUnpaidId);
+  assert.equal(movement.business_date, '2026-11-27');
+  assert.match(movement.desc, /Cobro tardío .* del 2026-11-26/);
+});
+
+test('a late order is not carried over when the first request after midnight comes hours later', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 21:40 Lima
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T02:40:00.000Z') });
+  const admin = await signInAdmin();
+  const lateId = crypto.randomUUID();
+  assert.equal((await call('/api/orders', { method: 'POST', body: { id: lateId, channel: 'MESA', table: 'Mesa 1', customer: 'Luis', items: [{ menuId: 'm1', qty: 1 }] } })).status, 201);
+  assert.equal((await call(`/api/orders/${lateId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+
+  // Friday 09:00 Lima, past the 03:00 carry-over window
+  t.mock.timers.setTime(Date.parse('2026-11-27T14:00:00.000Z'));
+  const state = await (await call('/api/state', { cookie: await signInAdmin() })).json();
+  assert.equal(state.state.orders.length, 0);
+  const row = sqlite.prepare('SELECT status, review_status, business_date FROM pos_orders WHERE id = ?').get(lateId);
+  assert.deepEqual({ ...row }, { status: 'CANCELADO', review_status: 'PENDIENTE', business_date: '2026-11-26' });
+});
+
+test('cancelling an approved order returns its recipe stock or records it as waste', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 18:00 Lima
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T23:00:00.000Z') });
+  const admin = await signInAdmin();
+  const stockSnapshot = () => Object.fromEntries(sqlite.prepare('SELECT id, stock FROM ingredients').all().map(r => [r.id, r.stock]));
+
+  const notMadeId = crypto.randomUUID();
+  const wastedId = crypto.randomUUID();
+  for (const id of [notMadeId, wastedId]) {
+    assert.equal((await call('/api/orders', { method: 'POST', body: { id, channel: 'MESA', table: 'Mesa 1', customer: 'Eva', items: [{ menuId: 'm1', qty: 2 }] } })).status, 201);
+  }
+
+  const before = stockSnapshot();
+  assert.equal((await call(`/api/orders/${notMadeId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  const afterApprove = stockSnapshot();
+  const used = Object.keys(before).filter(id => afterApprove[id] < before[id]);
+  assert.ok(used.length > 0, 'm1 must have a recipe');
+
+  assert.equal((await call(`/api/orders/${notMadeId}/cancel`, { method: 'POST', cookie: admin, body: { wasPrepared: false } })).status, 200);
+  assert.deepEqual(stockSnapshot(), before);
+  const returned = sqlite.prepare("SELECT type, qty FROM kardex_movements WHERE order_id = ? AND type = 'ENTRADA'").all(notMadeId);
+  assert.equal(returned.length, used.length);
+  assert.ok(returned.every(r => r.qty > 0));
+
+  assert.equal((await call(`/api/orders/${wastedId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  const afterSecondApprove = stockSnapshot();
+  assert.equal((await call(`/api/orders/${wastedId}/cancel`, { method: 'POST', cookie: admin, body: { wasPrepared: true } })).status, 200);
+  assert.deepEqual(stockSnapshot(), afterSecondApprove);
+  const waste = sqlite.prepare("SELECT type, qty, doc FROM kardex_movements WHERE order_id = ? AND type = 'MERMA'").all(wastedId);
+  assert.equal(waste.length, used.length);
+  assert.ok(waste.every(r => r.qty < 0 && r.doc.startsWith('Merma por anulación')));
+});

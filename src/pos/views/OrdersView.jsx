@@ -123,6 +123,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
   const [delay, setDelay] = useState(() => normalizeDelayThresholds(readStored(DELAY_STORAGE_KEY, DEFAULT_DELAY_THRESHOLDS)));
   const [busyAction, setBusyAction] = useState(false);
   const [cancelConfirmOrder, setCancelConfirmOrder] = useState(null);
+  const [cancelWasPrepared, setCancelWasPrepared] = useState('no');
+  const cancelAfterApproval = Boolean(cancelConfirmOrder) && cancelConfirmOrder.status !== 'POR_APROBAR';
 
   useEffect(() => writeStored(SORT_STORAGE_KEY, sortMode), [sortMode]);
   useEffect(() => writeStored(DELAY_STORAGE_KEY, delay), [delay]);
@@ -199,7 +201,10 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     if (!cancelConfirmOrder) return;
     setBusyAction(true);
     try {
-      await posApi.cancelOrder(cancelConfirmOrder.id);
+      await posApi.cancelOrder(
+        cancelConfirmOrder.id,
+        cancelAfterApproval ? { wasPrepared: cancelWasPrepared === 'si' } : {}
+      );
       await syncNow({ force: true });
       triggerCue('action-success');
       notify('Pedido cancelado', `${cancelConfirmOrder.code} fue cancelado.`, 'gray');
@@ -542,7 +547,14 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                         {policy.editLimited ? 'Editar nota o para llevar' : 'Editar pedido'}
                       </Menu.Item>
                       {policy.canCancel && (
-                        <Menu.Item color="red" leftSection={<IconX size={16} />} onClick={() => setCancelConfirmOrder(order)}>
+                        <Menu.Item
+                          color="red"
+                          leftSection={<IconX size={16} />}
+                          onClick={() => {
+                            setCancelWasPrepared('no');
+                            setCancelConfirmOrder(order);
+                          }}
+                        >
                           Cancelar pedido
                         </Menu.Item>
                       )}
@@ -683,9 +695,29 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
       >
         <Stack gap="md">
           <Text size="sm">
-            Se cancela el pedido de <strong>{cancelConfirmOrder?.customer}</strong>. Si ya estaba en preparación, el
-            stock descontado no se devuelve solo: ajústalo en Inventario si hace falta.
+            Se cancela el pedido de <strong>{cancelConfirmOrder?.customer}</strong>.
           </Text>
+          {cancelAfterApproval && (
+            <Stack gap={6}>
+              <Text size="sm" fw={600}>
+                ¿La comida ya se preparó?
+              </Text>
+              <SegmentedControl
+                fullWidth
+                value={cancelWasPrepared}
+                onChange={setCancelWasPrepared}
+                data={[
+                  { value: 'no', label: 'No, devolver insumos' },
+                  { value: 'si', label: 'Sí, registrar merma' },
+                ]}
+              />
+              <Text size="xs" c="dimmed">
+                {cancelWasPrepared === 'si'
+                  ? 'Los insumos quedan descontados y se anotan como merma en el Kardex.'
+                  : 'Los insumos descontados al aprobar vuelven al stock.'}
+              </Text>
+            </Stack>
+          )}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setCancelConfirmOrder(null)} disabled={busyAction}>
               Volver
