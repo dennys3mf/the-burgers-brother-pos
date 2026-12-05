@@ -462,8 +462,8 @@ body[data-public-menu] .carta-explore-section-head {
 body[data-public-menu] #public-explore-title {
   margin: 0;
   color: var(--menu-text);
-  font-size: 1.5rem;
-  font-weight: 750;
+  font-size: 1.25rem;
+  font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
@@ -550,7 +550,7 @@ body[data-public-menu] .carta-product-card-head h3 {
   margin: 0;
   color: var(--menu-text);
   font-size: 1rem;
-  font-weight: 750;
+  font-weight: 800;
   line-height: 1.24;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -578,8 +578,8 @@ body[data-public-menu] .carta-product-card-foot {
 }
 
 body[data-public-menu] .carta-product-card-price {
-  color: var(--menu-primary);
-  font-size: 1.25rem;
+  color: var(--menu-text);
+  font-size: 1rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
@@ -592,10 +592,10 @@ body[data-public-menu] #client-menu-grid .carta-product-add {
   width: var(--menu-touch);
   height: var(--menu-touch);
   padding: 0;
-  border: 0;
-  border-radius: var(--menu-radius-sm);
-  background: var(--menu-primary);
-  color: var(--menu-on-primary);
+  border: 1.5px solid color-mix(in srgb, var(--menu-primary) 70%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--menu-primary);
   box-shadow: none;
   flex: none;
   transition: background-color var(--menu-transition) ease, transform var(--menu-fast) ease;
@@ -607,11 +607,12 @@ body[data-public-menu] .carta-product-add svg {
 }
 
 body[data-public-menu] #client-menu-grid .carta-product-add:hover {
-  background: var(--menu-hover);
+  background: color-mix(in srgb, var(--menu-primary) 16%, transparent);
+  border-color: var(--menu-primary);
 }
 
 body[data-public-menu] #client-menu-grid .carta-product-add:active {
-  background: var(--menu-pressed);
+  background: color-mix(in srgb, var(--menu-primary) 26%, transparent);
   transform: scale(0.95);
 }
 
@@ -1395,7 +1396,7 @@ body[data-public-menu] #toast-container > div {
   }
 
   body[data-public-menu] .carta-product-card-price {
-    font-size: 1.25rem;
+    font-size: 1rem;
   }
 
   body[data-public-menu] #toast-container {
@@ -1521,11 +1522,12 @@ body[data-public-menu] .carta-format-link {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--menu-primary);
+  color: var(--menu-muted);
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--menu-muted) 50%, transparent);
   text-underline-offset: 3px;
   cursor: pointer;
 }
