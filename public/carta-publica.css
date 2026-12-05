@@ -978,8 +978,11 @@ body[data-public-menu] .public-mobile-cart-arrow svg {
 /* Mobile Bottom Nav (Explorar / Carta / Pedido) */
 body[data-public-menu] .carta-mobile-nav {
   display: grid;
+  /* brand.css fija 4 columnas; en la carta solo se ven los botones visibles, repartidos a partes iguales. */
+  grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  justify-items: stretch;
   min-height: calc(var(--menu-nav-height) + env(safe-area-inset-bottom));
   padding: 4px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   background: var(--menu-shell);
@@ -1120,7 +1123,7 @@ body[data-public-menu]:not([data-staff-shell]):not([data-mantine-pos]) .carta-pu
 
 @media (min-width: 768px) {
   body[data-public-menu]:not([data-staff-shell]):not([data-mantine-pos]) .carta-public-footer {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 32px;
   }
 }
@@ -1202,34 +1205,6 @@ body[data-public-menu] .carta-footer-contact a {
 body[data-public-menu] .carta-footer-contact a:hover {
   border-color: var(--menu-primary);
   color: var(--menu-primary);
-}
-
-body[data-public-menu] .carta-public-footer-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-body[data-public-menu] .carta-public-footer-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--menu-border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--menu-muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-body[data-public-menu] .carta-public-footer-nav a:hover {
-  border-color: var(--menu-primary);
-  color: var(--menu-text);
 }
 
 body[data-public-menu] .carta-public-footer :is(a):focus-visible {

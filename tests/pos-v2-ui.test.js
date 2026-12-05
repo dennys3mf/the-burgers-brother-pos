@@ -235,7 +235,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(posUiCss, /\.pos-kpi-grid\.is-3\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
-  assert.match(html, /carta-publica\.css\?v=20261205-pie/);
+  assert.match(html, /carta-publica\.css\?v=20261205-tabbar/);
   assert.match(html, /function createCartaPageTurn/);
   assert.match(html, /function playCartaPageTurn/);
   assert.match(html, /duration: 420/);
@@ -255,9 +255,12 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(publicOrderCss, /\.business-closed-modal\[open\]\s*\{[^}]*carta-closed-rise/s);
   // Pie de página por bloques: ubicación, contacto y enlaces SEO de categoría.
   assert.match(html, /class="carta-footer-contact"[\s\S]*wa\.me[\s\S]*instagram[\s\S]*tiktok/);
+  // Las páginas de categoría se descubren por el sitemap (el pie ya no repite las categorías).
+  const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
   for (const slug of ['hamburguesas', 'alitas', 'salchipapas', 'cocteles', 'delivery']) {
-    assert.match(html, new RegExp(`carta-public-footer-nav[\\s\\S]*href="/${slug}/"`));
+    assert.match(sitemap, new RegExp(`theburgersbrother\\.com/${slug}/`));
   }
+  assert.match(publicCss, /\.carta-mobile-nav\s*\{[^}]*grid-template-columns:\s*none/s);
   assert.match(html, /id="client-tracker-modal"/);
   assert.match(html, /id="carta-mobile-nav"/);
   assert.match(html, /id="modal-confirm"/);
@@ -1074,7 +1077,7 @@ test('public storefront implements Dark Fast Casual Minimalist redesign with Exp
   assert.match(indexHtml, /clientCategory:\s*'Hamburguesas'/);
   assert.match(indexHtml, /<footer id="carta-public-footer"/);
   assert.match(indexHtml, /resolvePublicIllustrationPath/);
-  assert.match(indexHtml, /carta-publica\.css\?v=20261205-pie/);
+  assert.match(indexHtml, /carta-publica\.css\?v=20261205-tabbar/);
   assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261205-pie/);
 
   const iconMod = readFileSync(new URL('../public/carta-iconos-publicos.js', import.meta.url), 'utf8');
