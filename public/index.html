@@ -756,8 +756,8 @@
   </style>
 <link rel="stylesheet" href="./brand.css?v=20261204-sabores-1">
 <link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-employees-1">
-<link rel="stylesheet" href="./carta-publica.css?v=20261205-mejoras">
-<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261205-mejoras">
+<link rel="stylesheet" href="./carta-publica.css?v=20261205-jerarquia">
+<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261205-jerarquia">
 </head>
 <body data-public-menu class="antialiased overflow-x-hidden">
 
@@ -4092,8 +4092,11 @@
         const blockSubmit = closed && !ui.staffOrderEntry;
         if (notice) {
           notice.hidden = !blockSubmit;
+          const reopenAt = blockSubmit ? nextOpeningLabel(bs) : null;
           notice.textContent = blockSubmit
-            ? (bs.orderingMessage || bs.message || 'Hoy el local está cerrado. No se pueden enviar pedidos por la carta digital.')
+            ? (reopenAt
+              ? `Cerrado ahora. Podrás enviar tu pedido ${reopenAt} desde las ${BUSINESS_OPEN_TIME}.`
+              : (bs.message || 'Hoy el local está cerrado. No se pueden enviar pedidos por la carta digital.'))
             : '';
         }
         if (submitBtn && !ui.submittingOrder) {
