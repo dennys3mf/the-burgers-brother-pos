@@ -19,7 +19,8 @@ const KIT_ICONS = Object.freeze({
   check: '<path d="m4 12 5 5L20 6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
   location: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+  sidebar: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16M16 10l-2 2 2 2"/>'
 });
 
 const KIT_NAME_ALIASES = Object.freeze({
@@ -104,7 +105,8 @@ export function syncPublicMenuIcons(isPublic) {
   if (mark) {
     if (isPublic && !Object.hasOwn(mark.dataset, 'publicMark')) {
       initialIcons.set(mark, mark.firstElementChild);
-      mark.innerHTML = kitIconSvg('burger', { size: 32 });
+      // Logo real del local (el mismo del login).
+      mark.innerHTML = '<img src="./logo-burgers-brother.webp" alt="Logo The Burgers Brother" width="40" height="40" decoding="async">';
       mark.dataset.publicMark = '';
     } else if (!isPublic && Object.hasOwn(mark.dataset, 'publicMark')) {
       const prev = initialIcons.get(mark);

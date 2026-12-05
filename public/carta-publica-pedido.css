@@ -446,7 +446,7 @@ body[data-public-menu] .business-closed-modal-card {
 }
 
 body[data-public-menu] .business-closed-modal-top {
-  min-height: 62px;
+  min-height: 46px;
   align-items: center;
   justify-content: space-between;
   gap: .65rem;
@@ -470,38 +470,37 @@ body[data-public-menu] .business-closed-modal-top .business-closed-x:hover {
 body[data-public-menu] .business-closed-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  align-self: start;
-  width: min(74%, 17rem);
-  min-height: 62px;
-  margin-inline-start: calc(-1.25rem - 1px);
-  padding: .75rem .85rem .75rem 2rem;
-  overflow: hidden;
-  border: 2px solid var(--menu-error);
-  border-inline-start: 0;
-  border-radius: 0 .8rem .8rem 0;
-  background: var(--menu-error);
-  color: #fff;
+  gap: .5rem;
+  min-height: 32px;
+  padding: .3rem .8rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--menu-error) 18%, var(--menu-surface));
+  color: var(--menu-text);
   text-transform: none;
   letter-spacing: normal;
-  box-shadow: 0 5px 16px rgb(0 0 0 / 22%);
+}
+
+body[data-public-menu] .business-closed-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--menu-error);
 }
 
 body[data-public-menu] .business-closed-pill-label {
-  display: block;
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 850;
-  letter-spacing: -.015em;
-  line-height: 1.25;
-  text-align: left;
+  color: var(--menu-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
 body[data-public-menu] .business-closed-modal-body {
   justify-items: start;
-  gap: .7rem;
-  padding: .2rem 1rem .35rem;
+  gap: .4rem;
+  padding: 0;
   text-align: left;
 }
 
@@ -526,36 +525,12 @@ body[data-public-menu] :is(.client-tracker-modal-sub, .client-tracker-empty, .bu
 }
 
 body[data-public-menu] .business-closed-modal-cta {
-  width: min(78%, 20rem);
-  justify-self: center;
+  width: 100%;
+  justify-self: stretch;
   min-height: 52px;
   border-radius: .85rem;
   font-weight: 850;
   box-shadow: 0 7px 18px rgb(239 179 66 / 14%);
-}
-
-@media (max-width: 420px) {
-  body[data-public-menu] .business-closed-modal-top {
-    min-height: 58px;
-  }
-
-  body[data-public-menu] .business-closed-pill {
-    width: min(72%, 17rem);
-    min-height: 58px;
-    padding-inline-start: 1.45rem;
-  }
-
-  body[data-public-menu] .business-closed-pill-label {
-    font-size: 0.875rem;
-  }
-
-  body[data-public-menu] .business-closed-modal-body {
-    padding-inline: .55rem;
-  }
-
-  body[data-public-menu] .business-closed-modal-cta {
-    width: 88%;
-  }
 }
 
 body[data-public-menu] :is(.client-tracker-item, .checkout-tracker-bar) {
