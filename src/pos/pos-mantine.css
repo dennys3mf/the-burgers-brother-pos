@@ -1422,6 +1422,12 @@ body[data-mantine-pos] {
     flex: 0 1 150px;
     min-width: 112px;
   }
+  .pos-orders-list-head .mantine-Select-root .mantine-Input-input {
+    padding-inline-start: 10px;
+  }
+  .pos-orders-list-head .mantine-Select-root .mantine-Input-section[data-position='left'] {
+    display: none;
+  }
   .pos-orders-list-head .mantine-Button-root {
     flex-shrink: 0;
     padding-inline: 10px;
