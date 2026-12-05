@@ -63,6 +63,37 @@ export function limaMidnightAfterIso(businessDate) {
   return new Date(utcDayStart + 24 * 60 * 60 * 1000 + LIMA_OFFSET_MS).toISOString();
 }
 
+/** Horario de atención: lunes a sábado (los domingos ya se bloquean aparte). */
+export const BUSINESS_HOURS = Object.freeze({
+  open: '15:00',
+  close: '22:00',
+  label: 'Lunes a sábado de 15:00 a 22:00'
+});
+
+const toMinutes = hhmm => {
+  const [hours, minutes] = String(hhmm).split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+/**
+ * Returns whether the Lima wall-clock time of date falls in [open, close) of BUSINESS_HOURS.
+ */
+export function isWithinBusinessHours(date = new Date()) {
+  const limaMinutes = Math.floor(((date.getTime() - LIMA_OFFSET_MS) % 86400000 + 86400000) % 86400000 / 60000);
+  return limaMinutes >= toMinutes(BUSINESS_HOURS.open) && limaMinutes < toMinutes(BUSINESS_HOURS.close);
+}
+
+export const OUTSIDE_HOURS_MESSAGE = `Atendemos de lunes a sábado de ${BUSINESS_HOURS.open} a ${BUSINESS_HOURS.close}. Puedes ver la carta, pero los pedidos se reciben solo en ese horario.`;
+
+/**
+ * Computes the UTC ISO instant of an HH:MM Lima wall-clock time on businessDate.
+ */
+export function limaTimeOnDateIso(businessDate, hhmm) {
+  const [hours, minutes] = String(hhmm).split(':').map(Number);
+  const utcDayStart = Date.parse(`${businessDate}T00:00:00Z`);
+  return new Date(utcDayStart + (hours * 60 + minutes) * 60 * 1000 + LIMA_OFFSET_MS).toISOString();
+}
+
 /**
  * Formats DD/MM/YY or DD/MM/YYYY date labels from legacy orders/kardex into YYYY-MM-DD.
  */

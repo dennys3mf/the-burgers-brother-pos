@@ -23,6 +23,7 @@ import {
   useComputedColorScheme,
 } from '@mantine/core';
 import {
+  IconAlertTriangle,
   IconCash,
   IconChartBar,
   IconCoins,
@@ -39,6 +40,142 @@ import { posApi } from '../services/api.js';
 import { money } from '../../../public/pos/views.js';
 import { computeReportInsights } from '../../../public/pos/report-charts.js';
 import { EmptyState, KpiStatCard, ModuleHeader, ToolbarCard } from '../components/PosUi.jsx';
+
+const PAYMENT_METHODS = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'];
+
+function PendingReviewCard({ orders, shiftOpen }) {
+  const { syncNow, notify, triggerCue } = usePos();
+  const [payOrder, setPayOrder] = useState(null);
+  const [voidOrder, setVoidOrder] = useState(null);
+  const [method, setMethod] = useState('Efectivo');
+  const [busy, setBusy] = useState(false);
+
+  if (!orders.length) return null;
+
+  const resolve = async (order, payload, successTitle) => {
+    setBusy(true);
+    try {
+      await posApi.reviewOrder(order.id, payload);
+      await syncNow({ force: true });
+      triggerCue('action-success');
+      notify(successTitle, order.code, 'teal');
+      setPayOrder(null);
+      setVoidOrder(null);
+    } catch (err) {
+      triggerCue('error');
+      notify('No se pudo guardar la revisión', err.message, 'red');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card p="md" className="pos-kpi-card" data-tone="warning">
+      <Group gap="xs" mb={4}>
+        <ThemeIcon color="orange" variant="light" size={28}>
+          <IconAlertTriangle size={16} />
+        </ThemeIcon>
+        <Title order={4}>Pedidos sin cobrar de días anteriores ({orders.length})</Title>
+      </Group>
+      <Text size="sm" c="dimmed" mb="sm">
+        Quedaron sin cobro registrado al cierre de medianoche. Si el cliente pagó, regístralo en la caja de hoy; si no,
+        confirma la anulación.
+      </Text>
+      <Table.ScrollContainer minWidth={520}>
+        <Table verticalSpacing="xs">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Pedido</Table.Th>
+              <Table.Th>Día</Table.Th>
+              <Table.Th ta="right">Total</Table.Th>
+              <Table.Th ta="right">Acción</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {orders.map(order => (
+              <Table.Tr key={order.id}>
+                <Table.Td>
+                  <Text size="sm" fw={700}>{order.customer || 'Cliente'}</Text>
+                  <Text size="xs" c="dimmed" className="pos-mono">
+                    {order.code} · {order.table && order.table !== '-' ? order.table : order.channel}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="xs" className="pos-num">{order.businessDate}</Text>
+                </Table.Td>
+                <Table.Td ta="right">
+                  <Text size="sm" fw={800} className="pos-num">{money(order.total)}</Text>
+                </Table.Td>
+                <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                  <Group gap={6} justify="flex-end" wrap="nowrap">
+                    <Button
+                      size="xs"
+                      color="teal"
+                      disabled={!shiftOpen}
+                      title={shiftOpen ? undefined : 'Abre la caja de hoy para registrar el cobro'}
+                      onClick={() => {
+                        setMethod('Efectivo');
+                        setPayOrder(order);
+                      }}
+                    >
+                      Cobrar
+                    </Button>
+                    <Button size="xs" variant="default" onClick={() => setVoidOrder(order)}>
+                      No se cobró
+                    </Button>
+                  </Group>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      {!shiftOpen && (
+        <Text size="xs" c="dimmed" mt="xs">
+          Abre la caja de hoy para registrar cobros tardíos.
+        </Text>
+      )}
+
+      <Modal opened={Boolean(payOrder)} onClose={() => setPayOrder(null)} title={`Cobro tardío · ${payOrder?.code || ''}`} size="sm">
+        <Stack gap="md">
+          <Text size="sm">
+            Se registra {money(payOrder?.total)} en la caja de <strong>hoy</strong> y se emite el ticket de consumo.
+          </Text>
+          <SegmentedControl fullWidth value={method} onChange={setMethod} data={PAYMENT_METHODS} />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setPayOrder(null)} disabled={busy}>
+              Volver
+            </Button>
+            <Button
+              color="teal"
+              loading={busy}
+              onClick={() => resolve(payOrder, { resolution: 'pay', paymentMethod: method }, 'Cobro registrado')}
+            >
+              Registrar cobro
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <Modal opened={Boolean(voidOrder)} onClose={() => setVoidOrder(null)} title={`Confirmar anulación · ${voidOrder?.code || ''}`} size="sm">
+        <Stack gap="md">
+          <Text size="sm">
+            El pedido de <strong>{voidOrder?.customer}</strong> queda anulado y sale de esta lista.
+            {voidOrder?.approvedAt ? ' Los insumos ya se descontaron al aprobarlo.' : ''}
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setVoidOrder(null)} disabled={busy}>
+              Volver
+            </Button>
+            <Button color="red" loading={busy} onClick={() => resolve(voidOrder, { resolution: 'void' }, 'Anulación confirmada')}>
+              Confirmar anulación
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </Card>
+  );
+}
 
 export function CajaView() {
   const { state, activeShift, lastClosedShift, businessStatus, syncNow, setPrintOrder, notify, triggerCue } = usePos();
@@ -295,6 +432,7 @@ export function CajaView() {
 
         <Tabs.Panel value="actual" pt="md">
           <Stack gap="md">
+            <PendingReviewCard orders={state?.pendingReview || []} shiftOpen={Boolean(activeShift)} />
             <Card
               p="md"
               className="pos-kpi-card"

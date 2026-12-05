@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActionIcon,
   Anchor,
   Box,
   Button,
   Card,
+  Checkbox,
   Group,
   Menu,
   Modal,
@@ -37,6 +38,7 @@ import {
   IconPrinter,
   IconReceipt,
   IconSearch,
+  IconTrash,
   IconX,
 } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
@@ -110,7 +112,87 @@ function KvRow({ label, children, c, fw = 600 }) {
 }
 
 export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) {
-  const { state, nowMs, navigate, selectedOrderId, setSelectedOrderId, setPrintOrder, syncNow, notify, triggerCue } = usePos();
+  const {
+    state,
+    businessStatus,
+    nowMs,
+    navigate,
+    selectedOrderId,
+    setSelectedOrderId,
+    setPrintOrder,
+    syncNow,
+    notify,
+    triggerCue,
+  } = usePos();
+  const today = businessStatus?.businessDate || '';
+  // Another day is read from /api/orders?date=; today comes from the live state.
+  const [viewDate, setViewDate] = useState('');
+  const [historyOrders, setHistoryOrders] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const viewingHistory = Boolean(viewDate) && viewDate !== today;
+  const sourceOrders = useMemo(
+    () => (viewingHistory ? historyOrders : state.orders || []),
+    [viewingHistory, historyOrders, state.orders]
+  );
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteReason, setDeleteReason] = useState('Pedido de prueba');
+  const [deleting, setDeleting] = useState(false);
+
+  const loadHistory = useCallback(
+    async date => {
+      setLoadingHistory(true);
+      try {
+        const res = await posApi.getOrders(date);
+        setHistoryOrders(res?.orders || []);
+      } catch (err) {
+        notify('No se pudieron cargar los pedidos', err.message, 'red');
+        setHistoryOrders([]);
+      } finally {
+        setLoadingHistory(false);
+      }
+    },
+    [notify]
+  );
+
+  useEffect(() => {
+    if (viewingHistory) loadHistory(viewDate);
+  }, [viewingHistory, viewDate, loadHistory]);
+
+  const exitSelectMode = () => {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  };
+  const toggleSelected = id =>
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const selectedOrders = sourceOrders.filter(o => selectedIds.has(o.id));
+  const selectedPaid = selectedOrders.filter(o => o.paymentStatus === 'PAGADO' || o.boletaNum);
+  const selectedPaidTotal = selectedPaid.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      const res = await posApi.deleteOrders([...selectedIds], deleteReason.trim());
+      await syncNow({ force: true });
+      if (viewingHistory) await loadHistory(viewDate);
+      triggerCue('action-success');
+      const count = res?.deleted?.length || 0;
+      notify('Pedidos eliminados', `${count} ${count === 1 ? 'pedido eliminado' : 'pedidos eliminados'}.`, 'gray');
+      setDeleteOpen(false);
+      exitSelectMode();
+    } catch (err) {
+      triggerCue('error');
+      notify('No se pudieron eliminar', err.message, 'red');
+    } finally {
+      setDeleting(false);
+    }
+  };
   const isMobileLayout = useMediaQuery('(max-width: 61.99em)', false);
   const [mobileShowDetail, setMobileShowDetail] = useState(() => Boolean(selectedOrderId));
   // Default to active orders; history stays one tap away. Display filter only.
@@ -123,17 +205,19 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
   const [delay, setDelay] = useState(() => normalizeDelayThresholds(readStored(DELAY_STORAGE_KEY, DEFAULT_DELAY_THRESHOLDS)));
   const [busyAction, setBusyAction] = useState(false);
   const [cancelConfirmOrder, setCancelConfirmOrder] = useState(null);
+  const [cancelWasPrepared, setCancelWasPrepared] = useState('no');
+  const cancelAfterApproval = Boolean(cancelConfirmOrder) && cancelConfirmOrder.status !== 'POR_APROBAR';
 
   useEffect(() => writeStored(SORT_STORAGE_KEY, sortMode), [sortMode]);
   useEffect(() => writeStored(DELAY_STORAGE_KEY, delay), [delay]);
 
   const activeCount = useMemo(
-    () => (state.orders || []).filter(o => ACTIVE_ORDER_STATUSES.includes(o.status)).length,
-    [state.orders]
+    () => sourceOrders.filter(o => ACTIVE_ORDER_STATUSES.includes(o.status)).length,
+    [sourceOrders]
   );
   const pendingCount = useMemo(
-    () => (state.orders || []).filter(o => o.status === 'POR_APROBAR').length,
-    [state.orders]
+    () => sourceOrders.filter(o => o.status === 'POR_APROBAR').length,
+    [sourceOrders]
   );
 
   const openOrder = id => {
@@ -143,7 +227,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
 
   const filtered = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('es');
-    const matches = (state.orders || []).filter(o => {
+    const matches = sourceOrders.filter(o => {
       if (statusFilter === 'ACTIVE') {
         if (!ACTIVE_ORDER_STATUSES.includes(o.status)) return false;
       } else if (statusFilter === 'CANCELADO') {
@@ -156,7 +240,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
         .some(val => String(val || '').toLocaleLowerCase('es').includes(q));
     });
     return sortOrders(matches, sortMode, nowMs, delay);
-  }, [state.orders, statusFilter, search, sortMode, nowMs, delay]);
+  }, [sourceOrders, statusFilter, search, sortMode, nowMs, delay]);
 
   const activeOrder = useMemo(() => {
     if (!filtered.length) return null;
@@ -199,7 +283,10 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     if (!cancelConfirmOrder) return;
     setBusyAction(true);
     try {
-      await posApi.cancelOrder(cancelConfirmOrder.id);
+      await posApi.cancelOrder(
+        cancelConfirmOrder.id,
+        cancelAfterApproval ? { wasPrepared: cancelWasPrepared === 'si' } : {}
+      );
       await syncNow({ force: true });
       triggerCue('action-success');
       notify('Pedido cancelado', `${cancelConfirmOrder.code} fue cancelado.`, 'gray');
@@ -219,7 +306,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     { label: 'Listos', value: 'LISTO_CHEF' },
     { label: 'Entregados', value: 'ENTREGADO' },
     { label: 'Cancelados', value: 'CANCELADO' },
-    { label: `Todos (${(state.orders || []).length})`, value: 'ALL' },
+    { label: `Todos (${sourceOrders.length})`, value: 'ALL' },
   ];
 
   const showList = !isMobileLayout || !mobileShowDetail;
@@ -270,6 +357,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     const elapsed = level ? formatElapsedFromOrder(order, nowMs) : '';
     const itemNotes = (order.items || []).filter(it => it && it.note).map(it => it.note);
     const noteSnippet = order.note || itemNotes.join(' · ');
+    const checked = selectedIds.has(order.id);
     return (
       <Box
         key={order.id}
@@ -277,20 +365,32 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
         tabIndex={0}
         className="pos-order-row"
         data-delay={level || undefined}
-        data-selected={!isMobileLayout && isSelected ? 'true' : undefined}
-        aria-current={!isMobileLayout && isSelected ? 'true' : undefined}
-        onClick={() => openOrder(order.id)}
+        data-selected={selectMode ? (checked ? 'true' : undefined) : !isMobileLayout && isSelected ? 'true' : undefined}
+        aria-current={!selectMode && !isMobileLayout && isSelected ? 'true' : undefined}
+        aria-checked={selectMode ? checked : undefined}
+        onClick={() => (selectMode ? toggleSelected(order.id) : openOrder(order.id))}
         onKeyDown={e => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            openOrder(order.id);
+            if (selectMode) toggleSelected(order.id);
+            else openOrder(order.id);
           }
         }}
       >
         <Group justify="space-between" wrap="nowrap" gap="xs">
-          <Text size="sm" fw={700} truncate>
-            {orderOriginText(order)} · {order.customer}
-          </Text>
+          <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
+            {selectMode && (
+              <Checkbox
+                checked={checked}
+                onChange={() => toggleSelected(order.id)}
+                onClick={e => e.stopPropagation()}
+                aria-label={`Seleccionar ${order.code}`}
+              />
+            )}
+            <Text size="sm" fw={700} truncate>
+              {orderOriginText(order)} · {order.customer}
+            </Text>
+          </Group>
           <Text size="sm" fw={800} className="pos-num" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
             {money(order.total)}
           </Text>
@@ -542,7 +642,14 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                         {policy.editLimited ? 'Editar nota o para llevar' : 'Editar pedido'}
                       </Menu.Item>
                       {policy.canCancel && (
-                        <Menu.Item color="red" leftSection={<IconX size={16} />} onClick={() => setCancelConfirmOrder(order)}>
+                        <Menu.Item
+                          color="red"
+                          leftSection={<IconX size={16} />}
+                          onClick={() => {
+                            setCancelWasPrepared('no');
+                            setCancelConfirmOrder(order);
+                          }}
+                        >
                           Cancelar pedido
                         </Menu.Item>
                       )}
@@ -598,6 +705,19 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
               allowDeselect={false}
             />
             <TextInput
+              type="date"
+              aria-label="Día de los pedidos"
+              title="Día de los pedidos"
+              w={150}
+              style={{ flexShrink: 0 }}
+              value={viewDate || today}
+              max={today || undefined}
+              onChange={e => {
+                setViewDate(e.currentTarget.value === today ? '' : e.currentTarget.value);
+                exitSelectMode();
+              }}
+            />
+            <TextInput
               leftSection={<IconSearch size={16} />}
               placeholder="Cliente, código o mesa"
               aria-label="Buscar pedidos"
@@ -611,14 +731,23 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
         </Box>
       )}
 
+      {viewingHistory && (
+        <Text size="sm" c="dimmed" px={{ base: 'sm', sm: 0 }} mb="xs">
+          {loadingHistory ? 'Cargando pedidos…' : `Viendo los pedidos del ${viewDate}. `}
+          <Anchor component="button" type="button" size="sm" onClick={() => { setViewDate(''); exitSelectMode(); }}>
+            Volver a hoy
+          </Anchor>
+        </Text>
+      )}
+
       {filtered.length === 0 ? (
         <Card p="xl">
           <EmptyState
             icon={IconClipboardList}
             title="No hay pedidos"
-            description={(state.orders || []).length === 0 ? '' : 'Sin resultados para este filtro.'}
+            description={sourceOrders.length === 0 ? '' : 'Sin resultados para este filtro.'}
             action={
-              (state.orders || []).length === 0 ? (
+              sourceOrders.length === 0 ? (
                 <Button size="xs" leftSection={<IconPlus size={14} />} onClick={() => navigate('nuevo-pedido')}>
                   Nuevo pedido
                 </Button>
@@ -632,9 +761,41 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
             <Box component="section" className="pos-orders-list" aria-label="Listado de pedidos">
               <Group justify="space-between" wrap="nowrap" gap="xs" className="pos-orders-list-head">
                 <Text size="xs" c="dimmed" fw={600} className="pos-orders-count" style={{ whiteSpace: 'nowrap' }}>
-                  {filtered.length} {filtered.length === 1 ? 'pedido' : 'pedidos'}
+                  {selectMode
+                    ? `${selectedIds.size} de ${filtered.length} seleccionados`
+                    : `${filtered.length} ${filtered.length === 1 ? 'pedido' : 'pedidos'}`}
                 </Text>
+                {selectMode ? (
+                  <Group gap={6} wrap="nowrap">
+                    <Button
+                      size="xs"
+                      variant="default"
+                      onClick={() =>
+                        setSelectedIds(
+                          selectedIds.size === filtered.length ? new Set() : new Set(filtered.map(o => o.id))
+                        )
+                      }
+                    >
+                      {selectedIds.size === filtered.length ? 'Ninguno' : 'Todos'}
+                    </Button>
+                    <Button
+                      size="xs"
+                      color="red"
+                      leftSection={<IconTrash size={14} />}
+                      disabled={selectedIds.size === 0}
+                      onClick={() => setDeleteOpen(true)}
+                    >
+                      Eliminar
+                    </Button>
+                    <ActionIcon variant="default" size={30} aria-label="Salir de la selección" onClick={exitSelectMode}>
+                      <IconX size={16} />
+                    </ActionIcon>
+                  </Group>
+                ) : (
                 <Group gap={6} wrap="nowrap">
+                  <Button size="sm" variant="default" leftSection={<IconTrash size={14} />} onClick={() => setSelectMode(true)}>
+                    Limpiar
+                  </Button>
                   <Select
                     size="sm"
                     w={150}
@@ -647,6 +808,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                   />
                   {delaySettings}
                 </Group>
+                )}
               </Group>
               <Box role="list" aria-label="Pedidos" className="pos-orders-list-scroll">
                 {filtered.map(renderRow)}
@@ -676,6 +838,66 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
       )}
 
       <Modal
+        opened={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title={`Eliminar ${selectedOrders.length} ${selectedOrders.length === 1 ? 'pedido' : 'pedidos'}`}
+        size="md"
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            Usa esto solo para pedidos de prueba o duplicados. Se borran del sistema y de los reportes; queda un registro
+            interno con el motivo.
+          </Text>
+          <Box mah={220} style={{ overflowY: 'auto' }}>
+            {selectedOrders.map(o => (
+              <Group key={o.id} justify="space-between" wrap="nowrap" gap="xs" py={4}>
+                <Text size="sm" truncate>
+                  <Text span className="pos-mono" size="xs" c="dimmed">
+                    {o.code}
+                  </Text>{' '}
+                  {o.customer}
+                </Text>
+                <Text size="sm" fw={700} className="pos-num" style={{ whiteSpace: 'nowrap' }}>
+                  {money(o.total)}
+                  {o.paymentStatus === 'PAGADO' || o.boletaNum ? ' · pagado' : ''}
+                </Text>
+              </Group>
+            ))}
+          </Box>
+          {selectedPaid.length > 0 && (
+            <Text size="sm" c="orange.8" fw={600}>
+              {selectedPaid.length} {selectedPaid.length === 1 ? 'está pagado' : 'están pagados'}: se quitan{' '}
+              {money(selectedPaidTotal)} de la caja de su día y sus tickets. Si ese dinero sí está en la gaveta, no los
+              elimines.
+            </Text>
+          )}
+          <Text size="xs" c="dimmed">
+            Los insumos que se descontaron al aprobarlos vuelven al stock.
+          </Text>
+          <TextInput
+            label="Motivo"
+            value={deleteReason}
+            onChange={e => setDeleteReason(e.currentTarget.value)}
+            maxLength={140}
+          />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              Volver
+            </Button>
+            <Button
+              color="red"
+              loading={deleting}
+              disabled={deleteReason.trim().length < 3}
+              leftSection={<IconTrash size={16} />}
+              onClick={handleDelete}
+            >
+              Eliminar definitivamente
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <Modal
         opened={Boolean(cancelConfirmOrder)}
         onClose={() => setCancelConfirmOrder(null)}
         title={`Cancelar pedido · ${cancelConfirmOrder?.code || ''}`}
@@ -683,9 +905,29 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
       >
         <Stack gap="md">
           <Text size="sm">
-            Se cancela el pedido de <strong>{cancelConfirmOrder?.customer}</strong>. Si ya estaba en preparación, el
-            stock descontado no se devuelve solo: ajústalo en Inventario si hace falta.
+            Se cancela el pedido de <strong>{cancelConfirmOrder?.customer}</strong>.
           </Text>
+          {cancelAfterApproval && (
+            <Stack gap={6}>
+              <Text size="sm" fw={600}>
+                ¿La comida ya se preparó?
+              </Text>
+              <SegmentedControl
+                fullWidth
+                value={cancelWasPrepared}
+                onChange={setCancelWasPrepared}
+                data={[
+                  { value: 'no', label: 'No, devolver insumos' },
+                  { value: 'si', label: 'Sí, registrar merma' },
+                ]}
+              />
+              <Text size="xs" c="dimmed">
+                {cancelWasPrepared === 'si'
+                  ? 'Los insumos quedan descontados y se anotan como merma en el Kardex.'
+                  : 'Los insumos descontados al aprobar vuelven al stock.'}
+              </Text>
+            </Stack>
+          )}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setCancelConfirmOrder(null)} disabled={busyAction}>
               Volver

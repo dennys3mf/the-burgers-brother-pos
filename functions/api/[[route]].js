@@ -6,6 +6,7 @@ import { cashChange, fromCents, parseCents, toCents } from '../../public/money.j
 import { ensureCatalogInitialized, findCatalogProduct, loadCatalogProducts } from '../catalog-store.js';
 import {
   ORDER_COLUMNS,
+  buildOrderCancelStockStatements,
   buildOrderDeductions,
   computeShiftStats,
   dbRowToOrder,
@@ -288,6 +289,10 @@ async function createOrder(db, draft, now = new Date(), menuById = defaultMenuBy
   if (!businessStatus.open) {
     return reject(businessStatus.message, 403, { closed: true, businessStatus });
   }
+  // Counter orders typed by Admin are allowed after hours; public channels follow the schedule.
+  if (!options.staff && !businessStatus.acceptingOrders) {
+    return reject(businessStatus.orderingMessage, 403, { closed: true, businessStatus });
+  }
   const order = orderDraft(draft, clock, menuById, options);
   const publicCols = 'id, code, channel, table_name, customer, phone, address, note, total, status, items_json, business_date';
   const existing = await db.prepare(`SELECT ${publicCols} FROM pos_orders WHERE id = ?`).bind(order.id).first();
@@ -543,7 +548,7 @@ export async function onRequest({ request, env }) {
         return reject('La cantidad de táperes adicionales debe ser un número entero entre 0 y 99.', 400);
       }
       const menuById = new Map((await loadCatalogProducts(db, { includeRetired: false })).map(product => [product.id, product]));
-      return await createOrder(db, draft, now, menuById, { manualTapers });
+      return await createOrder(db, draft, now, menuById, { manualTapers, staff: true });
     }
 
     if (path === '/api/employees' && method === 'GET') {
@@ -737,7 +742,7 @@ export async function onRequest({ request, env }) {
       const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : clock.businessDate;
       const { results } = await db.prepare('SELECT * FROM pos_orders WHERE business_date = ? ORDER BY sort_order DESC, rowid DESC LIMIT 500')
         .bind(targetDate).all();
-      return json({ ok: true, businessDate: targetDate, orders: results });
+      return json({ ok: true, businessDate: targetDate, orders: results.map(dbRowToOrder) });
     }
 
     // ---- SHIFT LIFECYCLE & BUSINESS DAY STATUS ----
@@ -890,8 +895,83 @@ export async function onRequest({ request, env }) {
       return json({ ok: true, revision: nextRev, businessStatus });
     }
 
+    // ---- DELETE ORDERS (tests, duplicates) ----
+    if (path === '/api/orders/delete' && method === 'POST') {
+      const body = await input(request, 8192) || {};
+      const ids = Array.isArray(body.ids) ? [...new Set(body.ids)] : [];
+      const reason = clean(body.reason || '', 140);
+      if (!ids.length || ids.length > 50 || !ids.every(id => typeof id === 'string' && uuid.test(id))) {
+        return reject('Selecciona entre 1 y 50 pedidos.', 400);
+      }
+      if (reason.length < 3) return reject('Escribe el motivo de la eliminación.', 400);
+
+      const deleted = [];
+      const touchedDates = new Set();
+      for (const id of ids) {
+        let done = false;
+        for (let attempt = 0; attempt < 3 && !done; attempt++) {
+          const { revision } = await currentRevision(db);
+          const row = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(id).first();
+          if (!row) {
+            done = true;
+            break;
+          }
+          const order = dbRowToOrder(row);
+          const nextRev = crypto.randomUUID();
+          const guard = 'EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)';
+          const { results: movementRows } = await db.prepare('SELECT business_date FROM cash_movements WHERE order_id = ?').bind(id).all();
+          const stockStatements = await buildOrderCancelStockStatements(db, order, {
+            wasPrepared: false,
+            docLabel: 'Eliminación',
+            dateLabel: clock.dateTimeLabel,
+            businessDate: clock.businessDate,
+            createdIso: clock.iso,
+            guardRevision: nextRev
+          });
+          const results = await db.batch([
+            revisionCasStatement(db, revision, nextRev),
+            db.prepare(
+              `INSERT INTO pos_deleted_orders
+                (id, code, business_date, customer, status, payment_status, payment_method, boleta_num, total, reason, order_json, deleted_at)
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${guard}`
+            ).bind(
+              order.id, order.code, order.businessDate, order.customer, order.status, order.paymentStatus,
+              order.paymentMethod, order.boletaNum, order.total, reason, JSON.stringify(row), clock.iso, nextRev
+            ),
+            db.prepare(`DELETE FROM cash_movements WHERE order_id = ? AND ${guard}`).bind(id, nextRev),
+            db.prepare(`DELETE FROM pos_boletas WHERE order_id = ? AND ${guard}`).bind(id, nextRev),
+            db.prepare(`DELETE FROM pos_orders WHERE id = ? AND ${guard}`).bind(id, nextRev),
+            ...stockStatements
+          ]);
+          if (!results[0].meta.changes) continue;
+          done = true;
+          if (results[4].meta.changes) {
+            deleted.push(order.code);
+            if (order.businessDate) touchedDates.add(order.businessDate);
+            for (const movement of movementRows) if (movement.business_date) touchedDates.add(movement.business_date);
+          }
+        }
+        if (!done) return reject('Los pedidos cambiaron en otro equipo. Actualiza e inténtalo de nuevo.', 409, { deleted });
+      }
+
+      // Closed cash registers keep stored totals: recompute them without the deleted sales.
+      for (const date of touchedDates) {
+        const shift = await db.prepare("SELECT * FROM cash_shifts WHERE business_date = ? AND status IN ('CLOSED', 'AUTO_CLOSED')").bind(date).first();
+        if (!shift) continue;
+        const stats = await computeShiftStats(db, shift);
+        await db.prepare(
+          `UPDATE cash_shifts
+           SET cash_sales = ?, digital_sales = ?, expenses_total = ?, expected_cash = ?, orders_count = ?, boletas_count = ?
+           WHERE id = ?`
+        ).bind(stats.cashSales, stats.digitalSales, stats.expensesTotal, stats.expectedCash, stats.ordersCount, stats.boletasCount, shift.id).run();
+      }
+      const nextRev = crypto.randomUUID();
+      if (touchedDates.size) await revisionBumpStatement(db, nextRev).run();
+      return json({ ok: true, deleted, revision: nextRev });
+    }
+
     // ---- INCREMENTAL ORDER LIFECYCLE ENDPOINTS ----
-    const orderActionMatch = path.match(/^\/api\/orders\/([a-f0-9-]{36})\/(approve|pay|deliver|cancel|edit)$/);
+    const orderActionMatch = path.match(/^\/api\/orders\/([a-f0-9-]{36})\/(approve|pay|deliver|cancel|edit|review)$/);
     if (orderActionMatch && method === 'POST') {
       const [, orderId, action] = orderActionMatch;
       if (!uuid.test(orderId)) return reject('Pedido inválido.', 400);
@@ -1076,13 +1156,25 @@ export async function onRequest({ request, env }) {
           if (!['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(order.status) || order.boletaNum || order.paymentStatus === 'PAGADO') {
             return reject('Este pedido ya no se puede cancelar.', 409);
           }
+          // Approved orders already had their recipe deducted. The client says whether the food was
+          // made (stock leaves as MERMA) or not (stock returns). Older clients send nothing: no Kardex change.
+          const stockStatements = order.status !== 'POR_APROBAR' && typeof body.wasPrepared === 'boolean'
+            ? await buildOrderCancelStockStatements(db, order, {
+                wasPrepared: body.wasPrepared,
+                dateLabel: clock.dateTimeLabel,
+                businessDate: clock.businessDate,
+                createdIso: clock.iso,
+                guardRevision: nextRev
+              })
+            : [];
           const orderIndex = statements.length;
           statements.push(
             db.prepare(
               `UPDATE pos_orders SET status = 'CANCELADO'
                WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
                  AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-            ).bind(order.id, nextRev)
+            ).bind(order.id, nextRev),
+            ...stockStatements
           );
           const results = await db.batch(statements);
           if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
@@ -1091,6 +1183,79 @@ export async function onRequest({ request, env }) {
           }
           const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
           return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
+        }
+
+        if (action === 'review') {
+          if (order.reviewStatus !== 'PENDIENTE' || order.status !== 'CANCELADO') {
+            return reject('Este pedido ya no está pendiente de revisión.', 409);
+          }
+          if (body.resolution === 'void') {
+            const orderIndex = statements.length;
+            statements.push(
+              db.prepare(
+                `UPDATE pos_orders SET review_status = 'ANULADO'
+                 WHERE id = ? AND review_status = 'PENDIENTE'
+                   AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+              ).bind(order.id, nextRev)
+            );
+            const results = await db.batch(statements);
+            if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+              conflictMessage = 'El pedido cambió.';
+              continue;
+            }
+            const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+            return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
+          }
+          if (body.resolution !== 'pay') return reject('Elige cobrar o confirmar la anulación.', 400);
+          const methodName = body.paymentMethod;
+          if (!['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(methodName)) {
+            return reject('Selecciona un método de pago válido.', 400);
+          }
+          if (!activeShift || activeShift.status !== 'OPEN') {
+            return reject('Abre o reabre la caja de hoy antes de registrar el cobro.', 409);
+          }
+          const nextBol = await getNextBoletaNum(db);
+          const boletaNum = nextBol.boletaNum;
+          // Never approved (only a reported payment): it was delivered, so its recipe leaves stock now.
+          const deductions = order.approvedAt ? [] : await buildOrderDeductions(db, order.items, {
+            orderId: order.id,
+            code: order.code,
+            action: 'Cobro tardío',
+            dateLabel: clock.dateTimeLabel,
+            businessDate: clock.businessDate,
+            createdIso: clock.iso,
+            guardRevision: nextRev
+          });
+          const orderIndex = statements.length + 1;
+          statements.push(
+            db.prepare(`INSERT OR REPLACE INTO pos_counters (name, val) SELECT 'boleta', ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`).bind(nextBol.nextVal, nextRev),
+            db.prepare(
+              `UPDATE pos_orders
+               SET status = 'ENTREGADO',
+                   payment_status = 'PAGADO',
+                   payment_method = ?,
+                   boleta_num = ?,
+                   review_status = 'COBRADO'
+               WHERE id = ? AND status = 'CANCELADO' AND review_status = 'PENDIENTE'
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(methodName, boletaNum, order.id, nextRev),
+            db.prepare(
+              `INSERT INTO pos_boletas (boleta_num, code, order_id, shift_id, business_date, customer, payment_method, total, date_label, created_iso)
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(boletaNum, order.code, order.id, activeShift.id, clock.businessDate, order.customer, methodName, order.total, clock.dateTimeLabel, clock.iso, nextRev),
+            db.prepare(
+              `INSERT INTO cash_movements (id, time, desc, method, amount, type, shift_id, business_date, order_id, boleta_num, created_iso)
+               SELECT ?, ?, ?, ?, ?, 'VENTA', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind('cm_' + crypto.randomUUID().slice(0, 12), clock.timeLabel, `Cobro tardío ${order.code} del ${order.businessDate} (${boletaNum})`, methodName, order.total, activeShift.id, clock.businessDate, order.id, boletaNum, clock.iso, nextRev),
+            ...deductions
+          );
+          const results = await db.batch(statements);
+          if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+            conflictMessage = 'El pedido cambió en otro equipo.';
+            continue;
+          }
+          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow), boletaNum });
         }
 
         if (action === 'edit') {
