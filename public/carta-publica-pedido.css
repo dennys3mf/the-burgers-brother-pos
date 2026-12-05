@@ -482,47 +482,36 @@ body[data-public-menu] .business-closed-modal-top .business-closed-x:hover {
   color: var(--menu-primary);
 }
 
-body[data-public-menu] .business-closed-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  min-height: 32px;
-  padding: .3rem .8rem;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--menu-error) 18%, var(--menu-surface));
-  color: var(--menu-text);
-  text-transform: none;
-  letter-spacing: normal;
+body[data-public-menu] .business-closed-modal-card {
+  gap: 1.25rem;
+  padding: 1.5rem 1.25rem 1.25rem;
 }
 
-body[data-public-menu] .business-closed-dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--menu-error);
+body[data-public-menu] .business-closed-modal[open] {
+  animation: carta-closed-rise .2s cubic-bezier(.22, .61, .36, 1);
 }
 
-body[data-public-menu] .business-closed-pill-label {
-  color: var(--menu-text);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
+@keyframes carta-closed-rise {
+  from { transform: translateY(8px); }
+  to { transform: none; }
 }
 
 body[data-public-menu] .business-closed-modal-body {
   justify-items: start;
-  gap: .4rem;
+  gap: .5rem;
   padding: 0;
   text-align: left;
 }
 
+body[data-public-menu] .business-closed-modal-body h2:focus {
+  outline: none;
+}
+
 body[data-public-menu] .business-closed-modal-body p {
-  font-size: 0.875rem;
+  margin: 0;
+  font-size: 1rem;
   line-height: 1.5;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 body[data-public-menu] .business-closed-modal-body .business-closed-sub {
@@ -531,8 +520,12 @@ body[data-public-menu] .business-closed-modal-body .business-closed-sub {
   font-weight: 450;
 }
 
-body[data-public-menu] :is(.client-tracker-code, .checkout-tracker-copy, .business-closed-modal-body p) {
+body[data-public-menu] :is(.client-tracker-code, .checkout-tracker-copy) {
   color: var(--menu-text);
+}
+
+body[data-public-menu] .business-closed-modal-body p {
+  color: var(--menu-muted);
 }
 
 body[data-public-menu] :is(.client-tracker-modal-sub, .client-tracker-empty, .business-closed-modal-body .business-closed-sub) {

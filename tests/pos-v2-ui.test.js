@@ -235,7 +235,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(posUiCss, /\.pos-kpi-grid\.is-3\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
-  assert.match(html, /carta-publica\.css\?v=20261205-jerarquia/);
+  assert.match(html, /carta-publica\.css\?v=20261205-pie/);
   assert.match(html, /function createCartaPageTurn/);
   assert.match(html, /function playCartaPageTurn/);
   assert.match(html, /duration: 420/);
@@ -244,14 +244,20 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(publicCss, /\.carta-page-turn-face--back\s*\{[^}]*rotateY\(180deg\)/);
   assert.match(publicCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.carta-page-turn \{ display: none; \}/);
   assert.match(html, /id="business-closed-modal"/);
-  assert.match(html, /business-closed-modal-top[\s\S]*business-closed-pill[\s\S]*business-closed-x[\s\S]*business-closed-modal-body/);
-  assert.doesNotMatch(html, /business-closed-pill-icon/);
+  // Aviso de cerrado: un título, una línea y una sola acción (sin X ni etiqueta repetida).
+  const closedModalHtml = html.match(/<dialog id="business-closed-modal"[\s\S]*?<\/dialog>/)?.[0] || '';
+  assert.match(closedModalHtml, /id="closed-modal-title"[^>]*autofocus/);
+  assert.doesNotMatch(closedModalHtml, /business-closed-x|business-closed-pill/);
+  assert.equal((closedModalHtml.match(/<button\b/g) || []).length, 1);
   assert.match(html, /function nextOpeningLabel\(bs\)/);
   assert.match(html, /Abrimos \$\{reopen\} a las \$\{BUSINESS_OPEN_TIME\}/);
-  assert.match(html, /carta-publica-pedido\.css\?v=20261205-jerarquia/);
-  // Etiqueta de estado dentro de la tarjeta (antes sobresalía del borde).
-  assert.doesNotMatch(publicOrderCss, /\.business-closed-pill\s*\{[^}]*margin-inline-start:\s*calc\(-/);
-  assert.match(publicOrderCss, /\.business-closed-dot\s*\{[^}]*background:\s*var\(--menu-error\)/s);
+  assert.match(html, /carta-publica-pedido\.css\?v=20261205-pie/);
+  assert.match(publicOrderCss, /\.business-closed-modal\[open\]\s*\{[^}]*carta-closed-rise/s);
+  // Pie de página por bloques: ubicación, contacto y enlaces SEO de categoría.
+  assert.match(html, /class="carta-footer-contact"[\s\S]*wa\.me[\s\S]*instagram[\s\S]*tiktok/);
+  for (const slug of ['hamburguesas', 'alitas', 'salchipapas', 'cocteles', 'delivery']) {
+    assert.match(html, new RegExp(`carta-public-footer-nav[\\s\\S]*href="/${slug}/"`));
+  }
   assert.match(html, /id="client-tracker-modal"/);
   assert.match(html, /id="carta-mobile-nav"/);
   assert.match(html, /id="modal-confirm"/);
@@ -1068,8 +1074,8 @@ test('public storefront implements Dark Fast Casual Minimalist redesign with Exp
   assert.match(indexHtml, /clientCategory:\s*'Hamburguesas'/);
   assert.match(indexHtml, /<footer id="carta-public-footer"/);
   assert.match(indexHtml, /resolvePublicIllustrationPath/);
-  assert.match(indexHtml, /carta-publica\.css\?v=20261205-jerarquia/);
-  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261205-jerarquia/);
+  assert.match(indexHtml, /carta-publica\.css\?v=20261205-pie/);
+  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261205-pie/);
 
   const iconMod = readFileSync(new URL('../public/carta-iconos-publicos.js', import.meta.url), 'utf8');
   assert.match(iconMod, /stroke-width="1\.7"/);
