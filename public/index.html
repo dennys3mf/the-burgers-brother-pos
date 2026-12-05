@@ -2423,7 +2423,7 @@
 
   <script type="module">
     import { MENU as DEFAULT_MENU, EXTRAS, WING_FLAVORS } from './catalog.js?v=20261127c';
-    import { runBixolon, thermalReceiptText } from './bixolon.js?v=20261203-icons-1';
+    import { printBixolonBlocks, runBixolon, thermalReceiptBlocks } from './bixolon.js?v=20261205-boleta-logo';
     import { formatElapsedMinutesLabel, formatPrepCompletion, orderStations, prepHistory, preparationStartedAt, stationReady } from './preparation.js?v=20261127i';
     import { automaticTaperCount, priceOrder, isOrderCharge, TAPER_PRICE } from './order-pricing.js?v=20261128a';
     import { receiptLogo } from './receipt-logo.js';
@@ -3040,7 +3040,7 @@
 
         return `
           <div class="thermal-paper font-mono-ticket">
-            <img class="thermal-brand" width="384" height="235" src="${receiptLogo}" alt="The Burgers Brother">
+            <img class="thermal-brand" width="384" height="230" src="${receiptLogo}" alt="The Burgers Brother">
             <div style="text-align:center;">PEDIDOS / WHATSAPP: 958656930</div>
             <div style="text-align:center;">AREQUIPA - PERÚ</div>
             <div class="thermal-line-bold"></div>
@@ -3142,7 +3142,8 @@
             const text = buildCustomerTicketText(order).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ');
             await runBixolon(settings, text);
           } else {
-            await runBixolon(settings, order ? thermalReceiptText(order, receiptDate(order)) : undefined);
+            if (order) await printBixolonBlocks(settings, thermalReceiptBlocks(order, receiptDate(order)));
+            else await runBixolon(settings);
           }
           printerVerified = true;
           printerStatus.textContent = order ? 'BIXOLON confirmó el trabajo de impresión.' : 'Impresora verificada: ' + settings.name;
@@ -8137,7 +8138,7 @@
         try {
           mantinePosLoading ||= Promise.all([
             ensureMantinePosCss(),
-            import('./pos-app/pos-app.js?v=20261204-seo-fuentes')
+            import('./pos-app/pos-app.js?v=20261205-boleta-logo')
           ]).then(([, mod]) => {
             mantinePosModule = mod;
             return mod;

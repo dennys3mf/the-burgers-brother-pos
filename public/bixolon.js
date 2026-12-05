@@ -76,15 +76,7 @@ export async function runBixolon(
   text,
   qrCode
 ) {
-  if (!/^[a-zA-Z0-9]{1,32}$/.test(name)) {
-    throw new Error(
-      'Indica el nombre lógico de la impresora registrado en BIXOLON.'
-    );
-  }
-
-  const url =
-    (secure ? 'https' : 'http') +
-    '://127.0.0.1:18080/WebPrintSDK/' + name;
+  const url = printerUrl({ name, secure });
 
   const id =
     crypto.getRandomValues(new Uint32Array(1))[0] & 0x7fffffff;
@@ -198,6 +190,21 @@ export async function runBixolon(
     }
   }
 
+  return sendJob(url, id, functions, Boolean(text));
+}
+
+
+function printerUrl({ name, secure }) {
+  if (!/^[a-zA-Z0-9]{1,32}$/.test(name)) {
+    throw new Error(
+      'Indica el nombre lógico de la impresora registrado en BIXOLON.'
+    );
+  }
+  return (secure ? 'https' : 'http') +
+    '://127.0.0.1:18080/WebPrintSDK/' + name;
+}
+
+async function sendJob(url, id, functions, isPrint) {
   // 1. Enviar el trabajo de impresión UNA sola vez.
   let result = await request(url, {
     id,
@@ -207,7 +214,7 @@ export async function runBixolon(
   let status = getStatus(result);
 
   // 2. Comprobación de disponibilidad sin imprimir.
-  if (!text) {
+  if (!isPrint) {
     if (isSuccessful(status) || status === 'ready') {
       return;
     }
@@ -269,7 +276,6 @@ export async function runBixolon(
     (status || 'respuesta sin estado')
   );
 }
-
 // Customer ticket (non-fiscal). It never shows tax breakdowns or tax-authority wording,
 // so it cannot be mistaken for an electronic boleta.
 export function receiptOrigin(order) {
@@ -278,57 +284,197 @@ export function receiptOrigin(order) {
   return (order.table || 'Mesa') + (order.takeaway ? ' · Para llevar' : '');
 }
 
-export function thermalReceiptText(order, issuedAt) {
-  const total = Number(order.total) || 0;
-  const amount = value => 'S/ ' + Number(value).toFixed(2);
-  const clean = value =>
-    String(value ?? '')
-      .replace(/[\u0000-\u001f\u007f]/g, ' ')
-      .trim();
-  const width = 42;
-  const wrap = value =>
-    clean(value).match(/.{1,42}(?:\s|$)|.{1,42}/g)
-      ?.map(line => line.trim()) || [];
-  const pair = (label, value) => {
-    const room = width - value.length - 1;
-    const text = clean(label);
-    if (text.length <= room) return text.padEnd(width - value.length) + value;
-    return [...wrap(text), ''.padEnd(width - value.length) + value].join('\n');
-  };
-  const center = value => {
-    const text = clean(value);
+// Thermal layout: a document is a list of blocks. Each block is a line of text with a style,
+// or the logo bitmap. The same blocks drive the BIXOLON job and the on-screen preview.
+// Paper: 42 columns in font A. "tall" doubles the height only (still 42 columns),
+// "big" doubles width and height (21 columns).
+export const THERMAL_COLUMNS = 42;
+const BRAND_NAME = 'THE BURGERS BROTHER';
+
+const cleanText = value =>
+  String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function wrapText(value, width = THERMAL_COLUMNS) {
+  const text = cleanText(value);
+  if (!text) return [];
+  return text.match(new RegExp('.{1,' + width + '}(?:\\s|$)|.{1,' + width + '}', 'g'))
+    .map(line => line.trim())
+    .filter(Boolean);
+}
+
+const columnsFor = size => (size === 'big' ? THERMAL_COLUMNS / 2 : THERMAL_COLUMNS);
+
+// One text block per printed line; long text is wrapped to the line width of its size.
+function lines(value, style = {}, indent = 0) {
+  const pad = ' '.repeat(indent);
+  return wrapText(value, columnsFor(style.size) - indent).map(text => ({ ...style, text: pad + text }));
+}
+
+// Label on the left, value on the right; wraps when both do not fit on one line.
+function pairLine(label, value, style = {}) {
+  const width = columnsFor(style.size);
+  const left = cleanText(label);
+  const right = cleanText(value);
+  if (left.length + right.length + 1 <= width) {
+    return [{ ...style, text: left.padEnd(width - right.length) + right }];
+  }
+  return [
+    ...lines(left, style),
+    { ...style, text: right.padStart(width) }
+  ];
+}
+
+const ruleLine = (char = '-') => ({ text: char.repeat(THERMAL_COLUMNS) });
+const amountText = value => 'S/ ' + (Number(value) || 0).toFixed(2);
+
+// Plain text for previews, the browser print and the old text-only path.
+export function thermalBlocksToText(blocks) {
+  return blocks.map(block => {
+    const text = block.logo ? BRAND_NAME : block.text;
+    if (block.align !== 'center') return text;
+    const width = THERMAL_COLUMNS;
     return text.length >= width ? text : ' '.repeat(Math.floor((width - text.length) / 2)) + text;
-  };
-  const rule = '-'.repeat(width);
+  }).join('\n');
+}
+
+export function thermalReceiptBlocks(order, issuedAt) {
   const paid = order.paymentStatus === 'PAGADO';
   const received = Number(order.cashReceived);
   const change = Number(order.cashChange);
   const showCash = paid && order.paymentMethod === 'Efectivo' && Number.isFinite(received) && received > 0;
+  const center = { align: 'center' };
 
   return [
-    center('THE BURGERS BROTHER'),
-    center('TICKET DE CONSUMO'),
-    center(clean(order.boletaNum || order.code)),
-    rule,
-    ...wrap('Pedido: ' + order.code + ' (' + receiptOrigin(order) + ')'),
-    ...(order.customer ? wrap('Cliente: ' + order.customer) : []),
-    ...(order.channel === 'DELIVERY' && order.address ? wrap('Dirección: ' + order.address) : []),
-    ...(issuedAt ? wrap('Fecha: ' + issuedAt) : []),
-    rule,
+    { logo: true, align: 'center' },
+    { text: '' },
+    ...lines('TICKET DE CONSUMO', { ...center, bold: true, size: 'tall' }),
+    ...lines(order.boletaNum || order.code, { ...center, bold: true }),
+    ...(issuedAt ? lines(issuedAt, center) : []),
+    ruleLine('='),
+    ...pairLine('Pedido', order.code),
+    ...pairLine('Tipo', receiptOrigin(order)),
+    ...(order.customer ? pairLine('Cliente', order.customer) : []),
+    ...(order.channel === 'DELIVERY' && order.address ? lines('Dirección: ' + order.address) : []),
+    ruleLine(),
+    ...pairLine('CANT  DESCRIPCIÓN', 'IMPORTE', { bold: true }),
+    ruleLine(),
     ...order.items.flatMap(item => [
-      pair(item.qty + ' x ' + item.name, amount(item.qty * item.unitPrice)),
-      ...(item.flavors?.length ? wrap('  Sabores: ' + item.flavors.join(', ')) : []),
-      ...(item.extras?.length ? wrap('  + ' + item.extras.map(extra => extra.name || extra).join(', ')) : []),
-      ...(item.note ? wrap('  Nota: ' + item.note) : [])
+      ...pairLine(item.qty + ' x ' + item.name, amountText(item.qty * item.unitPrice)),
+      ...(item.flavors?.length ? lines('Sabores: ' + item.flavors.join(', '), {}, 4) : []),
+      ...(item.extras?.length ? lines('+ ' + item.extras.map(extra => extra.name || extra).join(', '), {}, 4) : []),
+      ...(item.note ? lines('Nota: ' + item.note, {}, 4) : [])
     ]),
-    ...(order.note ? [rule, ...wrap('Nota del pedido: ' + order.note)] : []),
-    rule,
-    pair('TOTAL', amount(total)),
-    paid ? 'Método: ' + clean(order.paymentMethod) : 'Pago pendiente',
-    ...(showCash ? [pair('Recibido', amount(received)), pair('Vuelto', amount(Number.isFinite(change) ? change : 0))] : []),
-    rule,
-    center('¡Gracias por tu compra!'),
-    center('theburgersbrother.com'),
-    center('Pedidos / WhatsApp: 958 656 930')
-  ].join('\n');
+    ...(order.note ? [ruleLine(), ...lines('Nota del pedido: ' + order.note)] : []),
+    ruleLine(),
+    ...pairLine('TOTAL', amountText(order.total), { bold: true, size: 'tall' }),
+    ...pairLine('Pago', paid ? order.paymentMethod : 'PENDIENTE'),
+    ...(showCash ? [
+      ...pairLine('Recibido', amountText(received)),
+      ...pairLine('Vuelto', amountText(Number.isFinite(change) ? change : 0))
+    ] : []),
+    ruleLine('='),
+    { text: '' },
+    ...lines('¡Gracias por tu compra!', { ...center, bold: true }),
+    ...lines('theburgersbrother.com', center),
+    ...lines('Pedidos / WhatsApp: 958 656 930', center)
+  ];
+}
+
+export function thermalReceiptText(order, issuedAt) {
+  return thermalBlocksToText(thermalReceiptBlocks(order, issuedAt));
+}
+
+function comandaOrigin(order) {
+  if (order.channel === 'DELIVERY') return 'DELIVERY';
+  if (order.channel === 'RECOJO') return 'PARA RECOGER';
+  return cleanText(order.table || 'Mesa').toUpperCase() + (order.takeaway ? ' · LLEVAR' : '');
+}
+
+// Kitchen ticket: no logo and no prices per item. Big order code and origin,
+// tall bold items grouped by station, notes in capitals.
+export function thermalComandaBlocks(order) {
+  const center = { align: 'center' };
+  const items = (order.items || []).filter(item => item.menuId !== 'delivery-card-fee');
+  const stationOf = item => item.station || 'COCINA';
+  const stations = [...new Set(items.map(stationOf))];
+  const itemBlocks = item => [
+    ...lines(item.qty + 'x ' + item.name, { bold: true, size: 'tall' }),
+    ...(item.flavors?.length ? lines('Sabores: ' + item.flavors.join(', '), {}, 3) : []),
+    ...(item.extras?.length ? lines('+ Extra: ' + item.extras.map(extra => extra.name || extra).join(', '), {}, 3) : []),
+    ...(item.note ? lines('>> ' + cleanText(item.note).toUpperCase(), { bold: true }, 3) : [])
+  ];
+  const when = order.approvedAt || order.createdAt;
+
+  return [
+    ...lines('COMANDA', { ...center, bold: true, size: 'big' }),
+    ...lines(order.code, { ...center, bold: true, size: 'big' }),
+    ...lines(comandaOrigin(order), { ...center, bold: true, size: 'tall', invert: true }),
+    ...(order.takeaway && order.channel === 'MESA' ? lines('PARA LLEVAR', { ...center, bold: true }) : []),
+    ruleLine(),
+    ...(order.customer ? pairLine('Cliente', order.customer) : []),
+    ...(order.channel === 'DELIVERY' && order.phone ? pairLine('Tel', order.phone) : []),
+    ...(order.channel === 'DELIVERY' && order.address ? lines('Dir: ' + order.address) : []),
+    ...(when ? pairLine('Hora', when) : []),
+    ruleLine('='),
+    ...(stations.length > 1
+      ? stations.flatMap((station, index) => [
+          ...(index ? [{ text: '' }] : []),
+          ...lines('[ ' + station + ' ]', { ...center, bold: true }),
+          ...items.filter(item => stationOf(item) === station).flatMap(itemBlocks)
+        ])
+      : items.flatMap(itemBlocks)),
+    ...(order.note ? [ruleLine(), ...lines('NOTA: ' + cleanText(order.note).toUpperCase(), { bold: true, size: 'tall' })] : []),
+    ruleLine('='),
+    ...pairLine('Total ' + amountText(order.total), order.paymentStatus === 'PAGADO' ? 'PAGADO' : 'POR COBRAR', { bold: true })
+  ];
+}
+
+export function thermalComandaText(order) {
+  return thermalBlocksToText(thermalComandaBlocks(order));
+}
+
+const SIZES = { tall: [0, 1], big: [1, 1] };
+
+// Sends a block document: logo as bitmap, consecutive lines with the same style in one printText.
+export async function printBixolonBlocks(config, blocks) {
+  const url = printerUrl(config);
+  const id = crypto.getRandomValues(new Uint32Array(1))[0] & 0x7fffffff;
+  const functions = { func1: statusCommand, func2: { setCharacterset: [1252] } };
+  let next = 3;
+  const append = command => { functions['func' + next++] = command; };
+  let run = null;
+  const flush = () => {
+    if (!run) return;
+    const [horizontal, vertical] = SIZES[run.size] || [0, 0];
+    append({
+      printText: [
+        run.text + '\n',
+        horizontal, vertical,
+        Boolean(run.bold), Boolean(run.invert), false,
+        0, run.align === 'center' ? 1 : 0
+      ]
+    });
+    run = null;
+  };
+  for (const block of blocks) {
+    if (block.logo) {
+      flush();
+      append({ printBitmap: [receiptLogo, 384, 1, false] });
+      continue;
+    }
+    const key = [block.size, block.bold, block.invert, block.align].join('|');
+    // Inverted text is sent line by line so the black band covers just that line.
+    if (run && run.key === key && !block.invert) {
+      run.text += '\n' + block.text;
+    } else {
+      flush();
+      run = { ...block, key, text: block.text };
+    }
+  }
+  flush();
+  append({ printText: ['\n\n\n\n', 0, 0, false, false, false, 0, 0] });
+  return sendJob(url, id, functions, true);
 }
