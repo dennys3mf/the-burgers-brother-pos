@@ -1,27 +1,11 @@
-import { runBixolon, thermalReceiptText } from '../../../public/bixolon.js';
-import { receiptPdf } from '../../../public/receipt-pdf.js';
-
-function formatThermalComandaText(order) {
-  const sep = '------------------------------------------\n';
-  const origin = order.channel === 'DELIVERY' ? 'DELIVERY' : order.channel === 'RECOJO' ? 'PARA LLEVAR' : `${order.table || 'Mesa'}${order.takeaway ? ' · PARA LLEVAR' : ''}`;
-  let out = `THE BURGERS BROTHER - COMANDA\n${sep}`;
-  out += `ORDEN: ${order.code || ''}  (${origin})\n`;
-  out += `CLIENTE: ${order.customer || ''}\n`;
-  if (order.channel === 'DELIVERY') {
-    if (order.phone) out += `TEL: ${order.phone}\n`;
-    if (order.address) out += `DIR: ${order.address}\n`;
-  }
-  out += `FECHA: ${order.approvedAt || order.createdAt || ''}\n${sep}`;
-  for (const item of order.items || []) {
-    out += `${item.qty}x ${item.name}  S/ ${(Number(item.qty) * Number(item.unitPrice)).toFixed(2)}\n`;
-    if (item.flavors?.length) out += `  Sabores: ${item.flavors.join(', ')}\n`;
-    if (item.extras?.length) out += `  Extras: ${item.extras.map(e => e.name || e).join(', ')}\n`;
-    if (item.note) out += `  Nota: ${item.note}\n`;
-  }
-  if (order.note) out += `${sep}NOTA: ${order.note}\n`;
-  out += `${sep}TOTAL: S/ ${(Number(order.total) || 0).toFixed(2)}\n\n\n`;
-  return out;
-}
+import {
+  printBixolonBlocks,
+  thermalComandaBlocks,
+  thermalComandaText,
+  thermalReceiptBlocks,
+  thermalReceiptText,
+} from '../../../public/bixolon.js';
+import { comandaPdf, receiptPdf } from '../../../public/receipt-pdf.js';
 
 const BIXOLON_STORAGE_KEY = 'tbb_bixolon_cfg';
 
@@ -46,11 +30,10 @@ export function saveBixolonConfig(cfg) {
 export async function printOrderWithBixolon(order, mode, config) {
   const cfg = config || loadBixolonConfig();
   if (mode === 'comanda') {
-    return runBixolon(cfg, formatThermalComandaText(order));
+    return printBixolonBlocks(cfg, thermalComandaBlocks(order));
   }
   const issuedAt = order.deliveredAt || order.createdAt || '';
-  const text = thermalReceiptText(order, issuedAt);
-  return runBixolon(cfg, text);
+  return printBixolonBlocks(cfg, thermalReceiptBlocks(order, issuedAt));
 }
 
 let jsPdfLoadingPromise = null;
@@ -66,19 +49,27 @@ function ensureJsPdf() {
   return jsPdfLoadingPromise;
 }
 
-export async function downloadOrderPdf(order) {
+export async function downloadOrderPdf(order, mode = 'boleta') {
   const Pdf = await ensureJsPdf();
-  const issuedAt = order.deliveredAt || order.createdAt || '';
-  const safeOrder = {
-    ...order,
-    boletaNum: order.boletaNum || order.code || 'TICKET',
-  };
-  // receiptPdf returns a Blob (the legacy page shares it), so download it through a link.
-  const blob = receiptPdf(Pdf, safeOrder, issuedAt);
+  let blob;
+  let fileName;
+  if (mode === 'comanda') {
+    blob = comandaPdf(Pdf, thermalComandaBlocks(order));
+    fileName = `comanda-${order.code || 'pedido'}.pdf`;
+  } else {
+    const issuedAt = order.deliveredAt || order.createdAt || '';
+    const safeOrder = {
+      ...order,
+      boletaNum: order.boletaNum || order.code || 'TICKET',
+    };
+    // receiptPdf returns a Blob (the legacy page shares it), so download it through a link.
+    blob = receiptPdf(Pdf, safeOrder, issuedAt);
+    fileName = `${safeOrder.boletaNum}-${order.code || 'pedido'}.pdf`;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${safeOrder.boletaNum}-${order.code || 'pedido'}.pdf`;
+  a.download = fileName;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -146,6 +137,6 @@ export function downloadQrPngFile(tableNum, url) {
 
 export function buildThermalPreviewText(order, mode = 'comanda') {
   if (!order) return '';
-  if (mode === 'comanda') return formatThermalComandaText(order);
+  if (mode === 'comanda') return thermalComandaText(order);
   return thermalReceiptText(order, order.deliveredAt || order.createdAt || '');
 }
