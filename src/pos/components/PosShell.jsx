@@ -158,15 +158,18 @@ export function PosShell({ children }) {
     setSelectedOrderId,
     syncNotice,
     syncNow,
+    kitchenScreen,
   } = usePos();
 
   const isAdmin = staffArea === 'admin';
-  const navGroups = getNavGroups(staffArea || 'admin', { exclude: ['terminados'] });
+  // "Trabajar sin cocina" hides the Cocina/Barra screens for Admin; the chef login keeps them.
+  const hiddenStations = isAdmin && !kitchenScreen ? ['cocina', 'barra'] : [];
+  const navGroups = getNavGroups(staffArea || 'admin', { exclude: ['terminados', ...hiddenStations] });
   const primaryAction = getPrimaryNavAction(staffArea || 'admin');
   const mobileBottomItems = getMobileBottomItems(staffArea || 'admin');
   // The Más drawer lists every destination that is not already in the bottom bar, with the same groups.
   const moreDrawerGroups = getNavGroups(staffArea || 'admin', {
-    exclude: mobileBottomItems.map(item => item.id),
+    exclude: mobileBottomItems.map(item => item.id).concat(hiddenStations),
   });
   const navBadges = Object.fromEntries(
     [...navGroups.flatMap(g => g.items), ...mobileBottomItems]

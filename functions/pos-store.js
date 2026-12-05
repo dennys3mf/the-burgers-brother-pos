@@ -880,6 +880,8 @@ export async function loadStateSnapshot(db, now = new Date()) {
     activeShift: shiftData?.status === 'OPEN' ? shiftData : null,
     lastClosedShift: dbRowToShift(lastClosedRow),
     state: {
+      // Shared settings live in pos_counters (no migration needed). sin_cocina = 1 hides the kitchen step.
+      settings: { kitchenScreen: counterMap.sin_cocina !== 1 },
       counters: {
         order: counterMap.order || 0,
         boleta: counterMap.boleta || 0,
@@ -969,6 +971,7 @@ export async function buildPeriodReport(db, { period = 'day', anchorDate, now = 
          COALESCE(SUM(CASE WHEN type = 'VENTA' AND method = 'Yape' THEN amount ELSE 0 END), 0) AS yape,
          COALESCE(SUM(CASE WHEN type = 'VENTA' AND method = 'Plin' THEN amount ELSE 0 END), 0) AS plin,
          COALESCE(SUM(CASE WHEN type = 'VENTA' AND method = 'Tarjeta' THEN amount ELSE 0 END), 0) AS tarjeta,
+         COALESCE(SUM(CASE WHEN type = 'VENTA' AND method = 'Rappi' THEN amount ELSE 0 END), 0) AS rappi,
          COALESCE(SUM(CASE WHEN type = 'VENTA' THEN amount ELSE 0 END), 0) AS total_sales,
          COALESCE(SUM(CASE WHEN type = 'EGRESO' THEN ABS(amount) ELSE 0 END), 0) AS expenses_total
        FROM cash_movements
@@ -1027,6 +1030,7 @@ export async function buildPeriodReport(db, { period = 'day', anchorDate, now = 
   const yape = roundMoney(methodRow?.yape);
   const plin = roundMoney(methodRow?.plin);
   const tarjeta = roundMoney(methodRow?.tarjeta);
+  const rappi = roundMoney(methodRow?.rappi);
   const totalSales = roundMoney(methodRow?.total_sales);
   const expensesTotal = roundMoney(methodRow?.expenses_total);
   const boletasCount = boletaRows.length >= 100
@@ -1057,7 +1061,7 @@ export async function buildPeriodReport(db, { period = 'day', anchorDate, now = 
     summary: {
       openDays: shifts.length,
       cashSales,
-      digitalSales: roundMoney(yape + plin + tarjeta),
+      digitalSales: roundMoney(yape + plin + tarjeta + rappi),
       totalSales,
       expensesTotal,
       netCashFlow: roundMoney(cashSales - expensesTotal),
@@ -1066,7 +1070,7 @@ export async function buildPeriodReport(db, { period = 'day', anchorDate, now = 
       boletasCount,
       ticketAvg: boletasCount ? roundMoney(totalSales / boletasCount) : 0
     },
-    byMethod: { Efectivo: cashSales, Yape: yape, Plin: plin, Tarjeta: tarjeta },
+    byMethod: { Efectivo: cashSales, Yape: yape, Plin: plin, Tarjeta: tarjeta, Rappi: rappi },
     shifts,
     months,
     boletas: boletaRows.map(b => ({

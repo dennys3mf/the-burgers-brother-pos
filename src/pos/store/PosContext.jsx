@@ -321,7 +321,11 @@ export function PosProvider({ children }) {
     return { pendingCount, cocinaPending, barraPending };
   }, [posState.orders]);
 
+  // Shared setting from the server. Off = "Trabajar sin cocina": Pedidos closes orders itself.
+  const kitchenScreen = posState.settings?.kitchenScreen !== false;
+
   const value = {
+    kitchenScreen,
     routeState,
     setRouteState,
     activeNavId,

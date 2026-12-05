@@ -111,7 +111,7 @@ function KvRow({ label, children, c, fw = 600 }) {
   );
 }
 
-export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) {
+export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectFinish, onOpenEdit }) {
   const {
     state,
     businessStatus,
@@ -123,6 +123,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     syncNow,
     notify,
     triggerCue,
+    kitchenScreen,
   } = usePos();
   const today = businessStatus?.businessDate || '';
   // Another day is read from /api/orders?date=; today comes from the live state.
@@ -263,6 +264,29 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     }
   };
 
+  // Without the kitchen screen the counter closes the order: paid → Entregado, unpaid → Listo (cobrar después).
+  const handleFinish = async order => {
+    setBusyAction(true);
+    try {
+      const res = await posApi.finishOrder(order.id);
+      await syncNow({ force: true });
+      triggerCue('action-success');
+      const delivered = res?.order?.status === 'ENTREGADO';
+      notify(
+        delivered ? 'Pedido terminado' : 'Pedido listo',
+        delivered ? `${order.code} quedó entregado.` : `${order.code} está listo. Cóbralo al entregarlo.`,
+        'teal'
+      );
+      // Delivery leaves with its ticket, as with "Despachar + ticket".
+      if (delivered && res?.order?.channel === 'DELIVERY') setPrintOrder({ ...res.order, printKind: 'boleta' });
+    } catch (err) {
+      triggerCue('error');
+      notify('No se pudo terminar', err.message, 'red');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
   const handleDeliver = async order => {
     setBusyAction(true);
     try {
@@ -303,7 +327,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     { label: `Activos (${activeCount})`, value: 'ACTIVE' },
     { label: pendingCount > 0 ? `Por aprobar (${pendingCount})` : 'Por aprobar', value: 'POR_APROBAR' },
     { label: 'En preparación', value: 'EN_COCINA' },
-    { label: 'Listos', value: 'LISTO_CHEF' },
+    // Without the kitchen screen "Listos" are only orders finished but not yet paid: Activos covers them.
+    ...(kitchenScreen ? [{ label: 'Listos', value: 'LISTO_CHEF' }] : []),
     { label: 'Entregados', value: 'ENTREGADO' },
     { label: 'Cancelados', value: 'CANCELADO' },
     { label: `Todos (${sourceOrders.length})`, value: 'ALL' },
@@ -446,7 +471,28 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     const printTicket = () => setPrintOrder({ ...order, printKind: 'boleta' });
 
     let primary = null;
-    if (order.status === 'POR_APROBAR' && isDel) {
+    let secondary = null;
+    if (!kitchenScreen && order.status === 'EN_COCINA') {
+      // Sin cocina: one step closes the order. Unpaid: charge and finish, or finish now and charge later.
+      if (canCollect) {
+        primary = (
+          <Button color="teal" h={44} leftSection={<IconCash size={18} />} onClick={() => onOpenCollectFinish(order)}>
+            Cobrar y terminar
+          </Button>
+        );
+        secondary = (
+          <Button variant="default" h={44} loading={busyAction} leftSection={<IconCheck size={18} />} onClick={() => handleFinish(order)}>
+            Terminar
+          </Button>
+        );
+      } else {
+        primary = (
+          <Button color="teal" h={44} loading={busyAction} leftSection={<IconCheck size={18} />} onClick={() => handleFinish(order)}>
+            {isDel && pay.paid ? 'Terminar + ticket' : 'Terminar'}
+          </Button>
+        );
+      }
+    } else if (order.status === 'POR_APROBAR' && isDel) {
       primary = (
         <Button color="teal" h={44} leftSection={<IconCheck size={18} />} onClick={() => onOpenDeliveryVerify(order)}>
           Confirmar pago
@@ -455,7 +501,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
     } else if (order.status === 'POR_APROBAR') {
       primary = (
         <Button h={44} loading={busyAction} leftSection={<IconPrinter size={18} />} onClick={() => handleApproveMesaOrRecojo(order)}>
-          Aprobar e imprimir
+          {kitchenScreen ? 'Aprobar e imprimir' : 'Proceder e imprimir'}
         </Button>
       );
     } else if (order.status === 'LISTO_CHEF' && !pay.paid) {
@@ -526,7 +572,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
             <span className="pos-mono">{order.code}</span>
             {!finished ? ` · ${dateInfo.time}` : ''}
             {order.boletaNum ? ` · Ticket ${order.boletaNum}` : ''}
-            {split.length > 0 && ` · ${split.map(s => `${s.label} ${s.ready ? 'lista' : 'en preparación'}`).join(' · ')}`}
+            {kitchenScreen && split.length > 0 && ` · ${split.map(s => `${s.label} ${s.ready ? 'lista' : 'en preparación'}`).join(' · ')}`}
           </Text>
 
           {(order.phone || cleanAddr || order.note) && (
@@ -591,7 +637,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
             </Box>
           </Box>
 
-          {!voided && (
+          {/* Unpaid counter orders already say "Por cobrar" and the total in the header: no empty payment block. */}
+          {!voided && (pay.paid || isDel || order.paymentRef || pay.paidAmount > 0) && (
             <Box className="pos-od-section pos-od-pay">
               <Text className="pos-od-label">Pago</Text>
               <KvRow label="Método de pago" fw={500}>
@@ -663,11 +710,12 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenEdit }) 
                 </Menu.Dropdown>
               </Menu>
             )}
-            {order.status === 'EN_COCINA' && (
+            {kitchenScreen && order.status === 'EN_COCINA' && (
               <Button variant="default" h={44} className="pos-od-secondary" leftSection={<IconChefHat size={18} />} onClick={printComanda}>
                 Comanda
               </Button>
             )}
+            {secondary}
             {canCollect && order.status === 'POR_APROBAR' && (
               <Button variant="default" h={44} leftSection={<IconCash size={18} />} onClick={() => onOpenCollect(order)}>
                 Cobrar en caja

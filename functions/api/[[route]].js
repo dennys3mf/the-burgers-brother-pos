@@ -1,6 +1,6 @@
 import { STATIONS, orderStations, stationReady } from '../../public/preparation.js';
 import { MENU, EXTRAS, normalizeWingFlavors } from '../../public/catalog.js';
-import { automaticTaperCount, priceOrder } from '../../public/order-pricing.js';
+import { automaticTaperCount, paymentMethodsFor, priceOrder, RAPPI_TABLE } from '../../public/order-pricing.js';
 import { limaClock } from '../business-calendar.js';
 import { cashChange, fromCents, parseCents, toCents } from '../../public/money.js';
 import { ensureCatalogInitialized, findCatalogProduct, loadCatalogProducts } from '../catalog-store.js';
@@ -191,7 +191,14 @@ function formatDeliveryAddress(draft) {
   return clean(draft.address, 240);
 }
 
-function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0 } = {}) {
+/** Marks every station of the order as done (kept times stay) for a finish without the kitchen screen. */
+function finishedStations(order, iso) {
+  const stations = { ...(order.stationCompletedAt || {}) };
+  for (const area of orderStations(order)) stations[area] ||= iso;
+  return { completedAt: order.completedAt || iso, stationsJson: JSON.stringify(stations) };
+}
+
+function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0, staff = false } = {}) {
   if (!draft || typeof draft.id !== 'string' || !uuid.test(draft.id) ||
       !['MESA', 'DELIVERY', 'RECOJO'].includes(draft.channel)) {
     throw new RangeError('Revisa los datos y los productos del pedido.');
@@ -199,10 +206,12 @@ function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0
   const delivery = draft.channel === 'DELIVERY';
   const recojo = draft.channel === 'RECOJO';
   const takeaway = recojo || (draft.channel === 'MESA' && draft.takeaway === true);
+  // Only Admin can register a Rappi order (from the counter); the public menu never sets it.
+  const rappi = staff && recojo && draft.partner === 'RAPPI';
   if (draft.channel === 'MESA' && !/^Mesa [1-6]$/.test(draft.table)) {
     throw new RangeError('Selecciona una mesa válida.');
   }
-  const table = draft.channel === 'MESA' ? draft.table : (recojo ? 'Para llevar' : '-');
+  const table = draft.channel === 'MESA' ? draft.table : (rappi ? RAPPI_TABLE : (recojo ? 'Para llevar' : '-'));
   const customer = clean(draft.customer, 100);
   if (!customer) {
     throw new RangeError('Ingresa tu nombre para realizar el pedido.');
@@ -222,7 +231,7 @@ function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0
     : 'Por cobrar';
 
   const items = validateOrderItems(draft.items, { menuById });
-  const automaticTapers = delivery || takeaway ? automaticTaperCount(items) : 0;
+  const automaticTapers = (delivery || takeaway) && !rappi ? automaticTaperCount(items) : 0;
   const tapers = automaticTapers + manualTapers;
   const num = draft.id.replace(/-/g, '').slice(0, 12).toUpperCase();
   return {
@@ -549,6 +558,18 @@ export async function onRequest({ request, env }) {
       }
       const menuById = new Map((await loadCatalogProducts(db, { includeRetired: false })).map(product => [product.id, product]));
       return await createOrder(db, draft, now, menuById, { manualTapers, staff: true });
+    }
+
+    if (path === '/api/settings' && method === 'PUT') {
+      // Shared by every device: with kitchenScreen off, Pedidos closes orders itself (no Cocina step).
+      const body = await input(request, 512) || {};
+      if (typeof body.kitchenScreen !== 'boolean') return reject('Ajuste inválido.', 400);
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        db.prepare('INSERT OR REPLACE INTO pos_counters (name, val) VALUES (?, ?)').bind('sin_cocina', body.kitchenScreen ? 0 : 1),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      return json({ ok: true, revision: nextRev, settings: { kitchenScreen: body.kitchenScreen } });
     }
 
     if (path === '/api/employees' && method === 'GET') {
@@ -971,7 +992,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ---- INCREMENTAL ORDER LIFECYCLE ENDPOINTS ----
-    const orderActionMatch = path.match(/^\/api\/orders\/([a-f0-9-]{36})\/(approve|pay|deliver|cancel|edit|review)$/);
+    const orderActionMatch = path.match(/^\/api\/orders\/([a-f0-9-]{36})\/(approve|pay|deliver|finish|cancel|edit|review)$/);
     if (orderActionMatch && method === 'POST') {
       const [, orderId, action] = orderActionMatch;
       if (!uuid.test(orderId)) return reject('Pedido inválido.', 400);
@@ -1074,7 +1095,7 @@ export async function onRequest({ request, env }) {
             return reject('Este pedido tiene un pago reportado pendiente de verificación. Verifica ese pago antes de cobrarlo otra vez.', 409);
           }
           const methodName = body.paymentMethod;
-          if (!['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(methodName)) {
+          if (!paymentMethodsFor(order).includes(methodName)) {
             return reject('Selecciona un método de pago válido.', 400);
           }
           // Cash handed over is optional (older clients omit it). When sent, the server
@@ -1095,7 +1116,10 @@ export async function onRequest({ request, env }) {
           const nextBol = await getNextBoletaNum(db);
           const boletaNum = nextBol.boletaNum;
           const paidLabel = clock.dateTimeLabel;
-          const nextStatus = order.status === 'LISTO_CHEF' ? 'ENTREGADO' : order.status;
+          // finish: the counter closes the order while charging it (no kitchen screen in use).
+          const finishNow = body.finish === true && order.status === 'EN_COCINA';
+          const nextStatus = order.status === 'LISTO_CHEF' || finishNow ? 'ENTREGADO' : order.status;
+          const finished = finishNow ? finishedStations(order, clock.iso) : null;
 
           const orderIndex = statements.length + 1;
           statements.push(
@@ -1105,10 +1129,12 @@ export async function onRequest({ request, env }) {
                SET status = ?,
                    payment_status = 'PAGADO',
                    payment_method = ?,
-                   boleta_num = ?
+                   boleta_num = ?,
+                   completed_at = COALESCE(?, completed_at),
+                   station_completed_json = COALESCE(?, station_completed_json)
                WHERE id = ? AND status = ? AND payment_status != 'PAGADO'
                  AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
-            ).bind(nextStatus, methodName, boletaNum, order.id, order.status, nextRev),
+            ).bind(nextStatus, methodName, boletaNum, finished?.completedAt ?? null, finished?.stationsJson ?? null, order.id, order.status, nextRev),
             db.prepare(
               `INSERT INTO pos_boletas (boleta_num, code, order_id, shift_id, business_date, customer, payment_method, total, date_label, created_iso)
                SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
@@ -1142,6 +1168,35 @@ export async function onRequest({ request, env }) {
                WHERE id = ? AND status = 'LISTO_CHEF'
                  AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
             ).bind(order.id, nextRev)
+          );
+          const results = await db.batch(statements);
+          if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+            conflictMessage = 'El pedido cambió.';
+            continue;
+          }
+          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
+        }
+
+        if (action === 'finish') {
+          // Admin closes the order from Pedidos without the kitchen screen: paid → ENTREGADO,
+          // unpaid → LISTO_CHEF (waits for "Cobrar y entregar"). Stock and cash are not touched.
+          if (!['EN_COCINA', 'LISTO_CHEF'].includes(order.status)) {
+            return reject('El pedido ya no está en preparación.', 409);
+          }
+          const paid = order.paymentStatus === 'PAGADO';
+          if (order.status === 'LISTO_CHEF' && !paid) return reject('Cobra el pedido para entregarlo.', 409);
+          const finished = finishedStations(order, clock.iso);
+          const orderIndex = statements.length;
+          statements.push(
+            db.prepare(
+              `UPDATE pos_orders
+               SET status = ?,
+                   completed_at = ?,
+                   station_completed_json = ?
+               WHERE id = ? AND status = ?
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(paid ? 'ENTREGADO' : 'LISTO_CHEF', finished.completedAt, finished.stationsJson, order.id, order.status, nextRev)
           );
           const results = await db.batch(statements);
           if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
@@ -1208,7 +1263,7 @@ export async function onRequest({ request, env }) {
           }
           if (body.resolution !== 'pay') return reject('Elige cobrar o confirmar la anulación.', 400);
           const methodName = body.paymentMethod;
-          if (!['Efectivo', 'Yape', 'Plin', 'Tarjeta'].includes(methodName)) {
+          if (!paymentMethodsFor(order).includes(methodName)) {
             return reject('Selecciona un método de pago válido.', 400);
           }
           if (!activeShift || activeShift.status !== 'OPEN') {

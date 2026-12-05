@@ -29,7 +29,7 @@ import {
 } from '../services/printing.js';
 import { escapeHtml, money } from '../../../public/pos/views.js';
 import { receiptLogo } from '../../../public/receipt-logo.js';
-import { priceOrder } from '../../../public/order-pricing.js';
+import { isRappiOrder, PAYMENT_METHODS, paymentMethodsFor, priceOrder } from '../../../public/order-pricing.js';
 import { cashChange, formatPen, fromCents, parseCents, QUICK_CASH_CENTS, toCents } from '../../../public/money.js';
 import { NoteCallout } from './PosUi.jsx';
 import { SauceChips } from './SauceChips.jsx';
@@ -129,7 +129,6 @@ export function PrintOrderModal() {
   );
 }
 
-const PAYMENT_METHODS = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'];
 
 export function PaymentConfirmModal({ mode, order, onClose }) {
   const { syncNow, notify, triggerCue, setPrintOrder } = usePos();
@@ -141,8 +140,10 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
 
   useEffect(() => {
     if (!order) return;
-    if (PAYMENT_METHODS.includes(order.paymentMethod)) {
+    if (paymentMethodsFor(order).includes(order.paymentMethod)) {
       setMethod(order.paymentMethod);
+    } else if (isRappiOrder(order)) {
+      setMethod('Rappi');
     } else {
       setMethod(order.channel === 'DELIVERY' ? 'Yape' : 'Efectivo');
     }
@@ -152,6 +153,9 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
 
   if (!order) return null;
   const isDeliveryVerify = mode === 'verify-delivery';
+  // collect-finish: charge and close the order in one step (no kitchen screen).
+  const finishOnPay = mode === 'collect-finish';
+  const methods = isDeliveryVerify ? PAYMENT_METHODS : paymentMethodsFor(order);
   const dueCents = toCents(order.total);
   const isCash = method === 'Efectivo' && !isDeliveryVerify;
   const receivedCents = parseCents(received);
@@ -169,6 +173,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
         : await posApi.payOrder(order.id, {
             paymentMethod: method,
             ...(isCash ? { cashReceived: fromCents(receivedCents).toFixed(2) } : {}),
+            ...(finishOnPay ? { finish: true } : {}),
           });
       await syncNow({ force: true });
       triggerCue('payment-success');
@@ -176,7 +181,11 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
         notify('Pago confirmado', `${order.code} pasó a En preparación (${method}).`, 'teal');
       } else {
         const changeText = isCash && res?.cashChange !== undefined ? ` Vuelto: ${formatPen(toCents(res.cashChange))}.` : '';
-        notify('Cobro registrado', `Pedido ${order.code} cobrado con ${method}.${changeText}`, 'teal');
+        notify(
+          finishOnPay ? 'Pedido terminado' : 'Cobro registrado',
+          `Pedido ${order.code} cobrado con ${method}.${changeText}`,
+          'teal'
+        );
         if (res?.order?.boletaNum) {
           // Cash details come from the server's recalculation and only travel with this first print.
           setPrintOrder({ ...res.order, cashReceived: res.cashReceived, cashChange: res.cashChange });
@@ -196,7 +205,11 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
     <Modal
       opened={Boolean(order)}
       onClose={saving ? () => {} : onClose}
-      title={isDeliveryVerify ? `Confirmar pago · ${order.code}` : `Cobrar pedido · ${order.code}`}
+      title={
+        isDeliveryVerify
+          ? `Confirmar pago · ${order.code}`
+          : `${finishOnPay ? 'Cobrar y terminar' : 'Cobrar pedido'} · ${order.code}`
+      }
       size="md"
     >
       <form
@@ -261,7 +274,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
                 setMethod(value);
                 setDigitalConfirmed(false);
               }}
-              data={PAYMENT_METHODS}
+              data={methods}
             />
           </Box>
 
@@ -332,8 +345,18 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
               size="md"
               checked={digitalConfirmed}
               onChange={e => setDigitalConfirmed(e.currentTarget.checked)}
-              label={`Confirmo que recibí ${formatPen(dueCents)} por ${method}`}
-              description={method === 'Tarjeta' ? 'Revisa el voucher del POS de tarjeta.' : 'Revisa la notificación en el celular del negocio antes de confirmar.'}
+              label={
+                method === 'Rappi'
+                  ? `Confirmo que el pedido figura como pagado en Rappi (${formatPen(dueCents)})`
+                  : `Confirmo que recibí ${formatPen(dueCents)} por ${method}`
+              }
+              description={
+                method === 'Tarjeta'
+                  ? 'Revisa el voucher del POS de tarjeta.'
+                  : method === 'Rappi'
+                    ? 'Rappi paga al local después; no entra a la gaveta.'
+                    : 'Revisa la notificación en el celular del negocio antes de confirmar.'
+              }
             />
           ) : null}
 
@@ -348,7 +371,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
               Volver
             </Button>
             <Button type="submit" color="teal" h={44} loading={saving} disabled={!canConfirm} leftSection={<IconCheck size={16} />}>
-              {isDeliveryVerify ? 'Confirmar pago' : 'Cobrar pedido'}
+              {isDeliveryVerify ? 'Confirmar pago' : finishOnPay ? 'Cobrar y terminar' : 'Cobrar pedido'}
             </Button>
           </Group>
         </Stack>
