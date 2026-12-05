@@ -486,7 +486,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                 <Card p="md" className="pos-cash-expected-card">
                   <Group justify="space-between" align="center" mb="xs">
                     <Group gap="xs">
-                      <Text size="xs" fw={700} tt="uppercase" opacity={0.85}>
+                      <Text size="xs" fw={700} opacity={0.85}>
                         Caja del día
                       </Text>
                       <Badge size="xs" color={activeShift ? 'teal' : 'orange'} variant="filled">
@@ -523,7 +523,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                   data-tone={model.lowStockCount > 0 ? 'warning' : 'success'}
                 >
                   <Group justify="space-between" align="center" mb="xs">
-                    <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+                    <Text size="xs" fw={700} c="dimmed">
                       Alertas de inventario
                     </Text>
                     <ThemeIcon color={model.lowStockCount > 0 ? 'orange' : 'teal'} variant="light" size={32}>
@@ -553,7 +553,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
             ) : (
               <Card p="md">
                 <Group justify="space-between" mb="xs">
-                  <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+                  <Text size="xs" fw={700} c="dimmed">
                     Accesos de estación
                   </Text>
                   <ThemeIcon color="brandGold" variant="light" size={32}>

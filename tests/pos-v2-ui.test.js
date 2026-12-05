@@ -377,15 +377,15 @@ test('staff login uses Phosphor icons, two-line accessible profile selector, and
   const loginTokens = /\.staff-login-page\s*\{([^}]+)\}/s.exec(css)?.[1] || '';
 
   assert.match(loginHtml, /Acceso al POS/);
-  assert.match(loginHtml, /theme-color" content="#111111"/);
-  assert.match(loginTokens, /--login-bg:\s*#111111/);
-  assert.match(loginTokens, /--login-surface:\s*#1C1C1C/);
-  assert.match(loginTokens, /--login-primary:\s*#EFB342/);
-  assert.match(loginTokens, /--login-primary-ink:\s*#111111/);
-  assert.match(loginTokens, /--login-text:\s*#F5EEDC/);
-  assert.match(loginTokens, /--login-text-secondary:\s*#B5B0A5/);
-  assert.match(loginTokens, /--login-brand-accent:\s*#D98A32/);
-  assert.match(loginTokens, /--login-border:\s*#383838/);
+  assert.match(loginHtml, /theme-color" content="#121311"/);
+  assert.match(loginTokens, /--login-bg:\s*#121311/);
+  assert.match(loginTokens, /--login-surface:\s*#1A1B18/);
+  assert.match(loginTokens, /--login-primary:\s*#F4BD3A/);
+  assert.match(loginTokens, /--login-primary-ink:\s*#1A1A17/);
+  assert.match(loginTokens, /--login-text:\s*#ECEAE3/);
+  assert.match(loginTokens, /--login-text-secondary:\s*#A09D93/);
+  assert.match(loginTokens, /--login-brand-accent:\s*#F7CD58/);
+  assert.match(loginTokens, /--login-border:\s*#34352F/);
   assert.match(css, /\.staff-login-submit\s*\{[^}]*color:\s*var\(--login-primary-ink\)/s);
   assert.match(loginHtml, /Perfil de acceso/);
   assert.match(loginHtml, /Clave de acceso/);
@@ -780,17 +780,17 @@ test('Mantine POS opens in the light theme by default with a persistent Light/Da
   assert.match(posMainJsx, /removeAttribute\('data-mantine-color-scheme'\)/);
 
   const posMantineCss = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
-  assert.match(posMantineCss, /\[data-mantine-color-scheme='dark'\] #mantine-pos-root[\s\S]*#111111/);
+  assert.match(posMantineCss, /\[data-mantine-color-scheme='dark'\] #mantine-pos-root[\s\S]*#121311/);
   assert.match(posMantineCss, /\.pos-surface-subtle/);
   assert.match(posMantineCss, /\.pos-order-item-card/);
   assert.match(posMantineCss, /\.pos-cash-expected-card/);
   assert.match(posMantineCss, /\.pos-accent-text/);
 
   const themeJs = readFileSync(new URL('../src/pos/theme.js', import.meta.url), 'utf8');
-  assert.match(themeJs, /#efb342/);
-  assert.match(themeJs, /#111111/);
-  assert.match(themeJs, /#1c1c1c/);
-  assert.match(themeJs, /#f5eedc/);
+  assert.match(themeJs, /#f4bd3a/);
+  assert.match(themeJs, /#121311/);
+  assert.match(themeJs, /#1a1b18/);
+  assert.match(themeJs, /#eceae3/);
   assert.match(themeJs, /autoContrast:\s*true/);
   assert.match(themeJs, /primaryColor:\s*'brandGold'/);
 });
@@ -876,15 +876,15 @@ test('Mantine mobile layout provides thumb bottom navigation, Más drawer, card 
   assert.match(cajaJsx, /pos-caja-divider-col/);
 });
 
-test('Light mode uses the neutral enterprise palette with amber brand and AA status colors', () => {
+test('Light mode uses the Sillar palette with mustard brand and AA status colors', () => {
   const themeJs = readFileSync(new URL('../src/pos/theme.js', import.meta.url), 'utf8');
   assert.match(themeJs, /burgersWarmGray/);
   assert.match(themeJs, /posCssVariablesResolver/);
-  assert.match(themeJs, /'--mantine-color-body': '#f5f6f8'/);
-  assert.match(themeJs, /'--mantine-color-text': '#18181b'/);
+  assert.match(themeJs, /'--mantine-color-body': '#efeeea'/);
+  assert.match(themeJs, /'--mantine-color-text': '#1a1a17'/);
   assert.match(themeJs, /'--pos-card': '#ffffff'/);
-  assert.match(themeJs, /'--pos-border': '#e4e7ec'/);
-  assert.match(themeJs, /'--mantine-primary-color-filled': '#e4a23c'/);
+  assert.match(themeJs, /'--pos-border': '#e2e0d9'/);
+  assert.match(themeJs, /'--mantine-primary-color-filled': '#f0ae22'/);
   assert.match(themeJs, /semanticLightColors/);
   assert.match(themeJs, /autoContrast:\s*true/);
 
@@ -892,7 +892,7 @@ test('Light mode uses the neutral enterprise palette with amber brand and AA sta
   assert.match(posAppJsx, /cssVariablesResolver=\{posCssVariablesResolver\}/);
 
   const posCss = readFileSync(new URL('../src/pos/pos-mantine.css', import.meta.url), 'utf8');
-  assert.match(posCss, /#f5f6f8/);
+  assert.match(posCss, /#efeeea/);
   assert.doesNotMatch(posCss, /#efe9df|#faf6ee|#f1ebe0|#f6ead2/);
   assert.match(posCss, /prefers-reduced-motion/);
   assert.match(posCss, /:focus-visible/);
@@ -1035,8 +1035,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261204-limpiar-pedidos/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261205-sin-cocina/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261205-sillar-basalto/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261205-sillar-basalto/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {

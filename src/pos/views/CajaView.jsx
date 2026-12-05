@@ -518,7 +518,7 @@ export function CajaView() {
 
                   {!businessStatus.isSunday && !activeShift && (
                     <Box className="pos-caja-divider-col">
-                      <Text size="12px" fw={700} c="dimmed" tt="uppercase" mb={4}>
+                      <Text size="12px" fw={700} c="dimmed" mb={4}>
                         Pedidos QR / Delivery
                       </Text>
                       <Button
@@ -563,7 +563,7 @@ export function CajaView() {
               />
               <Card p={{ base: 'sm', sm: 'md' }} className="pos-kpi-card pos-cash-expected-card">
                 <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
-                  <Text size="xs" fw={700} tt="uppercase" lh={1.2} lineClamp={2} opacity={0.85} style={{ flex: 1, minWidth: 0 }}>
+                  <Text size="xs" fw={700} lh={1.2} lineClamp={2} opacity={0.85} style={{ flex: 1, minWidth: 0 }}>
                     Debe haber en caja
                   </Text>
                   <ThemeIcon color="brandGold" variant="light" size={32} radius="md" style={{ flexShrink: 0 }}>

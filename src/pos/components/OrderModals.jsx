@@ -231,7 +231,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
               )}
             </Box>
             <Box ta="right" style={{ flexShrink: 0 }}>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+              <Text size="xs" c="dimmed" fw={600}>
                 Total a cobrar
               </Text>
               <Text fz={24} fw={800} lh={1.1} className="pos-num" data-testid="payment-total">

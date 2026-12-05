@@ -3,92 +3,154 @@ import { createTheme } from '@mantine/core';
 // Brand typeface. Plus Jakarta Sans (free, OFL) until a Gilroy webfont licence is available.
 export const POS_FONT_FAMILY = '"Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
+/*
+ * Paletas «Sillar» (claro) y «Basalto» (oscuro).
+ * Sillar: la piedra volcánica blanca de Arequipa, gris mineral sin tinte crema.
+ * Basalto: negro volcánico con un leve verde oliva, nunca negro puro.
+ * Mostaza: el amarillo de los rayos del logo. Solo para la acción principal y lo activo.
+ * Tinta: el negro del logo; en el tema claro viste el menú lateral.
+ */
 export const burgersGoldPalette = [
-  '#fff8eb',
-  '#fdecc8',
-  '#f9d88f',
-  '#f3c25a',
-  '#efb342', // 4: ámbar del modo oscuro
-  '#e8a63e',
-  '#e4a23c', // 6: marca ámbar (botones primarios en tema claro, texto oscuro encima)
-  '#b97c1d',
-  '#8a5a0b', // 8: ámbar para texto sobre blanco (contraste AA)
-  '#5c3c06',
+  '#fff9e8',
+  '#fdefc4',
+  '#fadf8c',
+  '#f7cd58',
+  '#f4bd3a', // 4: mostaza del tema oscuro
+  '#f2b42c',
+  '#f0ae22', // 6: mostaza de marca (botones primarios, texto tinta encima)
+  '#c98a0a',
+  '#7a5600', // 8: mostaza para texto sobre blanco (contraste AA)
+  '#4d3600',
 ];
 
-// Neutral gray for the light POS: separators and secondary text without beige tint.
+// Sillar: grises minerales para separadores y texto secundario.
 export const burgersWarmGray = [
-  '#f8f9fb',
-  '#f1f3f6',
-  '#e4e7ec',
-  '#d0d5dd',
-  '#98a2b3',
-  '#667085',
-  '#475467',
-  '#344054',
-  '#1d2939',
-  '#101828',
+  '#f7f7f4',
+  '#efeeea',
+  '#e2e0d9',
+  '#cfccc3',
+  '#a19e94',
+  '#77746b',
+  '#5c5a52',
+  '#43413b',
+  '#2b2a26',
+  '#1a1a17',
 ];
 
+// Basalto: de la roca clara al negro volcánico.
 export const burgersDarkScale = [
-  '#f5eedc', // 0: texto crema cálido de la carta original
-  '#e6dec8', // 1: crema suave
-  '#b5b0a5', // 2: texto secundario de la carta
-  '#8a8478', // 3: placeholders / iconos atenuados
-  '#383838', // 4: bordes oscuros sutiles de la carta
-  '#2f2f2f', // 5: hover oscuro
-  '#292929', // 6: inputs / controles elevados (--menu-elevated)
-  '#1c1c1c', // 7: tarjetas / sidebar / header / modales (--menu-surface)
-  '#111111', // 8: fondo negro carbón principal (--menu-bg)
-  '#0b0b0b', // 9: negro profundo
+  '#eceae3', // 0: texto principal
+  '#d6d3ca', // 1: texto suave
+  '#a09d93', // 2: texto secundario
+  '#7d7a71', // 3: placeholders / iconos atenuados
+  '#34352f', // 4: bordes
+  '#2b2c27', // 5: hover
+  '#23241f', // 6: controles elevados
+  '#1a1b18', // 7: tarjetas / modales
+  '#121311', // 8: fondo
+  '#0c0d0b', // 9: menú lateral
 ];
+
+export const POS_PALETTE = {
+  light: { canvas: '#efeeea', ink: '#1a1a17' },
+  dark: { canvas: '#121311', ink: '#0c0d0b' },
+};
 
 export const posCssVariablesResolver = () => ({
-  variables: {},
+  variables: {
+    '--pos-mustard': '#f0ae22',
+    '--pos-mustard-hover': '#e09f12',
+    '--pos-ink': '#1a1a17',
+  },
   light: {
-    '--mantine-color-body': '#f5f6f8',
-    '--mantine-color-text': '#18181b',
-    '--mantine-color-bright': '#09090b',
-    '--mantine-color-dimmed': '#52525b',
-    '--mantine-color-placeholder': '#71717a',
+    '--mantine-color-body': '#efeeea',
+    '--mantine-color-text': '#1a1a17',
+    '--mantine-color-bright': '#0f0f0d',
+    '--mantine-color-dimmed': '#5c5a52',
+    '--mantine-color-placeholder': '#8b887e',
     '--mantine-color-default': '#ffffff',
-    '--mantine-color-default-hover': '#f4f5f7',
-    '--mantine-color-default-color': '#18181b',
-    '--mantine-color-default-border': '#d0d5dd',
-    '--mantine-color-disabled': '#f1f3f6',
-    '--mantine-color-disabled-color': '#71717a',
-    '--mantine-color-disabled-border': '#e4e7ec',
-    '--mantine-color-anchor': '#8a5a0b',
-    '--mantine-primary-color-filled': '#e4a23c',
-    '--mantine-primary-color-filled-hover': '#d4912a',
-    '--mantine-primary-color-light': 'rgba(228, 162, 60, 0.14)',
-    '--mantine-primary-color-light-hover': 'rgba(228, 162, 60, 0.22)',
-    '--mantine-primary-color-light-color': '#7a4d07',
-    '--mantine-primary-color-contrast': '#18181b',
+    '--mantine-color-default-hover': '#f6f5f1',
+    '--mantine-color-default-color': '#1a1a17',
+    '--mantine-color-default-border': '#d6d3cb',
+    '--mantine-color-disabled': '#efeeea',
+    '--mantine-color-disabled-color': '#8b887e',
+    '--mantine-color-disabled-border': '#e2e0d9',
+    '--mantine-color-anchor': '#7a5600',
+    '--mantine-primary-color-filled': '#f0ae22',
+    '--mantine-primary-color-filled-hover': '#e09f12',
+    '--mantine-primary-color-light': 'rgba(240, 174, 34, 0.16)',
+    '--mantine-primary-color-light-hover': 'rgba(240, 174, 34, 0.24)',
+    '--mantine-primary-color-light-color': '#6b4b00',
+    '--mantine-primary-color-contrast': '#1a1a17',
+    '--pos-canvas': '#efeeea',
     '--pos-chrome': '#ffffff',
     '--pos-card': '#ffffff',
-    '--pos-well': '#f5f6f8',
+    '--pos-well': '#f6f5f1',
     '--pos-row': '#ffffff',
-    '--pos-subtle': '#f4f5f7',
-    '--pos-border': '#e4e7ec',
-    '--pos-border-soft': '#eef0f3',
-    '--pos-card-shadow': 'none',
-    '--pos-note-bg': '#f8f9fb',
-    '--pos-note-border': '#e4e7ec',
-    '--pos-note-text': '#27272a',
+    '--pos-subtle': '#f6f5f1',
+    '--pos-hover': 'rgba(26, 26, 23, 0.045)',
+    '--pos-border': '#e2e0d9',
+    '--pos-border-strong': '#cfccc3',
+    '--pos-border-soft': '#ecebe5',
+    '--pos-card-shadow': '0 1px 0 rgba(26, 26, 23, 0.04)',
+    '--pos-note-bg': '#f7f7f4',
+    '--pos-note-border': '#e2e0d9',
+    '--pos-note-text': '#2b2a26',
+    '--pos-accent-tint': 'rgba(240, 174, 34, 0.16)',
+    '--pos-accent-line': '#f0ae22',
+    '--pos-accent-text': '#7a5600',
+    '--pos-focus': '#c98a0a',
+    '--pos-mobile-active': '#1a1a17',
+    '--pos-mobile-active-fg': '#f7f7f4',
   },
   dark: {
-    '--pos-chrome': '#161513',
-    '--pos-card': '#1c1c1c',
-    '--pos-well': '#141311',
-    '--pos-row': '#24211c',
-    '--pos-subtle': '#24211c',
-    '--pos-border': '#2e2b26',
-    '--pos-border-soft': '#26231e',
+    '--mantine-color-body': '#121311',
+    '--mantine-color-text': '#eceae3',
+    '--mantine-color-bright': '#faf9f5',
+    '--mantine-color-dimmed': '#a09d93',
+    '--mantine-color-placeholder': '#7d7a71',
+    '--mantine-color-default': '#1f201c',
+    '--mantine-color-default-hover': '#2b2c27',
+    '--mantine-color-default-color': '#eceae3',
+    '--mantine-color-default-border': '#3a3b35',
+    '--mantine-color-anchor': '#f7cd58',
+    '--mantine-primary-color-filled': '#f4bd3a',
+    '--mantine-primary-color-filled-hover': '#f7cd58',
+    '--mantine-primary-color-light': 'rgba(244, 189, 58, 0.14)',
+    '--mantine-primary-color-light-hover': 'rgba(244, 189, 58, 0.22)',
+    '--mantine-primary-color-light-color': '#f7cd58',
+    '--mantine-primary-color-contrast': '#1a1a17',
+    // Filled status buttons: deep tones so white text stays readable on basalt.
+    '--mantine-color-teal-filled': '#0e8a66',
+    '--mantine-color-teal-filled-hover': '#0b7a5a',
+    '--mantine-color-green-filled': '#2b8a3e',
+    '--mantine-color-green-filled-hover': '#237032',
+    '--mantine-color-red-filled': '#c92a2a',
+    '--mantine-color-red-filled-hover': '#a82222',
+    '--mantine-color-orange-filled': '#d9480f',
+    '--mantine-color-orange-filled-hover': '#c2410c',
+    '--mantine-color-blue-filled': '#1c6fc2',
+    '--mantine-color-blue-filled-hover': '#1864ab',
+    '--pos-canvas': '#121311',
+    '--pos-chrome': '#0c0d0b',
+    '--pos-card': '#1a1b18',
+    '--pos-well': '#151613',
+    '--pos-row': '#23241f',
+    '--pos-subtle': '#22231f',
+    '--pos-hover': 'rgba(236, 234, 227, 0.06)',
+    '--pos-border': '#2d2e29',
+    '--pos-border-strong': '#3f403a',
+    '--pos-border-soft': '#252621',
     '--pos-card-shadow': 'none',
-    '--pos-note-bg': 'rgba(255, 255, 255, 0.04)',
-    '--pos-note-border': '#38332c',
-    '--pos-note-text': '#f5eedc',
+    '--pos-note-bg': 'rgba(236, 234, 227, 0.04)',
+    '--pos-note-border': '#34352f',
+    '--pos-note-text': '#eceae3',
+    '--pos-accent-tint': 'rgba(244, 189, 58, 0.13)',
+    '--pos-accent-line': '#f4bd3a',
+    '--pos-accent-text': '#f7cd58',
+    '--pos-focus': '#f4bd3a',
+    '--pos-mobile-active': '#eceae3',
+    '--pos-mobile-active-fg': '#121311',
   },
 });
 
@@ -108,7 +170,7 @@ export function getPosMantineTheme(colorScheme = 'dark') {
     primaryShade: isDark ? { light: 4, dark: 4 } : { light: 6, dark: 4 },
     autoContrast: true,
     luminanceThreshold: 0.3,
-    black: isDark ? '#111111' : '#18181b',
+    black: '#1a1a17',
     white: '#ffffff',
     defaultRadius: 'md',
     colors: {
@@ -129,7 +191,7 @@ export function getPosMantineTheme(colorScheme = 'dark') {
     shadows: {
       xs: 'none',
       sm: 'none',
-      md: isDark ? '0 8px 24px rgba(0, 0, 0, 0.35)' : '0 8px 24px rgba(43, 36, 30, 0.08)',
+      md: isDark ? '0 12px 32px rgba(0, 0, 0, 0.45)' : '0 12px 32px rgba(26, 26, 23, 0.10)',
     },
     fontFamily: POS_FONT_FAMILY,
     fontSizes: {
@@ -158,6 +220,14 @@ export function getPosMantineTheme(colorScheme = 'dark') {
         },
         styles: {
           root: { fontWeight: 600 },
+        },
+      },
+      Badge: {
+        defaultProps: {
+          radius: 'sm',
+        },
+        styles: {
+          root: { textTransform: 'none', letterSpacing: 0, fontWeight: 650 },
         },
       },
       Card: {
