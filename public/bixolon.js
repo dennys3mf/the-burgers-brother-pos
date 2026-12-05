@@ -1,5 +1,6 @@
 
 import { receiptLogo } from './receipt-logo.js';
+import { formatWingFlavors } from './catalog.js';
 
 const statusCommand = { checkPrinterStatus: [] };
 
@@ -365,7 +366,7 @@ export function thermalReceiptBlocks(order, issuedAt) {
     ruleLine(),
     ...order.items.flatMap(item => [
       ...pairLine(item.qty + ' x ' + item.name, amountText(item.qty * item.unitPrice)),
-      ...(item.flavors?.length ? lines('Sabores: ' + item.flavors.join(', '), {}, 4) : []),
+      ...(item.flavors?.length ? lines('Sabores: ' + formatWingFlavors(item.flavors), {}, 4) : []),
       ...(item.extras?.length ? lines('+ ' + item.extras.map(extra => extra.name || extra).join(', '), {}, 4) : []),
       ...(item.note ? lines('Nota: ' + item.note, {}, 4) : [])
     ]),
@@ -404,7 +405,7 @@ export function thermalComandaBlocks(order) {
   const stations = [...new Set(items.map(stationOf))];
   const itemBlocks = item => [
     ...lines(item.qty + 'x ' + item.name, { bold: true, size: 'tall' }),
-    ...(item.flavors?.length ? lines('Sabores: ' + item.flavors.join(', '), {}, 3) : []),
+    ...(item.flavors?.length ? lines('Sabores: ' + formatWingFlavors(item.flavors), {}, 3) : []),
     ...(item.extras?.length ? lines('+ Extra: ' + item.extras.map(extra => extra.name || extra).join(', '), {}, 3) : []),
     ...(item.note ? lines('>> ' + cleanText(item.note).toUpperCase(), { bold: true }, 3) : [])
   ];

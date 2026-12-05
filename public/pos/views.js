@@ -3,6 +3,7 @@
  * Zero direct mutations to business state, API contracts, or public menu state.
  */
 
+import { formatWingFlavors } from '../catalog.js';
 import {
   orderStations,
   stationReady,
@@ -441,7 +442,7 @@ export function renderAdminOrderDetailHtml(order, { canEdit, canCancel, stationL
             <strong>${escapeHtml(it.name)}</strong>
             <span class="pos-station-chip" data-station="${escapeHtml(it.station)}">${escapeHtml(it.station || 'COCINA')}</span>
           </div>
-          ${it.flavors?.length ? `<p class="pos-detail-meta">Sabores: ${escapeHtml(it.flavors.join(', '))}</p>` : ''}
+          ${it.flavors?.length ? `<p class="pos-detail-meta">Sabores: ${escapeHtml(formatWingFlavors(it.flavors))}</p>` : ''}
           ${it.extras?.length ? `<p class="pos-detail-meta">Extras: ${escapeHtml(it.extras.map(e => e.name).join(', '))}</p>` : ''}
           ${it.note ? `<p class="pos-detail-note">${escapeHtml(it.note)}</p>` : ''}
         </div>

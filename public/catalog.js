@@ -17,6 +17,46 @@ export function normalizeWingFlavors(flavors) {
   return [...flavors].sort((a, b) => WING_FLAVORS.indexOf(a) - WING_FLAVORS.indexOf(b));
 }
 
+/**
+ * Groups repeated flavors for tickets, comandas and screens: one entry per wing
+ * becomes "BBQ y Más ×6, Crispy (Brothers) ×6".
+ */
+export function formatWingFlavors(flavors) {
+  if (!Array.isArray(flavors) || !flavors.length) return '';
+  const counts = new Map();
+  for (const flavor of flavors) counts.set(flavor, (counts.get(flavor) || 0) + 1);
+  return [...counts].map(([flavor, n]) => `${flavor} ×${n}`).join(', ');
+}
+
+// Descripciones con las que se sembró el catálogo cuando se elegía por sabor y no por alita.
+const LEGACY_WING_COMBO_DESC = {
+  m13: '6 alitas en 2 sabores + papas nativas con salchicha ahumada.',
+  m14: '12 alitas en 4 sabores + papas nativas con salchicha ahumada.',
+  m15: '18 alitas en 4 sabores + papas nativas con salchicha ahumada.',
+  m16: '24 alitas en todos los sabores + papas nativas con salchicha ahumada.'
+};
+
+/**
+ * Wing combos are chosen per wing: the flavors to pick equal the wings in the
+ * recipe (12 alitas = 12 picks, e.g. 6 BBQ + 6 Crispy). Upgrades catalog rows
+ * saved when a combo asked for a few flavors instead.
+ */
+export function withWingPicks(product) {
+  if (!product || !(product.flavorsRequired > 0)) return product;
+  const wings = Array.isArray(product.recipe)
+    ? product.recipe.filter(row => row?.id === 'ing_alitas').reduce((sum, row) => sum + (Number(row.qty) || 0), 0)
+    : 0;
+  if (!Number.isInteger(wings) || wings <= 0 || wings === product.flavorsRequired) return product;
+  const legacyDesc = LEGACY_WING_COMBO_DESC[product.id];
+  return {
+    ...product,
+    flavorsRequired: wings,
+    ...(legacyDesc && product.desc === legacyDesc
+      ? { desc: `${wings} alitas en los sabores que elijas + papas nativas con salchicha ahumada.` }
+      : {})
+  };
+}
+
 // Cremas gratis para las papas en el POS. La carta pública las guarda igual,
 // dentro de la nota del producto como "Cremas: A, B" separado por " · ".
 export const FRIES_SAUCES = ['Mayonesa', 'Kétchup', 'Mostaza', 'Ají', 'Aceituna', 'Tártara', 'Chimichurri'];
@@ -74,10 +114,10 @@ export const MENU = [
   { id: 'm10', name: 'Alitas Vuela y Pica (Buffalo)', cat: 'Alitas y Combos', station: 'COCINA', price: 15.00, desc: 'Alitas al buffalo acompañadas de papas nativas.', recipe: [{ id: 'ing_alitas', qty: 6 }, { id: 'ing_papas', qty: 1 }] },
   { id: 'm11', name: 'Alitas Honey Mustard', cat: 'Alitas y Combos', station: 'COCINA', price: 15.00, desc: 'Alitas en salsa de mostaza y miel con papas nativas.', recipe: [{ id: 'ing_alitas', qty: 6 }, { id: 'ing_papas', qty: 1 }] },
   { id: 'm12', name: 'Alitas Maracumango Habanero', cat: 'Alitas y Combos', station: 'COCINA', price: 15.00, desc: 'Salsa de mango dulce y habanero picante con papas nativas.', recipe: [{ id: 'ing_alitas', qty: 6 }, { id: 'ing_papas', qty: 1 }] },
-  { id: 'm13', name: 'Combo La Sabrosa (6 Alitas)', cat: 'Alitas y Combos', station: 'COCINA', price: 22.00, flavorsRequired: 2, desc: '6 alitas en 2 sabores + papas nativas con salchicha ahumada.', recipe: [{ id: 'ing_alitas', qty: 6 }, { id: 'ing_papas', qty: 1 }, { id: 'ing_salchicha', qty: 1 }] },
-  { id: 'm14', name: 'Combo Alas, Risas y Salsas (12)', cat: 'Alitas y Combos', station: 'COCINA', price: 38.00, flavorsRequired: 4, desc: '12 alitas en 4 sabores + papas nativas con salchicha ahumada.', recipe: [{ id: 'ing_alitas', qty: 12 }, { id: 'ing_papas', qty: 2 }, { id: 'ing_salchicha', qty: 1 }] },
-  { id: 'm15', name: 'Combo Brothers (18 Alitas)', cat: 'Alitas y Combos', station: 'COCINA', price: 52.00, flavorsRequired: 4, desc: '18 alitas en 4 sabores + papas nativas con salchicha ahumada.', recipe: [{ id: 'ing_alitas', qty: 18 }, { id: 'ing_papas', qty: 2 }, { id: 'ing_salchicha', qty: 2 }] },
-  { id: 'm16', name: 'Combo Vuelo y Sazón (24 Alitas)', cat: 'Alitas y Combos', station: 'COCINA', price: 68.00, flavorsRequired: 6, desc: '24 alitas en todos los sabores + papas nativas con salchicha ahumada.', recipe: [{ id: 'ing_alitas', qty: 24 }, { id: 'ing_papas', qty: 3 }, { id: 'ing_salchicha', qty: 2 }] },
+  { id: 'm13', name: 'Combo La Sabrosa (6 Alitas)', cat: 'Alitas y Combos', station: 'COCINA', price: 22.00, flavorsRequired: 6, desc: '6 alitas en los sabores que elijas + papas nativas con salchicha ahumada.', recipe: [{ id: 'ing_alitas', qty: 6 }, { id: 'ing_papas', qty: 1 }, { id: 'ing_salchicha', qty: 1 }] },
+  { id: 'm14', name: 'Combo Alas, Risas y Salsas (12)', cat: 'Alitas y Combos', station: 'COCINA', price: 38.00, flavorsRequired: 12, desc: '12 alitas en los sabores que elijas + papas nativas con salchicha ahumada.', recipe: [{ id: 'ing_alitas', qty: 12 }, { id: 'ing_papas', qty: 2 }, { id: 'ing_salchicha', qty: 1 }] },
+  { id: 'm15', name: 'Combo Brothers (18 Alitas)', cat: 'Alitas y Combos', station: 'COCINA', price: 52.00, flavorsRequired: 18, desc: '18 alitas en los sabores que elijas + papas nativas con salchicha ahumada.', recipe: [{ id: 'ing_alitas', qty: 18 }, { id: 'ing_papas', qty: 2 }, { id: 'ing_salchicha', qty: 2 }] },
+  { id: 'm16', name: 'Combo Vuelo y Sazón (24 Alitas)', cat: 'Alitas y Combos', station: 'COCINA', price: 68.00, flavorsRequired: 24, desc: '24 alitas en los sabores que elijas + papas nativas con salchicha ahumada.', recipe: [{ id: 'ing_alitas', qty: 24 }, { id: 'ing_papas', qty: 3 }, { id: 'ing_salchicha', qty: 2 }] },
 
   // Page 4: Salchipapas y Broster
   { id: 'm17', name: 'Cononuggets', cat: 'Salchipapas y Broster', station: 'COCINA', price: 7.00, desc: 'Papas nativas con salchicha ahumada y nuggets.', recipe: [{ id: 'ing_papas', qty: 1 }, { id: 'ing_salchicha', qty: 1 }] },

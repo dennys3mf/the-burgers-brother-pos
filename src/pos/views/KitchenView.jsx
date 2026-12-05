@@ -18,6 +18,7 @@ import { IconAlertTriangle, IconCheck, IconChefHat, IconClock, IconCup, IconQrco
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
 import { orderStations, stationReady } from '../../../public/preparation.js';
+import { formatWingFlavors } from '../../../public/catalog.js';
 import { formatElapsedFromOrder, isPrepLate, orderElapsedRefMs, orderOriginText } from '../../../public/pos/views.js';
 import { EmptyState, ModuleHeader, NoteCallout, ToolbarCard } from '../components/PosUi.jsx';
 
@@ -196,7 +197,7 @@ export function KitchenView() {
                             </Text>
                             {it.flavors?.length > 0 && (
                               <Text size="sm" c="dimmed" mt={3}>
-                                Sabores: {it.flavors.join(', ')}
+                                Sabores: {formatWingFlavors(it.flavors)}
                               </Text>
                             )}
                             {it.extras?.length > 0 && (

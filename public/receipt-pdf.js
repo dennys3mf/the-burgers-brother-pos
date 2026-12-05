@@ -1,4 +1,5 @@
 import { receiptLogo } from './receipt-logo.js';
+import { formatWingFlavors } from './catalog.js';
 import { receiptOrigin } from './bixolon.js';
 
 // BIXOLON paper is 80 mm wide, with a 72 mm printable area.
@@ -30,7 +31,7 @@ export function receiptPdf(Pdf, order, issuedAt) {
   rule();
   for (const item of order.items) {
     add(item.qty + ' × ' + item.name, { right: amount(item.qty * item.unitPrice) });
-    if (item.flavors?.length) add('Sabores: ' + item.flavors.join(', '), { size: 8 });
+    if (item.flavors?.length) add('Sabores: ' + formatWingFlavors(item.flavors), { size: 8 });
     if (item.extras?.length) add('+ ' + item.extras.map(extra => extra.name || extra).join(', '), { size: 8 });
     if (item.note) add('Nota: ' + item.note, { size: 8 });
   }

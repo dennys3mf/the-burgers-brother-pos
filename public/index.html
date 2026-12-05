@@ -1895,7 +1895,7 @@
         <div id="cust-flavors-wrap" class="hidden space-y-2">
           <div class="flex items-center justify-between">
             <label class="font-bold text-slate-800">Elige los sabores de alitas</label>
-            <span id="cust-flavors-req" class="text-[11px] font-bold text-orange-600">Elige 2 sabores</span>
+            <span id="cust-flavors-req" class="text-[11px] font-bold text-orange-600">Reparte las alitas</span>
           </div>
           <div id="cust-flavors-grid" class="grid grid-cols-1 gap-1.5"></div>
         </div>
@@ -2410,7 +2410,7 @@
           <label>Precio (S/)<input id="catalog-product-price" name="price" required type="number" min="0" max="10000" step="0.10" inputmode="decimal"></label>
           <label>Estación<select id="catalog-product-station" name="station"><option value="COCINA">Cocina</option><option value="BARRA">Barra</option></select></label>
         </div>
-        <label>Sabores requeridos <span class="catalog-field-hint">0 si no aplica</span><select id="catalog-product-flavors" name="flavorsRequired"><option value="0">No requiere</option><option value="1">1 sabor</option><option value="2">2 sabores</option><option value="3">3 sabores</option><option value="4">4 sabores</option><option value="5">5 sabores</option><option value="6">6 sabores</option></select></label>
+        <label>Elegir sabores de alitas <span class="catalog-field-hint">se reparten por alita según la receta</span><select id="catalog-product-flavors" name="flavorsRequired"><option value="0">No requiere</option><option value="1">Sí, por alita</option></select></label>
         <label>Descripción<textarea id="catalog-product-desc" name="desc" rows="3" maxlength="320"></textarea></label>
         <p class="catalog-recipe-help">Para descontar insumos automáticamente, asigna su receta en <strong>Gestión → Inventario → Recetas</strong>.</p>
         <label class="catalog-product-availability"><input id="catalog-product-available" name="available" type="checkbox"><span><strong>Disponible para vender</strong><small>Al desactivarlo, deja de aparecer en la carta y no se puede agregar a pedidos nuevos.</small></span></label>
@@ -2424,12 +2424,12 @@
   </dialog>
 
   <script type="module">
-    import { MENU as DEFAULT_MENU, EXTRAS, WING_FLAVORS } from './catalog.js?v=20261127c';
-    import { printBixolonBlocks, runBixolon, thermalReceiptBlocks } from './bixolon.js?v=20261205-boleta-logo';
+    import { MENU as DEFAULT_MENU, EXTRAS, WING_FLAVORS, formatWingFlavors } from './catalog.js?v=20261205-alitas';
+    import { printBixolonBlocks, runBixolon, thermalReceiptBlocks } from './bixolon.js?v=20261205-alitas';
     import { formatElapsedMinutesLabel, formatPrepCompletion, orderStations, prepHistory, preparationStartedAt, stationReady } from './preparation.js?v=20261127i';
     import { automaticTaperCount, priceOrder, isOrderCharge, TAPER_PRICE } from './order-pricing.js?v=20261128a';
     import { receiptLogo } from './receipt-logo.js';
-    import { receiptPdf } from './receipt-pdf.js?v=20261203-icons-1';
+    import { receiptPdf } from './receipt-pdf.js?v=20261205-alitas';
     import { menuPages, drinkOptions } from './visual-menu.js?v=20261127c';
     import { preparationEntry, staffLoginUrl } from './staff-entry.js?v=20261201-delivery-wa-1';
     import { createPosSounds } from './pos-sounds.js?v=20261127h';
@@ -2465,7 +2465,7 @@
       renderInventoryRowsAndCards,
       filterKardexMovements,
       renderKardexRowsAndCards
-    } from './pos/views.js?v=20261202-admin-clarity-1';
+    } from './pos/views.js?v=20261205-alitas';
     import {
       renderSuppliersDirectoryHtml,
       renderPurchasesViewHtml,
@@ -2474,7 +2474,7 @@
       renderReportsMobileHtml,
       renderQrTablesGridHtml,
       renderRolesCardsHtml
-    } from './pos/admin-views.js?v=20261202-admin-clarity-1';
+    } from './pos/admin-views.js?v=20261205-alitas';
     import { renderReportsChartsGridHtml } from './pos/report-charts.js?v=20261202-report-charts-1';
     import {
       NP_CATEGORIES,
@@ -2483,7 +2483,7 @@
       renderNuevoPedidoCategoryTabsHtml,
       renderNuevoPedidoProductsHtml,
       renderNuevoPedidoCartItemsHtml
-    } from './pos/order-entry.js?v=20261201-delivery-wa-1';
+    } from './pos/order-entry.js?v=20261205-alitas';
 
     (function () {
       'use strict';
@@ -2578,7 +2578,7 @@
         for (const item of Array.isArray(order.items) ? order.items : []) {
           const lineTotal = ((Number(item.qty) || 0) * (Number(item.unitPrice) || 0)).toFixed(2);
           lines.push(`• ${item.qty}x ${item.name} — S/ ${lineTotal}`);
-          if (item.flavors?.length) lines.push(`  Sabores: ${item.flavors.join(', ')}`);
+          if (item.flavors?.length) lines.push(`  Sabores: ${formatWingFlavors(item.flavors)}`);
           if (item.extras?.length) lines.push(`  Extras: ${item.extras.map(extra => extra.name || extra).join(', ')}`);
           if (item.note) lines.push(`  Nota: ${item.note}`);
         }
@@ -2927,7 +2927,7 @@
         const renderLines = (arr) => arr.map(it => `
           <div style="margin-bottom:6px;">
             <div style="font-weight:800;font-size:1.16em;line-height:1.25;overflow-wrap:anywhere;">${it.qty}x ${it.name}</div>
-            ${it.flavors && it.flavors.length ? `<div style="padding-left:10px;font-weight:700;">SABORES: ${it.flavors.join(', ')}</div>` : ''}
+            ${it.flavors && it.flavors.length ? `<div style="padding-left:10px;font-weight:700;">SABORES: ${formatWingFlavors(it.flavors)}</div>` : ''}
             ${it.extras && it.extras.length ? `<div style="padding-left:10px;">+ EXTRA: ${it.extras.map(e => e.name).join(', ')}</div>` : ''}
             ${it.note ? `<div style="padding-left:10px;font-weight:700;text-transform:uppercase;">&gt;&gt; ${it.note}</div>` : ''}
           </div>
@@ -2971,7 +2971,7 @@
             <td style="padding:3px 0;vertical-align:top;white-space:nowrap;">${it.qty}×</td>
             <td style="padding:3px 5px;vertical-align:top;">
               <strong>${escapeHtml(it.name)}</strong>
-              ${it.flavors?.length ? `<div style="font-size:.85em;">Sabores: ${escapeHtml(it.flavors.join(', '))}</div>` : ''}
+              ${it.flavors?.length ? `<div style="font-size:.85em;">Sabores: ${escapeHtml(formatWingFlavors(it.flavors))}</div>` : ''}
               ${it.extras?.length ? `<div style="font-size:.85em;">Extras: ${escapeHtml(it.extras.map(extra => extra.name).join(', '))}</div>` : ''}
               ${it.creams?.length ? `<div style="font-size:.85em;">Cremas: ${escapeHtml(it.creams.join(', '))}</div>` : ''}
               ${it.note ? `<div style="font-size:.85em;">Nota: ${escapeHtml(it.note)}</div>` : ''}
@@ -3028,7 +3028,7 @@
         out += `FECHA: ${order.approvedAt || order.createdAt || nowStr()}\n` + sep;
         order.items.forEach(item => {
           out += `${item.qty}x ${item.name}  S/ ${(item.qty * item.unitPrice).toFixed(2)}\n`;
-          if (item.flavors?.length) out += `  Sabores: ${item.flavors.join(', ')}\n`;
+          if (item.flavors?.length) out += `  Sabores: ${formatWingFlavors(item.flavors)}\n`;
           if (item.extras?.length) out += `  Extras: ${item.extras.map(extra => extra.name).join(', ')}\n`;
           if (item.creams?.length) out += `  Cremas: ${item.creams.join(', ')}\n`;
           if (item.note) out += `  Nota: ${item.note}\n`;
@@ -3109,7 +3109,7 @@
         if (order.takeaway && order.channel === 'MESA') out += 'PARA LLEVAR\n';
         order.items.filter(item => item.menuId !== 'delivery-card-fee').forEach(it => {
           out += `${it.qty}x ${it.name} [${it.station}]\n`;
-          if (it.flavors && it.flavors.length) out += `   SABORES: ${it.flavors.join(', ')}\n`;
+          if (it.flavors && it.flavors.length) out += `   SABORES: ${formatWingFlavors(it.flavors)}\n`;
           if (it.extras && it.extras.length) out += `   + EXTRA: ${it.extras.map(e => e.name).join(', ')}\n`;
           if (it.note) out += `   >> ${it.note.toUpperCase()}\n`;
         });
@@ -4734,7 +4734,7 @@
         document.getElementById('catalog-product-price').value = product?.price ?? '';
         document.getElementById('catalog-product-category').value = product?.cat || '';
         document.getElementById('catalog-product-station').value = product?.station || 'COCINA';
-        document.getElementById('catalog-product-flavors').value = String(product?.flavorsRequired || 0);
+        document.getElementById('catalog-product-flavors').value = product?.flavorsRequired > 0 ? '1' : '0';
         document.getElementById('catalog-product-desc').value = product?.desc || '';
         document.getElementById('catalog-product-available').checked = !product?.retired;
         document.getElementById('catalog-product-error').textContent = '';
@@ -4804,7 +4804,7 @@
                 </div>
                 <span class="checkout-item-price">${money(it.qty * it.unitPrice)}</span>
               </div>
-              ${it.flavors.length ? `<p class="checkout-item-meta checkout-item-flavors">Sabores: ${escapeHtml(it.flavors.join(', '))}</p>` : ''}
+              ${it.flavors.length ? `<p class="checkout-item-meta checkout-item-flavors">Sabores: ${escapeHtml(formatWingFlavors(it.flavors))}</p>` : ''}
               ${it.extras.length ? `<p class="checkout-item-meta">+ ${escapeHtml(it.extras.map(e => e.name).join(', '))}</p>` : ''}
               ${it.note ? `<p class="checkout-item-note">${escapeHtml(it.note)}</p>` : ''}
               <div class="checkout-item-actions">
@@ -5167,7 +5167,7 @@
             ${items.map(item => `<li>
               <b class="prep-qty">${escapeHtml(item.qty)}×</b>
               <div><strong>${escapeHtml(item.name)}</strong>
-                ${item.flavors?.length ? `<p>Sabores: ${escapeHtml(item.flavors.join(', '))}</p>` : ''}
+                ${item.flavors?.length ? `<p>Sabores: ${escapeHtml(formatWingFlavors(item.flavors))}</p>` : ''}
                 ${item.extras?.length ? `<p>Extras: ${escapeHtml(item.extras.map(extra => extra.name).join(', '))}</p>` : ''}
                 ${item.note ? `<p class="prep-note">${escapeHtml(item.note)}</p>` : ''}
               </div>
@@ -6219,7 +6219,7 @@
           : (forEdit ? 'Agregar a la comanda' : 'Agregar al pedido');
         custSelectedFlavors = existingEntry
           ? [...(existingEntry.flavors || [])]
-          : (m.flavorsRequired === 6 ? [...WING_FLAVORS] : []);
+          : [];
         custSelectedExtras = existingEntry
           ? (existingEntry.extras || []).map(ex => EXTRAS.find(e => e.id === ex.id) || ex)
           : [];
@@ -6290,10 +6290,8 @@
       // Each flavor has a -/+ counter so a flavor can repeat (e.g. 2 Buffalo + 2 Crispy) up to the combo total.
       function renderFlavorButtons(req) {
         const total = custSelectedFlavors.length;
-        const locked = req === 6;
-        document.getElementById('cust-flavors-req').textContent = locked
-          ? 'Todos los sabores incluidos'
-          : `Elige ${req} sabores (${total}/${req}) · puedes repetir`;
+        const locked = false;
+        document.getElementById('cust-flavors-req').textContent = `Reparte ${req} alitas (${total}/${req})`;
         document.getElementById('cust-flavors-grid').innerHTML = WING_FLAVORS.map(fl => {
           const n = custSelectedFlavors.filter(x => x === fl).length;
           return `<div class="flavor-counter-row" data-active="${n > 0}">
@@ -6511,13 +6509,12 @@
         if (tf) {
           const fl = tf.dataset.flavor;
           const req = parseInt(tf.dataset.req, 10);
-          if (req === 6) return;
           if (Number(tf.dataset.flavorStep) > 0) {
             if (custSelectedFlavors.length < req) {
               custSelectedFlavors.push(fl);
               custSelectedFlavors.sort((a, b) => WING_FLAVORS.indexOf(a) - WING_FLAVORS.indexOf(b));
             } else {
-              showToast(`Este combo permite máximo ${req} sabores.`, 'info');
+              showToast(`Este combo trae ${req} alitas.`, 'info');
             }
           } else {
             const at = custSelectedFlavors.lastIndexOf(fl);
@@ -7319,7 +7316,7 @@
         const m = MENU.find(x => x.id === document.getElementById('cust-prod-id').value);
         if (!m) return;
         if (m.flavorsRequired && custSelectedFlavors.length < m.flavorsRequired) {
-          customizeError.textContent = 'Selecciona ' + m.flavorsRequired + ' sabores de alitas.';
+          customizeError.textContent = 'Reparte las ' + m.flavorsRequired + ' alitas entre los sabores.';
           customizeError.hidden = false;
           customizeError.scrollIntoView({ block: 'nearest' });
           return;
@@ -8186,7 +8183,7 @@
           const link = document.createElement('link');
           link.id = 'mantine-pos-stylesheet';
           link.rel = 'stylesheet';
-          link.href = './pos-app/pos-app.css?v=20261205-sillar-basalto';
+          link.href = './pos-app/pos-app.css?v=20261205-alitas';
           link.onload = () => resolve();
           link.onerror = () => resolve();
           document.head.appendChild(link);
@@ -8203,7 +8200,7 @@
         try {
           mantinePosLoading ||= Promise.all([
             ensureMantinePosCss(),
-            import('./pos-app/pos-app.js?v=20261205-sillar-basalto')
+            import('./pos-app/pos-app.js?v=20261205-alitas')
           ]).then(([, mod]) => {
             mantinePosModule = mod;
             return mod;
