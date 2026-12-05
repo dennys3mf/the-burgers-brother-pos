@@ -1,6 +1,6 @@
 // Reusable Carta UI components and responsive geometry helpers.
 import { renderCategorySvg } from './menu-icons.js?v=20261204-ilustraciones';
-import { kitIconSvg } from './carta-iconos-publicos.js?v=20261203-ux-redesign-1';
+import { kitIconSvg } from './carta-iconos-publicos.js?v=20261205-mejoras';
 
 export const CARTA_CATEGORIES = [
   { index: 0, id: 'hamburguesas', label: 'Hamburguesas', icon: 'burger', listCategory: 'Hamburguesas' },

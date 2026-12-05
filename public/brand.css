@@ -3232,6 +3232,20 @@ html[data-staff-loading] #staff-loading {
 .staff-password-wrap input:focus-visible {
   outline: none;
 }
+/* El autocompletado del navegador no pinta el campo de celeste: mantiene el fondo del tema. */
+.staff-password-wrap input:-webkit-autofill,
+.staff-password-wrap input:-webkit-autofill:hover,
+.staff-password-wrap input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--login-text);
+  caret-color: var(--login-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--login-elevated) inset;
+  box-shadow: 0 0 0 1000px var(--login-elevated) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+.staff-password-wrap[data-invalid="true"] input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--login-error-bg) inset;
+  box-shadow: 0 0 0 1000px var(--login-error-bg) inset;
+}
 .staff-password-wrap input::-ms-reveal,
 .staff-password-wrap input::-ms-clear {
   display: none;

@@ -79,16 +79,22 @@ body[data-public-menu] .carta-header-brand {
 }
 
 body[data-public-menu] .carta-brand-icon {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   color: var(--menu-primary);
   flex: none;
 }
 
-body[data-public-menu] .carta-brand-icon svg {
+body[data-public-menu] .carta-brand-icon :is(svg, img) {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+/* Logo real del local (el mismo del login). */
+body[data-public-menu] .carta-brand-icon img {
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 body[data-public-menu] .carta-brand-copy {
@@ -650,8 +656,8 @@ body[data-public-menu] .carta-empty-reset:hover {
   }
 
   body[data-public-menu] .carta-brand-icon {
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
   }
 
   body[data-public-menu] .carta-header-title {
@@ -971,7 +977,8 @@ body[data-public-menu] .public-mobile-cart-arrow svg {
 /* Mobile Bottom Nav (Explorar / Carta / Pedido) */
 body[data-public-menu] .carta-mobile-nav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   min-height: calc(var(--menu-nav-height) + env(safe-area-inset-bottom));
   padding: 4px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   background: var(--menu-shell);
@@ -1194,8 +1201,8 @@ body[data-public-menu] #toast-container > div {
   }
 
   body[data-public-menu] .carta-brand-icon {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
   }
 
   body[data-public-menu] .carta-header-title {
@@ -1498,4 +1505,49 @@ body[data-public-menu] .carta-photo-note {
   font-size: 0.75rem;
   color: var(--menu-muted);
   text-align: center;
+}
+
+/* Carta pública: el formato lista/carta original se cambia con un enlace en el contenido;
+   el encabezado de escritorio deja solo «Mi pedido». */
+body[data-public-menu] .carta-mode-switch {
+  display: none;
+}
+
+body[data-public-menu] .carta-format-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--menu-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+body:not([data-public-menu]) .carta-format-link {
+  display: none;
+}
+
+body[data-public-menu] .carta-explore-intro-copy .carta-format-link {
+  display: inline-flex;
+}
+
+/* La tira de categorías del celular avisa que hay más a la derecha. */
+body[data-public-menu] .carta-mobile-cats-wrap::after {
+  width: 48px;
+}
+
+/* Opciones de un producto con nombre largo (Infusión, Jarra 1L, Frappe…). */
+body[data-public-menu] .carta-product-card-options {
+  margin: 2px 0 0;
+  color: var(--menu-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
 }

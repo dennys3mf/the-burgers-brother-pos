@@ -235,7 +235,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(posUiCss, /\.pos-kpi-grid\.is-3\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
-  assert.match(html, /carta-publica\.css\?v=20261205-fotos/);
+  assert.match(html, /carta-publica\.css\?v=20261205-mejoras/);
   assert.match(html, /function createCartaPageTurn/);
   assert.match(html, /function playCartaPageTurn/);
   assert.match(html, /duration: 420/);
@@ -246,12 +246,12 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(html, /id="business-closed-modal"/);
   assert.match(html, /business-closed-modal-top[\s\S]*business-closed-pill[\s\S]*business-closed-x[\s\S]*business-closed-modal-body/);
   assert.doesNotMatch(html, /business-closed-pill-icon/);
-  assert.match(html, /getElementById\('closed-modal-badge-label'\)\.textContent = badge/);
-  assert.match(html, /carta-publica-pedido\.css\?v=20261204-tipografia/);
-  assert.match(publicOrderCss, /body\[data-public-menu\]\s+\.business-closed-pill\s*\{[^}]*background:\s*var\(--menu-error\)/s);
-  assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*border-inline-start:\s*0/);
-  assert.match(publicOrderCss, /\.business-closed-pill\s*\{[^}]*margin-inline-start:\s*calc\(-1\.25rem - 1px\)/);
-  assert.match(publicOrderCss, /\.business-closed-pill-label\s*\{[^}]*color:\s*#fff/s);
+  assert.match(html, /function nextOpeningLabel\(bs\)/);
+  assert.match(html, /Abrimos \$\{reopen\} a las \$\{BUSINESS_OPEN_TIME\}/);
+  assert.match(html, /carta-publica-pedido\.css\?v=20261205-mejoras/);
+  // Etiqueta de estado dentro de la tarjeta (antes sobresalía del borde).
+  assert.doesNotMatch(publicOrderCss, /\.business-closed-pill\s*\{[^}]*margin-inline-start:\s*calc\(-/);
+  assert.match(publicOrderCss, /\.business-closed-dot\s*\{[^}]*background:\s*var\(--menu-error\)/s);
   assert.match(html, /id="client-tracker-modal"/);
   assert.match(html, /id="carta-mobile-nav"/);
   assert.match(html, /id="modal-confirm"/);
@@ -1068,8 +1068,8 @@ test('public storefront implements Dark Fast Casual Minimalist redesign with Exp
   assert.match(indexHtml, /clientCategory:\s*'Hamburguesas'/);
   assert.match(indexHtml, /<footer id="carta-public-footer"/);
   assert.match(indexHtml, /resolvePublicIllustrationPath/);
-  assert.match(indexHtml, /carta-publica\.css\?v=20261205-fotos/);
-  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261204-tipografia/);
+  assert.match(indexHtml, /carta-publica\.css\?v=20261205-mejoras/);
+  assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261205-mejoras/);
 
   const iconMod = readFileSync(new URL('../public/carta-iconos-publicos.js', import.meta.url), 'utf8');
   assert.match(iconMod, /stroke-width="1\.7"/);

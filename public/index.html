@@ -756,8 +756,8 @@
   </style>
 <link rel="stylesheet" href="./brand.css?v=20261204-sabores-1">
 <link rel="stylesheet" href="./pos/pos-ui.css?v=20261129-attendance-employees-1">
-<link rel="stylesheet" href="./carta-publica.css?v=20261205-fotos">
-<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261204-tipografia">
+<link rel="stylesheet" href="./carta-publica.css?v=20261205-mejoras">
+<link rel="stylesheet" href="./carta-publica-pedido.css?v=20261205-mejoras">
 </head>
 <body data-public-menu class="antialiased overflow-x-hidden">
 
@@ -1113,6 +1113,7 @@
                       <div class="carta-explore-intro-copy">
                         <h2 id="public-explore-hero-title" class="carta-explore-hero-title">¿Qué se te antoja hoy?</h2>
                         <p class="carta-explore-hero-sub">Encuentra tu favorito y arma tu pedido.</p>
+                        <button type="button" class="carta-format-link" data-carta-format-link="visual">Ver la carta original (5 páginas)</button>
                       </div>
                       <label class="carta-search-field">
                         <i data-lucide="search" aria-hidden="true"></i>
@@ -1138,6 +1139,7 @@
                   <div id="public-carta-head" class="carta-visual-intro">
                     <h2>Carta original</h2>
                     <p>Consulta nuestras 5 páginas ilustradas y toca cualquier plato para personalizarlo.</p>
+                    <button type="button" class="carta-format-link" data-carta-format-link="list">Volver a la lista de productos</button>
                   </div>
                   <div id="carta-book-workspace" class="carta-book-workspace">
                     <button type="button" id="carta-prev" class="carta-nav-btn carta-nav-prev" aria-label="Página anterior">
@@ -1161,8 +1163,7 @@
                 <footer id="carta-public-footer" class="carta-public-footer" aria-label="Información del local y enlaces de la carta">
                   <div class="carta-public-footer-row">
                     <p class="carta-public-footer-meta">The Burgers Brother · Av. José Carlos Mariátegui #201, Socabaya · Lun–Sáb 15:00–22:00 · <a href="https://wa.me/51958656930" target="_blank" rel="noopener">WhatsApp</a> · <a href="https://www.instagram.com/theburgersbrothersaqp/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@theburgersbrothers" target="_blank" rel="noopener">TikTok</a></p>
-                    <span class="carta-public-footer-note">Ilustraciones de referencia</span>
-                  </div>
+                                      </div>
                   <nav class="carta-public-footer-nav" aria-label="Secciones de la carta">
                     <a href="/hamburguesas/">Hamburguesas</a>
                     <a href="/alitas/">Alitas y combos</a>
@@ -1187,23 +1188,23 @@
         <!-- Mobile Fixed Bottom Navigation (Explorar / Carta / Pedido) -->
         <nav id="carta-mobile-nav" class="carta-mobile-nav" aria-label="Navegación de la carta">
           <button type="button" data-mobile-nav="list" aria-pressed="true">
-            <span class="carta-nav-icon-wrap"><i data-lucide="layout-grid" aria-hidden="true"></i></span>
-            <span>Explorar</span>
+            <span class="carta-nav-icon-wrap"><i data-lucide="book-open" aria-hidden="true"></i></span>
+            <span>Carta</span>
           </button>
           <button type="button" id="btn-mobile-categories" data-mobile-nav="categories" aria-pressed="false" aria-haspopup="dialog" aria-controls="carta-category-sheet" aria-expanded="false" hidden>
             <span class="carta-nav-icon-wrap"><i data-lucide="layout-grid" aria-hidden="true"></i></span>
             <span>Categorías</span>
           </button>
-          <button type="button" data-mobile-nav="visual" aria-pressed="false">
+          <button type="button" id="btn-mobile-visual" data-mobile-nav="visual" aria-pressed="false">
             <span class="carta-nav-icon-wrap"><i data-lucide="book-open" aria-hidden="true"></i></span>
-            <span>Carta</span>
+            <span>Carta original</span>
           </button>
           <button type="button" id="btn-mobile-cart" data-mobile-nav="cart" aria-pressed="false" aria-controls="client-cart" aria-expanded="false">
             <span class="carta-nav-icon-wrap">
               <i data-lucide="shopping-bag" aria-hidden="true"></i>
               <span id="mobile-nav-cart-badge" class="carta-nav-badge" data-has-items="false">0</span>
             </span>
-            <span>Pedido</span>
+            <span id="mobile-nav-cart-label">Pedido</span>
           </button>
         </nav>
 
@@ -2158,18 +2159,18 @@
     <div class="business-closed-modal-card">
       <div class="business-closed-modal-top">
         <span id="closed-modal-badge" class="business-closed-pill">
-          <span id="closed-modal-badge-label" class="business-closed-pill-label">Local cerrado hoy</span>
+          <span class="business-closed-dot" aria-hidden="true"></span>
+          <span id="closed-modal-badge-label" class="business-closed-pill-label">Cerrado ahora</span>
         </span>
         <button type="button" id="btn-close-closed-modal" class="business-closed-x" aria-label="Cerrar aviso">
           <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </div>
       <div class="business-closed-modal-body">
-        <h2 id="closed-modal-title" class="sr-only">Hoy el local está cerrado</h2>
-        <p id="closed-modal-message">No se atiende hoy.</p>
-        <p class="business-closed-sub">Puedes explorar toda la carta, pero el envío de pedidos está deshabilitado por hoy.</p>
+        <h2 id="closed-modal-title">Abrimos hoy a las 15:00</h2>
+        <p id="closed-modal-message">Mientras tanto puedes ver la carta y elegir tu pedido.</p>
       </div>
-      <button type="button" id="btn-accept-closed-modal" class="business-closed-modal-cta">Entendido, ver la carta</button>
+      <button type="button" id="btn-accept-closed-modal" class="business-closed-modal-cta">Ver la carta</button>
     </div>
   </dialog>
 
@@ -2441,7 +2442,7 @@
       buildMenuPageLeaf,
       bindBottomSheetSwipe
     } from './carta-components.js?v=20261203-ux-redesign-1';
-    import { publicIcon, syncPublicCartIcon, syncPublicMenuIcons } from './carta-iconos-publicos.js?v=20261203-ux-redesign-1';
+    import { publicIcon, syncPublicCartIcon, syncPublicMenuIcons } from './carta-iconos-publicos.js?v=20261205-mejoras';
     import { PUBLIC_ILLUSTRATION_IDS, resolveProductIconPath, resolvePublicIllustrationPath, renderCategorySvg } from './menu-icons.js?v=20261204-ilustraciones';
     import { productPhoto } from './product-photos.js?v=20261205-fotos';
     import {
@@ -2512,6 +2513,14 @@
       }
       // Carta pública: foto referencial del producto si la tiene, si no su ilustración.
       // Las 4 primeras tarjetas cargan de inmediato; el resto al acercarse con el scroll.
+      // «Infusión (Maracuyá / Mango / Cherry)» → título «Infusión» y opciones debajo. Solo cambia lo que se ve:
+      // el nombre del producto que va al pedido sigue igual.
+      function splitProductName(name) {
+        const match = /^(.+?)\s*\(([^)]*\/[^)]*)\)\s*$/.exec(String(name || ''));
+        if (!match) return { title: name, options: '' };
+        return { title: match[1], options: match[2].split('/').map(part => part.trim()).filter(Boolean).join(' · ') };
+      }
+
       function publicProductImage(m, index = 0) {
         const photo = productPhoto(m.id);
         const loading = index < 4 ? 'eager' : 'lazy';
@@ -3797,6 +3806,8 @@
         if (sectionHead) sectionHead.hidden = !isPublic;
         const mobileCatBtn = document.getElementById('btn-mobile-categories');
         if (mobileCatBtn) mobileCatBtn.hidden = isPublic;
+        const mobileVisualBtn = document.getElementById('btn-mobile-visual');
+        if (mobileVisualBtn) mobileVisualBtn.hidden = isPublic;
         const publicCartaHead = document.getElementById('public-carta-head');
         if (publicCartaHead) publicCartaHead.hidden = !isPublic;
         document.getElementById('public-explore-title').hidden = !isPublic;
@@ -4025,6 +4036,23 @@
         }
       });
 
+      const BUSINESS_OPEN_TIME = '15:00';
+      const BUSINESS_CLOSE_TIME = '22:00';
+      const limaClockFormatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Lima', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      });
+      // «hoy», «mañana» o «el lunes» según la hora de Lima; null si hoy está cerrado por un motivo puntual.
+      function nextOpeningLabel(bs) {
+        const parts = Object.fromEntries(limaClockFormatter.formatToParts(new Date(serverNowMs())).map(part => [part.type, part.value]));
+        const weekday = parts.weekday; // Mon..Sun
+        const hhmm = `${parts.hour}:${parts.minute}`;
+        if (weekday === 'Sun') return 'el lunes';
+        if (!bs.open) return null;
+        if (hhmm < BUSINESS_OPEN_TIME) return 'hoy';
+        if (hhmm >= BUSINESS_CLOSE_TIME) return weekday === 'Sat' ? 'el lunes' : 'mañana';
+        return null;
+      }
+
       function renderBusinessClosedUI() {
         const bs = ui.businessStatus;
         const closed = publicOrderingClosed(bs);
@@ -4041,14 +4069,13 @@
             autoClosingClosedModal = false;
           }
         } else if (closedModalEl) {
-          const badge = outsideHours ? 'Fuera de horario' : (bs.isSunday ? 'Domingo Cerrado' : 'Local cerrado');
-          const title = outsideHours ? 'Ahora no recibimos pedidos' : (bs.isSunday ? 'Cerrado los domingos' : 'Hoy el local está cerrado');
-          const detail = (outsideHours ? bs.orderingMessage : '') || bs.message || (bs.isSunday
-            ? 'Los domingos no abrimos el local.'
-            : 'No se atiende hoy.');
-          document.getElementById('closed-modal-badge-label').textContent = badge;
-          document.getElementById('closed-modal-title').textContent = title;
-          document.getElementById('closed-modal-message').textContent = detail;
+          // Aviso corto: estado + cuándo abrimos. El servidor sigue bloqueando pedidos fuera de horario.
+          const reopen = nextOpeningLabel(bs);
+          document.getElementById('closed-modal-badge-label').textContent = bs.isSunday ? 'Cerrado los domingos' : 'Cerrado ahora';
+          document.getElementById('closed-modal-title').textContent = reopen ? `Abrimos ${reopen} a las ${BUSINESS_OPEN_TIME}` : 'Hoy el local está cerrado';
+          document.getElementById('closed-modal-message').textContent = reopen
+            ? 'Mientras tanto puedes ver la carta y elegir tu pedido.'
+            : (bs.message || 'Puedes ver la carta, pero hoy no recibimos pedidos.');
           const statusKey = closedStatusKey(bs);
           const shouldOpen = ui.role === 'cliente'
             && !ui.staffOrderEntry
@@ -4642,8 +4669,9 @@
                 </div>
                 <div class="carta-product-card-body">
                   <div class="carta-product-card-head">
-                    <h3>${escapeHtml(m.name)}</h3>
+                    <h3>${escapeHtml(splitProductName(m.name).title)}</h3>
                   </div>
+                  ${splitProductName(m.name).options ? `<p class="carta-product-card-options">${escapeHtml(splitProductName(m.name).options)}</p>` : ''}
                   <p class="carta-product-card-desc">${escapeHtml(m.desc)}</p>
                   <div class="carta-product-card-foot">
                     <span class="carta-product-card-price">${money(m.price)}</span>
@@ -4890,9 +4918,11 @@
         cartLink.setAttribute('aria-label', units > 0 ? `Mi pedido (${units} productos, ${money(total)})` : 'Mi pedido (vacío)');
         if (cartLabel) {
           cartLabel.textContent = isPublic
-            ? (units > 0 ? `Mi pedido (${units})` : 'Mi pedido')
+            ? (units > 0 ? `Mi pedido (${units}) · ${money(total)}` : 'Mi pedido')
             : `Pedido (${units})`;
         }
+        const mobileCartLabel = document.getElementById('mobile-nav-cart-label');
+        if (mobileCartLabel) mobileCartLabel.textContent = isPublic && units > 0 ? money(total) : 'Pedido';
         if (mobileBadge) {
           mobileBadge.textContent = String(units);
           mobileBadge.hidden = isPublic && !units;
@@ -5685,7 +5715,7 @@
       let activeCartaPageTurn = null;
       let suppressSpotClickUntil = 0;
 
-      document.getElementById('carta-brand-icon').innerHTML = burgerIconSvg(32);
+      document.getElementById('carta-brand-icon').innerHTML = '<img src="./logo-burgers-brother.webp" alt="Logo The Burgers Brother" width="40" height="40" decoding="async">';
       const publicMobileCats = document.getElementById('public-mobile-cats');
       const publicMobileCatsWrap = document.getElementById('public-mobile-cats-wrap');
       renderCategoryNav(cartaSidebarList, { variant: 'sidebar' });
@@ -5716,7 +5746,7 @@
       window.addEventListener('resize', syncMobileCatsOverflow, { passive: true });
 
       const sidebarToggle = document.getElementById('public-sidebar-toggle');
-      sidebarToggle.innerHTML = publicIcon('columns');
+      sidebarToggle.innerHTML = publicIcon('sidebar');
       sidebarToggle.onclick = () => {
         const compact = document.body.toggleAttribute('data-menu-sidebar-compact');
         sidebarToggle.setAttribute('aria-expanded', String(!compact));
@@ -5765,7 +5795,15 @@
           }
         }
         if (!exploring) syncCategoryNavState(currentCartaPage, lastBookView.left, lastBookView.right);
-        requestAnimationFrame(syncMobileCatsOverflow);
+        requestAnimationFrame(() => {
+          // La categoría activa siempre a la vista en la tira del celular.
+          const activePill = publicMobileCats?.querySelector('[aria-pressed="true"]');
+          if (activePill && publicMobileCats.scrollWidth > publicMobileCats.clientWidth) {
+            const left = activePill.offsetLeft - (publicMobileCats.clientWidth - activePill.offsetWidth) / 2;
+            publicMobileCats.scrollTo({ left: Math.max(0, left), behavior: 'auto' });
+          }
+          syncMobileCatsOverflow();
+        });
       }
 
       function syncNavChromeUI() {
@@ -6096,6 +6134,13 @@
       formatButtons.forEach(button => {
         button.addEventListener('click', () => {
           showMenuFormat(button.dataset.menuFormat, { focusSearch: button.dataset.menuFormat === 'list' });
+        });
+      });
+
+      document.querySelectorAll('[data-carta-format-link]').forEach(link => {
+        link.addEventListener('click', () => {
+          showMenuFormat(link.dataset.cartaFormatLink);
+          window.scrollTo({ top: 0 });
         });
       });
 

@@ -4,7 +4,7 @@
 // public/fotos/carta/<id>-320.webp y <id>-800.webp (proporción 16:10) con el mismo nombre.
 // El valor de cada id es la foto original en images.unsplash.com, para saber de dónde salió.
 export const PRODUCT_PHOTO_SOURCES = Object.freeze({
-  m1: 'photo-1551782450-a2132b4ba21d',
+  m1: 'photo-1613385258412-6825b29ae895',
   m2: 'photo-1551782450-17144efb9c50',
   m3: 'photo-1625683257212-116d74981941',
   m4: 'photo-1559962954-b92f15ab1b27',
@@ -27,12 +27,12 @@ export const PRODUCT_PHOTO_SOURCES = Object.freeze({
   m21: 'photo-1762284513076-8a2885838afe',
   m22: 'photo-1767065627047-e9251244c3ad',
   m23: 'photo-1767065626352-99a6ff7548ba',
-  m45: 'photo-1568657624422-1b8713e79461',
-  m27: 'photo-1740905328339-03ce7edcdc28',
+  m45: 'photo-1619719304580-c6f308e5315a',
+  m27: 'photo-1788542026849-685dd8e93be2',
   m28: 'photo-1513558003720-343f3a99d97b',
   m29: 'photo-1654923064639-834d2bf32716',
   m30: 'photo-1572490122747-3968b75cc699',
-  m44: 'photo-1762631178352-f7ae732b42c4',
+  m44: 'photo-1501435544023-df4e0c503ae2',
   m31: 'photo-1598994420787-b97aac4aab15',
   m32: 'photo-1617728273800-1e615ab03037',
   m33: 'photo-1653542772393-71ffa417b1c4',
