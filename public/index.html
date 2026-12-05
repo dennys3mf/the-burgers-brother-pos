@@ -8123,7 +8123,7 @@
           const link = document.createElement('link');
           link.id = 'mantine-pos-stylesheet';
           link.rel = 'stylesheet';
-          link.href = './pos-app/pos-app.css?v=20261204-cierre-medianoche';
+          link.href = './pos-app/pos-app.css?v=20261204-revision-cobros';
           link.onload = () => resolve();
           link.onerror = () => resolve();
           document.head.appendChild(link);
@@ -8140,7 +8140,7 @@
         try {
           mantinePosLoading ||= Promise.all([
             ensureMantinePosCss(),
-            import('./pos-app/pos-app.js?v=20261204-cierre-medianoche')
+            import('./pos-app/pos-app.js?v=20261204-revision-cobros')
           ]).then(([, mod]) => {
             mantinePosModule = mod;
             return mod;

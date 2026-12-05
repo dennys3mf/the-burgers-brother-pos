@@ -179,7 +179,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
           color="orange"
           variant="light"
           icon={<IconAlertTriangle size={18} />}
-          title={`${pendingReview.length} ${pendingReview.length === 1 ? 'pedido preparado quedó' : 'pedidos preparados quedaron'} sin cobrar en días anteriores`}
+          title={`${pendingReview.length} ${pendingReview.length === 1 ? 'pedido quedó' : 'pedidos quedaron'} sin cobrar en días anteriores`}
         >
           <Group justify="space-between" align="center" gap="sm">
             <Text size="sm">

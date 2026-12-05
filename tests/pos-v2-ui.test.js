@@ -1035,8 +1035,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261204-cierre-medianoche/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261204-cierre-medianoche/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261204-revision-cobros/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261204-revision-cobros/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {

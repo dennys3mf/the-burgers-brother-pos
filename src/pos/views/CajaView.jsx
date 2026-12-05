@@ -78,8 +78,8 @@ function PendingReviewCard({ orders, shiftOpen }) {
         <Title order={4}>Pedidos sin cobrar de días anteriores ({orders.length})</Title>
       </Group>
       <Text size="sm" c="dimmed" mb="sm">
-        Se prepararon pero quedaron sin cobro al cierre de medianoche. Si el cliente pagó, regístralo en la caja de hoy;
-        si no, confirma la anulación.
+        Quedaron sin cobro registrado al cierre de medianoche. Si el cliente pagó, regístralo en la caja de hoy; si no,
+        confirma la anulación.
       </Text>
       <Table.ScrollContainer minWidth={520}>
         <Table verticalSpacing="xs">
@@ -160,8 +160,8 @@ function PendingReviewCard({ orders, shiftOpen }) {
       <Modal opened={Boolean(voidOrder)} onClose={() => setVoidOrder(null)} title={`Confirmar anulación · ${voidOrder?.code || ''}`} size="sm">
         <Stack gap="md">
           <Text size="sm">
-            El pedido de <strong>{voidOrder?.customer}</strong> queda anulado y sale de esta lista. Los insumos ya se
-            descontaron al aprobarlo.
+            El pedido de <strong>{voidOrder?.customer}</strong> queda anulado y sale de esta lista.
+            {voidOrder?.approvedAt ? ' Los insumos ya se descontaron al aprobarlo.' : ''}
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setVoidOrder(null)} disabled={busy}>

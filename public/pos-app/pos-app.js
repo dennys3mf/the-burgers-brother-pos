@@ -31483,7 +31483,7 @@ function e6({ onOpenDeliveryVerify: e, onOpenCollect: t }) {
 				color: "orange",
 				variant: "light",
 				icon: /* @__PURE__ */ (0, V.jsx)($y, { size: 18 }),
-				title: `${h.length} ${h.length === 1 ? "pedido preparado quedó" : "pedidos preparados quedaron"} sin cobrar en días anteriores`,
+				title: `${h.length} ${h.length === 1 ? "pedido quedó" : "pedidos quedaron"} sin cobrar en días anteriores`,
 				children: /* @__PURE__ */ (0, V.jsxs)(G, {
 					justify: "space-between",
 					align: "center",
@@ -58021,7 +58021,7 @@ function ode({ orders: e, shiftOpen: t }) {
 				size: "sm",
 				c: "dimmed",
 				mb: "sm",
-				children: "Se prepararon pero quedaron sin cobro al cierre de medianoche. Si el cliente pagó, regístralo en la caja de hoy; si no, confirma la anulación."
+				children: "Quedaron sin cobro registrado al cierre de medianoche. Si el cliente pagó, regístralo en la caja de hoy; si no, confirma la anulación."
 			}),
 			/* @__PURE__ */ (0, V.jsx)(J.ScrollContainer, {
 				minWidth: 520,
@@ -58156,7 +58156,8 @@ function ode({ orders: e, shiftOpen: t }) {
 						children: [
 							"El pedido de ",
 							/* @__PURE__ */ (0, V.jsx)("strong", { children: s?.customer }),
-							" queda anulado y sale de esta lista. Los insumos ya se descontaron al aprobarlo."
+							" queda anulado y sale de esta lista.",
+							s?.approvedAt ? " Los insumos ya se descontaron al aprobarlo." : ""
 						]
 					}), /* @__PURE__ */ (0, V.jsxs)(G, {
 						justify: "flex-end",

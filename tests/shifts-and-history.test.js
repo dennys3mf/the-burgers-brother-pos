@@ -925,8 +925,9 @@ test('at 00:00 only late orders still cooking carry over; paid ready ones are de
   assert.deepEqual({ ...statusOf(paidReadyId) }, { status: 'ENTREGADO', review_status: null });
   assert.deepEqual({ ...statusOf(cookingUnpaidId) }, { status: 'CANCELADO', review_status: 'PENDIENTE' });
   assert.deepEqual({ ...statusOf(earlyEveningId) }, { status: 'CANCELADO', review_status: 'PENDIENTE' });
-  assert.deepEqual({ ...statusOf(unapprovedId) }, { status: 'CANCELADO', review_status: null });
-  assert.deepEqual(state.state.pendingReview.map(order => order.id).sort(), [cookingUnpaidId, earlyEveningId].sort());
+  // Never approved but possibly served at the table: also waits for review instead of vanishing
+  assert.deepEqual({ ...statusOf(unapprovedId) }, { status: 'CANCELADO', review_status: 'PENDIENTE' });
+  assert.deepEqual(state.state.pendingReview.map(order => order.id).sort(), [cookingUnpaidId, earlyEveningId, unapprovedId].sort());
 
   // Friday 15:00 Lima: Admin charges one late and confirms the other was not paid
   t.mock.timers.setTime(Date.parse('2026-11-27T20:00:00.000Z'));
@@ -942,9 +943,16 @@ test('at 00:00 only late orders still cooking carry over; paid ready ones are de
   assert.equal((await call(`/api/orders/${cookingUnpaidId}/review`, { method: 'POST', cookie: admin, body: { resolution: 'void' } })).status, 409);
   assert.equal((await call(`/api/orders/${earlyEveningId}/review`, { method: 'POST', cookie: admin, body: { resolution: 'void' } })).status, 200);
 
+  // The never-approved one was served after all: charging it late also deducts its recipe stock
+  const stockBefore = sqlite.prepare('SELECT SUM(stock) AS s FROM ingredients').get().s;
+  assert.equal((await call(`/api/orders/${unapprovedId}/review`, { method: 'POST', cookie: admin, body: { resolution: 'pay', paymentMethod: 'Yape' } })).status, 200);
+  assert.ok(sqlite.prepare('SELECT SUM(stock) AS s FROM ingredients').get().s < stockBefore);
+  assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM kardex_movements WHERE order_id = ? AND doc LIKE 'Cobro tardío%'").get(unapprovedId).n > 0);
+
   const after = await (await call('/api/state', { cookie: admin })).json();
   assert.equal(after.state.pendingReview.length, 0);
   assert.equal(after.activeShift.cashSales, paid.total);
+  assert.equal(after.activeShift.digitalSales, (await (await call(`/api/orders/${unapprovedId}`)).json()).total);
   const movement = sqlite.prepare("SELECT business_date, desc FROM cash_movements WHERE order_id = ?").get(cookingUnpaidId);
   assert.equal(movement.business_date, '2026-11-27');
   assert.match(movement.desc, /Cobro tardío .* del 2026-11-26/);

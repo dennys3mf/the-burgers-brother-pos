@@ -469,9 +469,9 @@ export const CARRY_OVER_WINDOW_HOURS = 3;
  * - CARRY: still being prepared (POR_APROBAR/EN_COCINA), created from one hour before closing on,
  *   and the day has just changed. It moves to today so staff can finish and charge it.
  * - DELIVER: paid (LISTO_CHEF paid included). It becomes ENTREGADO; a paid order is never cancelled.
- * - REVIEW: unpaid but prepared, or with a reported payment. It becomes CANCELADO and waits for Admin
- *   in Caja, because the customer may have eaten and paid without the charge being registered.
- * - CANCEL: unpaid, never approved and no reported payment. Nothing was cooked.
+ * - REVIEW: unpaid, approved or not. It becomes CANCELADO and waits for Admin in Caja: staff sometimes
+ *   serve table orders without approving or charging them in the POS, so the customer may have eaten
+ *   and paid without the sale being registered.
  */
 export function midnightOrderOutcome(ord, now = new Date()) {
   const nowMs = now.getTime();
@@ -483,9 +483,7 @@ export function midnightOrderOutcome(ord, now = new Date()) {
     if (createdMs >= lateCutoffMs && nowMs < windowEndMs) return 'CARRY';
   }
   if (ord.payment_status === 'PAGADO') return 'DELIVER';
-  const prepared = ord.status !== 'POR_APROBAR' || Boolean(ord.approved_at);
-  if (prepared || ord.payment_ref) return 'REVIEW';
-  return 'CANCEL';
+  return 'REVIEW';
 }
 
 /**
