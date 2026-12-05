@@ -63,6 +63,7 @@ export function NewOrderView() {
   const [customExtras, setCustomExtras] = useState([]);
   const [customFlavors, setCustomFlavors] = useState([]);
   const [customNote, setCustomNote] = useState('');
+  const [customSauces, setCustomSauces] = useState([]);
   const [customQty, setCustomQty] = useState(1);
 
   const [showNote, setShowNote] = useState(false);
@@ -109,6 +110,13 @@ export function NewOrderView() {
       openCustomize(product);
       return;
     }
+    // Products with fries open their cremas in the comanda right away, so they are not forgotten.
+    if (productHasFries(product)) {
+      const at = cart.findIndex(
+        row => row.menuId === product.id && !row.extras.length && !row.flavors.length && !row.note
+      );
+      setOpenSauces(at >= 0 ? at : cart.length);
+    }
     setCart(prev => {
       // Tapping the same product again adds a unit to its plain line instead of a new identical line.
       const at = prev.findIndex(
@@ -136,6 +144,7 @@ export function NewOrderView() {
     setCustomExtras([]);
     setCustomFlavors([]);
     setCustomNote('');
+    setCustomSauces([]);
     setCustomQty(1);
   };
 
@@ -157,7 +166,7 @@ export function NewOrderView() {
         extras: chosenExtras,
         flavors: customFlavors,
         fries: productHasFries(customProduct),
-        note: customNote.trim(),
+        note: productHasFries(customProduct) ? noteWithSauces(customNote.trim(), customSauces) : customNote.trim(),
       },
     ]);
     setCustomProduct(null);
@@ -325,12 +334,13 @@ export function NewOrderView() {
               {it.fries && (
                 // Free sauces stay one tap away instead of filling every line.
                 <Button
-                  variant="subtle"
+                  variant={openSauces === idx ? 'subtle' : 'default'}
                   color="gray"
                   size="sm"
                   h={40}
                   ml="auto"
-                  px={8}
+                  px={10}
+                  leftSection={openSauces === idx || noteSauces(it.note).length ? null : <IconPlus size={14} />}
                   aria-expanded={openSauces === idx}
                   onClick={() => setOpenSauces(cur => (cur === idx ? null : idx))}
                   styles={{ label: { maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' } }}
@@ -339,7 +349,7 @@ export function NewOrderView() {
                     ? 'Listo'
                     : noteSauces(it.note).length
                     ? `Cremas: ${noteSauces(it.note).join(', ')}`
-                    : '+ Cremas'}
+                    : 'Cremas'}
                 </Button>
               )}
             </Group>
@@ -652,6 +662,15 @@ export function NewOrderView() {
                     );
                   })}
                 </Stack>
+              </Box>
+            )}
+
+            {productHasFries(customProduct) && (
+              <Box>
+                <Text size="sm" fw={700}>
+                  Cremas para las papas
+                </Text>
+                <SauceChips value={customSauces} onChange={setCustomSauces} mt={4} showLabel={false} />
               </Box>
             )}
 

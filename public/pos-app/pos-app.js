@@ -30997,13 +30997,13 @@ function g6({ product: e, size: t = 38 }) {
 	});
 }
 // src/pos/components/SauceChips.jsx
-function _6({ value: e = [], onChange: t, mt: n = 6 }) {
+function _6({ value: e = [], onChange: t, mt: n = 6, showLabel: r = !0 }) {
 	return /* @__PURE__ */ (0, V.jsxs)(G, {
 		gap: 4,
 		mt: n,
 		wrap: "wrap",
 		align: "center",
-		children: [/* @__PURE__ */ (0, V.jsx)(K, {
+		children: [r && /* @__PURE__ */ (0, V.jsx)(K, {
 			size: "12px",
 			c: "dimmed",
 			fw: 600,
@@ -35370,11 +35370,11 @@ var o8 = {
 	"Cocteles (Barra)": "Cócteles"
 }, s8 = (e) => e === "Todos" ? "Todos" : o8[e] || e;
 function c8() {
-	let { catalog: e, syncNow: t, navigate: n, setSelectedOrderId: r, notify: i, triggerCue: a } = C2(), [o, s] = (0, v.useState)("Todos"), [c, l] = (0, v.useState)(""), [u, d] = (0, v.useState)([]), [f, p] = (0, v.useState)("MESA"), [m, h] = (0, v.useState)("Mesa 1"), [g, _] = (0, v.useState)(!1), [y, b] = (0, v.useState)(0), [x, S] = (0, v.useState)(""), [C, w] = (0, v.useState)(""), [T, E] = (0, v.useState)(""), [D, O] = (0, v.useState)("Yape"), [k, A] = (0, v.useState)(""), [j, M] = (0, v.useState)(""), [N, P] = (0, v.useState)(!1), [F, I] = (0, v.useState)(null), [L, ee] = (0, v.useState)([]), [te, ne] = (0, v.useState)([]), [re, ie] = (0, v.useState)(""), [ae, oe] = (0, v.useState)(1), [R, se] = (0, v.useState)(!1), [ce, le] = (0, v.useState)(!1), [ue, de] = (0, v.useState)(null), z = (0, v.useMemo)(() => {
+	let { catalog: e, syncNow: t, navigate: n, setSelectedOrderId: r, notify: i, triggerCue: a } = C2(), [o, s] = (0, v.useState)("Todos"), [c, l] = (0, v.useState)(""), [u, d] = (0, v.useState)([]), [f, p] = (0, v.useState)("MESA"), [m, h] = (0, v.useState)("Mesa 1"), [g, _] = (0, v.useState)(!1), [y, b] = (0, v.useState)(0), [x, S] = (0, v.useState)(""), [C, w] = (0, v.useState)(""), [T, E] = (0, v.useState)(""), [D, O] = (0, v.useState)("Yape"), [k, A] = (0, v.useState)(""), [j, M] = (0, v.useState)(""), [N, P] = (0, v.useState)(!1), [F, I] = (0, v.useState)(null), [L, ee] = (0, v.useState)([]), [te, ne] = (0, v.useState)([]), [re, ie] = (0, v.useState)(""), [ae, oe] = (0, v.useState)([]), [R, se] = (0, v.useState)(1), [ce, le] = (0, v.useState)(!1), [ue, de] = (0, v.useState)(!1), [z, fe] = (0, v.useState)(null), pe = (0, v.useMemo)(() => {
 		let t = [];
 		for (let n of e || []) !n.retired && n.cat && !t.includes(n.cat) && t.push(n.cat);
 		return ["Todos", ...t];
-	}, [e]), fe = (0, v.useMemo)(() => {
+	}, [e]), B = (0, v.useMemo)(() => {
 		let t = c.trim().toLocaleLowerCase("es");
 		return (e || []).filter((e) => e.retired || o !== "Todos" && e.cat !== o ? !1 : !t || [
 			e.name,
@@ -35385,9 +35385,9 @@ function c8() {
 		e,
 		o,
 		c
-	]), pe = (0, v.useMemo)(() => {
+	]), me = (0, v.useMemo)(() => {
 		let e = [];
-		for (let t of fe) {
+		for (let t of B) {
 			let n = e.find((e) => e.cat === t.cat);
 			n || e.push(n = {
 				cat: t.cat,
@@ -35395,30 +35395,37 @@ function c8() {
 			}), n.items.push(t);
 		}
 		return e;
-	}, [fe]), B = (0, v.useMemo)(() => {
+	}, [B]), he = (0, v.useMemo)(() => {
 		let e = {};
 		for (let t of u) e[t.menuId] = (e[t.menuId] || 0) + (Number(t.qty) || 0);
 		return e;
-	}, [u]), me = (e) => {
-		e.flavorsRequired > 0 ? he(e) : d((t) => {
-			let n = t.findIndex((t) => t.menuId === e.id && !t.extras.length && !t.flavors.length && !t.note);
-			return n >= 0 ? t.map((e, t) => t === n ? {
-				...e,
-				qty: e.qty + 1
-			} : e) : [...t, {
-				menuId: e.id,
-				name: e.name,
-				unitPrice: Number(e.price) || 0,
-				qty: 1,
-				extras: [],
-				flavors: [],
-				fries: f2(e),
-				note: ""
-			}];
-		});
-	}, he = (e) => {
-		I(e), ee([]), ne([]), ie(""), oe(1);
-	}, ge = () => {
+	}, [u]), ge = (e) => {
+		if (e.flavorsRequired > 0) _e(e);
+		else {
+			if (f2(e)) {
+				let t = u.findIndex((t) => t.menuId === e.id && !t.extras.length && !t.flavors.length && !t.note);
+				fe(t >= 0 ? t : u.length);
+			}
+			d((t) => {
+				let n = t.findIndex((t) => t.menuId === e.id && !t.extras.length && !t.flavors.length && !t.note);
+				return n >= 0 ? t.map((e, t) => t === n ? {
+					...e,
+					qty: e.qty + 1
+				} : e) : [...t, {
+					menuId: e.id,
+					name: e.name,
+					unitPrice: Number(e.price) || 0,
+					qty: 1,
+					extras: [],
+					flavors: [],
+					fries: f2(e),
+					note: ""
+				}];
+			});
+		}
+	}, _e = (e) => {
+		I(e), ee([]), ne([]), ie(""), oe([]), se(1);
+	}, ve = () => {
 		if (!F) return;
 		if (F.flavorsRequired > 0 && te.length !== F.flavorsRequired) {
 			i("Sabores requeridos", `Elige exactamente ${F.flavorsRequired} sabores.`, "orange");
@@ -35429,26 +35436,26 @@ function c8() {
 			menuId: F.id,
 			name: F.name,
 			unitPrice: (Number(F.price) || 0) + t,
-			qty: ae,
+			qty: R,
 			extras: e,
 			flavors: te,
 			fries: f2(F),
-			note: re.trim()
+			note: f2(F) ? g2(re.trim(), ae) : re.trim()
 		}]), I(null);
-	}, _e = y3(u, {
+	}, ye = y3(u, {
 		channel: f,
 		takeaway: g
-	}), ve = _e + Math.max(0, y), ye = (0, v.useMemo)(() => b3(u, {
-		tapers: ve,
+	}), be = ye + Math.max(0, y), xe = (0, v.useMemo)(() => b3(u, {
+		tapers: be,
 		channel: f,
 		paymentMethod: f === "DELIVERY" && k.trim() ? D : ""
 	}), [
 		u,
-		ve,
+		be,
 		f,
 		D,
 		k
-	]), be = async (e) => {
+	]), Se = async (e) => {
 		if (e.preventDefault(), u.length) {
 			if (!x.trim()) i("Nombre requerido", "Ingresa el nombre del cliente.", "red");
 			else {
@@ -35485,7 +35492,7 @@ function c8() {
 							flavors: e.flavors
 						}))
 					}, o = await sy.createAdminOrder(e);
-					await t({ force: !0 }), a("action-success"), i("Pedido creado", `Orden ${o?.order?.code || ""} enviada correctamente.`, "teal"), d([]), S(""), w(""), E(""), A(""), M(""), b(0), se(!1), le(!1), _(!1), o?.order?.id && r(o.order.id), n("pedidos");
+					await t({ force: !0 }), a("action-success"), i("Pedido creado", `Orden ${o?.order?.code || ""} enviada correctamente.`, "teal"), d([]), S(""), w(""), E(""), A(""), M(""), b(0), le(!1), de(!1), _(!1), o?.order?.id && r(o.order.id), n("pedidos");
 				} catch (e) {
 					a("error"), i("No se pudo crear el pedido", e.message, "red");
 				} finally {
@@ -35493,14 +35500,14 @@ function c8() {
 				}
 			}
 		}
-	}, xe = (0, v.useRef)(null), [Se, Ce] = (0, v.useState)(!1);
+	}, Ce = (0, v.useRef)(null), [we, Te] = (0, v.useState)(!1);
 	(0, v.useEffect)(() => {
-		let e = xe.current;
+		let e = Ce.current;
 		if (!e || typeof IntersectionObserver != "function") return;
-		let t = new IntersectionObserver((e) => Ce(!!e[0]?.isIntersecting), { threshold: .15 });
+		let t = new IntersectionObserver((e) => Te(!!e[0]?.isIntersecting), { threshold: .15 });
 		return t.observe(e), () => t.disconnect();
 	}, []);
-	let we = (0, v.useMemo)(() => u.reduce((e, t) => e + (Number(t.qty) || 0), 0), [u]), Te = u.length === 0 ? /* @__PURE__ */ (0, V.jsx)(K, {
+	let Ee = (0, v.useMemo)(() => u.reduce((e, t) => e + (Number(t.qty) || 0), 0), [u]), De = u.length === 0 ? /* @__PURE__ */ (0, V.jsx)(K, {
 		size: "sm",
 		c: "dimmed",
 		py: "sm",
@@ -35547,7 +35554,7 @@ function c8() {
 						children: Q4(e.unitPrice * e.qty)
 					})]
 				}),
-				e.fries && ue === t && /* @__PURE__ */ (0, V.jsx)(_6, {
+				e.fries && z === t && /* @__PURE__ */ (0, V.jsx)(_6, {
 					value: m2(e.note),
 					onChange: (e) => d((n) => n.map((n, r) => r === t ? {
 						...n,
@@ -35592,20 +35599,21 @@ function c8() {
 							children: /* @__PURE__ */ (0, V.jsx)(p4, { size: 16 })
 						}),
 						e.fries && /* @__PURE__ */ (0, V.jsx)(q, {
-							variant: "subtle",
+							variant: z === t ? "subtle" : "default",
 							color: "gray",
 							size: "sm",
 							h: 40,
 							ml: "auto",
-							px: 8,
-							"aria-expanded": ue === t,
-							onClick: () => de((e) => e === t ? null : t),
+							px: 10,
+							leftSection: z === t || m2(e.note).length ? null : /* @__PURE__ */ (0, V.jsx)(p4, { size: 14 }),
+							"aria-expanded": z === t,
+							onClick: () => fe((e) => e === t ? null : t),
 							styles: { label: {
 								maxWidth: 150,
 								overflow: "hidden",
 								textOverflow: "ellipsis"
 							} },
-							children: ue === t ? "Listo" : m2(e.note).length ? `Cremas: ${m2(e.note).join(", ")}` : "+ Cremas"
+							children: z === t ? "Listo" : m2(e.note).length ? `Cremas: ${m2(e.note).join(", ")}` : "Cremas"
 						})
 					]
 				})
@@ -35635,7 +35643,7 @@ function c8() {
 							className: "pos-category-pills",
 							role: "group",
 							"aria-label": "Categorías",
-							children: z.map((e) => /* @__PURE__ */ (0, V.jsx)(q, {
+							children: pe.map((e) => /* @__PURE__ */ (0, V.jsx)(q, {
 								size: "sm",
 								h: 40,
 								radius: "md",
@@ -35648,11 +35656,11 @@ function c8() {
 					]
 				}), /* @__PURE__ */ (0, V.jsx)("div", {
 					className: "pos-neworder-catalog-scroll",
-					children: pe.length === 0 ? /* @__PURE__ */ (0, V.jsx)(h6, {
+					children: me.length === 0 ? /* @__PURE__ */ (0, V.jsx)(h6, {
 						icon: D4,
 						title: "Sin coincidencias",
 						description: "Prueba con otra categoría o limpia el campo de búsqueda."
-					}) : pe.map((e) => /* @__PURE__ */ (0, V.jsxs)("section", {
+					}) : me.map((e) => /* @__PURE__ */ (0, V.jsxs)("section", {
 						className: "pos-product-group",
 						"aria-label": s8(e.cat),
 						children: [/* @__PURE__ */ (0, V.jsx)(K, {
@@ -35666,14 +35674,14 @@ function c8() {
 						}), /* @__PURE__ */ (0, V.jsx)("div", {
 							className: "pos-product-grid",
 							children: e.items.map((e) => {
-								let t = B[e.id] || 0;
+								let t = he[e.id] || 0;
 								return /* @__PURE__ */ (0, V.jsxs)("div", {
 									className: "pos-product-tile",
 									"data-in-cart": t > 0 ? "true" : void 0,
 									children: [
 										/* @__PURE__ */ (0, V.jsxs)(Bc, {
 											className: "pos-product-tile-hit",
-											onClick: () => me(e),
+											onClick: () => ge(e),
 											"aria-label": `Agregar ${e.name}, ${Q4(e.price)}${e.flavorsRequired > 0 ? `, elige ${e.flavorsRequired} sabores` : ""}`,
 											children: [
 												/* @__PURE__ */ (0, V.jsx)(i8, {
@@ -35708,7 +35716,7 @@ function c8() {
 											color: "gray",
 											size: 44,
 											"aria-label": `Extras y nota para ${e.name}`,
-											onClick: () => he(e),
+											onClick: () => _e(e),
 											children: /* @__PURE__ */ (0, V.jsx)(E2, { size: 18 })
 										})
 									]
@@ -35719,12 +35727,12 @@ function c8() {
 				})]
 			}),
 			/* @__PURE__ */ (0, V.jsx)("aside", {
-				ref: xe,
+				ref: Ce,
 				id: "pos-neworder-cart",
 				className: "pos-neworder-cart",
 				"aria-label": "Comanda",
 				children: /* @__PURE__ */ (0, V.jsxs)("form", {
-					onSubmit: be,
+					onSubmit: Se,
 					className: "pos-cart-form",
 					children: [
 						/* @__PURE__ */ (0, V.jsxs)(o0, {
@@ -35743,12 +35751,12 @@ function c8() {
 											fz: 20,
 											fw: 800,
 											children: "Comanda"
-										}), we > 0 && /* @__PURE__ */ (0, V.jsx)(km, {
+										}), Ee > 0 && /* @__PURE__ */ (0, V.jsx)(km, {
 											size: "md",
 											color: "gray",
 											variant: "light",
 											className: "pos-num",
-											children: we
+											children: Ee
 										})]
 									}), u.length > 0 && /* @__PURE__ */ (0, V.jsx)(q, {
 										variant: "subtle",
@@ -35804,7 +35812,7 @@ function c8() {
 						}),
 						/* @__PURE__ */ (0, V.jsxs)("div", {
 							className: "pos-cart-body",
-							children: [Te, /* @__PURE__ */ (0, V.jsxs)(o0, {
+							children: [De, /* @__PURE__ */ (0, V.jsxs)(o0, {
 								gap: "sm",
 								mt: "sm",
 								children: [
@@ -35848,37 +35856,37 @@ function c8() {
 											onChange: (e) => A(e.currentTarget.value)
 										})]
 									})] }),
-									R || j ? /* @__PURE__ */ (0, V.jsx)(I0, {
+									ce || j ? /* @__PURE__ */ (0, V.jsx)(I0, {
 										label: "Nota del pedido",
 										placeholder: "Ej. Cremas aparte",
 										value: j,
 										onChange: (e) => M(e.currentTarget.value),
-										autoFocus: R && !j
+										autoFocus: ce && !j
 									}) : null,
-									ce || y > 0 ? /* @__PURE__ */ (0, V.jsx)(f1, {
+									ue || y > 0 ? /* @__PURE__ */ (0, V.jsx)(f1, {
 										label: "Táperes adicionales",
 										min: 0,
 										max: 99,
 										value: y,
 										onChange: (e) => b(Number(e) || 0)
 									}) : null,
-									!(R || j) || !(ce || y > 0) ? /* @__PURE__ */ (0, V.jsxs)(G, {
+									!(ce || j) || !(ue || y > 0) ? /* @__PURE__ */ (0, V.jsxs)(G, {
 										gap: "xs",
-										children: [!(R || j) && /* @__PURE__ */ (0, V.jsx)(q, {
-											variant: "subtle",
-											color: "gray",
-											size: "sm",
-											h: 40,
-											leftSection: /* @__PURE__ */ (0, V.jsx)(p4, { size: 14 }),
-											onClick: () => se(!0),
-											children: "Nota"
-										}), !(ce || y > 0) && /* @__PURE__ */ (0, V.jsx)(q, {
+										children: [!(ce || j) && /* @__PURE__ */ (0, V.jsx)(q, {
 											variant: "subtle",
 											color: "gray",
 											size: "sm",
 											h: 40,
 											leftSection: /* @__PURE__ */ (0, V.jsx)(p4, { size: 14 }),
 											onClick: () => le(!0),
+											children: "Nota"
+										}), !(ue || y > 0) && /* @__PURE__ */ (0, V.jsx)(q, {
+											variant: "subtle",
+											color: "gray",
+											size: "sm",
+											h: 40,
+											leftSection: /* @__PURE__ */ (0, V.jsx)(p4, { size: 14 }),
+											onClick: () => de(!0),
 											children: "Táper"
 										})]
 									}) : null
@@ -35889,14 +35897,14 @@ function c8() {
 							gap: "xs",
 							className: "pos-cart-foot",
 							children: [
-								ve > 0 && /* @__PURE__ */ (0, V.jsxs)(G, {
+								be > 0 && /* @__PURE__ */ (0, V.jsxs)(G, {
 									justify: "space-between",
 									children: [/* @__PURE__ */ (0, V.jsxs)(K, {
 										size: "xs",
 										c: "dimmed",
 										children: [
 											"Táperes (",
-											_e,
+											ye,
 											" auto + ",
 											y,
 											")"
@@ -35905,7 +35913,7 @@ function c8() {
 										size: "xs",
 										c: "dimmed",
 										className: "pos-num",
-										children: Q4(+ve)
+										children: Q4(+be)
 									})]
 								}),
 								/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -35919,7 +35927,7 @@ function c8() {
 										fz: 24,
 										fw: 800,
 										className: "pos-num",
-										children: Q4(ye.total)
+										children: Q4(xe.total)
 									})]
 								}),
 								/* @__PURE__ */ (0, V.jsx)(q, {
@@ -36009,6 +36017,16 @@ function c8() {
 								}, e);
 							})
 						})] }),
+						f2(F) && /* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsx)(K, {
+							size: "sm",
+							fw: 700,
+							children: "Cremas para las papas"
+						}), /* @__PURE__ */ (0, V.jsx)(_6, {
+							value: ae,
+							onChange: oe,
+							mt: 4,
+							showLabel: !1
+						})] }),
 						/* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsx)(K, {
 							size: "sm",
 							fw: 700,
@@ -36031,8 +36049,8 @@ function c8() {
 								label: "Cantidad",
 								min: 1,
 								max: 30,
-								value: ae,
-								onChange: (e) => oe(Number(e) || 1)
+								value: R,
+								onChange: (e) => se(Number(e) || 1)
 							}), /* @__PURE__ */ (0, V.jsx)(I0, {
 								label: "Nota del plato",
 								placeholder: "Ej. Sin cebolla",
@@ -36047,7 +36065,7 @@ function c8() {
 								onClick: () => I(null),
 								children: "Cancelar"
 							}), /* @__PURE__ */ (0, V.jsx)(q, {
-								onClick: ge,
+								onClick: ve,
 								leftSection: /* @__PURE__ */ (0, V.jsx)(p4, { size: 16 }),
 								children: "Agregar al pedido"
 							})]
@@ -36055,7 +36073,7 @@ function c8() {
 					]
 				})
 			}),
-			we > 0 && !Se && /* @__PURE__ */ (0, V.jsx)(q, {
+			Ee > 0 && !we && /* @__PURE__ */ (0, V.jsx)(q, {
 				hiddenFrom: "md",
 				size: "md",
 				h: 52,
@@ -36074,12 +36092,12 @@ function c8() {
 						wrap: "nowrap",
 						children: [/* @__PURE__ */ (0, V.jsx)(w4, { size: 18 }), /* @__PURE__ */ (0, V.jsxs)("span", { children: [
 							"Ver comanda (",
-							we,
+							Ee,
 							")"
 						] })]
 					}), /* @__PURE__ */ (0, V.jsx)("span", {
 						className: "pos-num",
-						children: Q4(ye.total)
+						children: Q4(xe.total)
 					})]
 				})
 			})
