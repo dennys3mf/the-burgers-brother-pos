@@ -92,8 +92,8 @@ test('Sundays and closed days block QR order submission without creating ghost s
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM pos_orders').get().cnt, 0);
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM cash_shifts').get().cnt, 0);
 
-  // Move clock to Monday 2026-11-30 12:00 Lima -> open by default, then manually close for a holiday.
-  t.mock.timers.setTime(Date.parse('2026-11-30T17:00:00.000Z'));
+  // Move clock to Monday 2026-11-30 16:00 Lima (business hours) -> open by default, then manually close for a holiday.
+  t.mock.timers.setTime(Date.parse('2026-11-30T21:00:00.000Z'));
   const admin = await signInAdmin();
   assert.equal((await (await call('/api/status')).json()).businessStatus.open, true);
 
@@ -128,7 +128,7 @@ test('midnight 00:00 Lima auto-closes active shift and preserves historical day/
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
   // Thursday 2026-11-26 17:00 Lima (UTC-5) = 22:00Z
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T22:00:00.000Z') });
-  const admin = await signInAdmin();
+  let admin = await signInAdmin();
 
   const openRes = await call('/api/shifts/open', {
     method: 'POST',
@@ -212,7 +212,9 @@ test('midnight 00:00 Lima auto-closes active shift and preserves historical day/
   assert.equal(nextDayState.lastClosedShift.expectedCash, 116);
   assert.equal(nextDayState.lastClosedShift.boletasCount, 2);
 
-  // Add a sale on Friday 2026-11-27 and verify week / month / year reports aggregate both days cleanly.
+  // Add a sale on Friday 2026-11-27 16:00 Lima and verify week / month / year reports aggregate both days cleanly.
+  t.mock.timers.setTime(Date.parse('2026-11-27T21:00:00.000Z'));
+  admin = await signInAdmin();
   const friId = crypto.randomUUID();
   assert.equal((await call('/api/orders', {
     method: 'POST',
@@ -297,7 +299,7 @@ test('legacy single-row pos_state data migrates cleanly once 0005 schema runs', 
 
 test('incremental edits, cancel, ml/MERMA/CONTEO/recipes/suppliers, and post-close 409 guards', async t => {
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
-  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T16:00:00.000Z') }); // Thu 11:00 Lima
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T21:00:00.000Z') }); // Thu 16:00 Lima
   const admin = await signInAdmin();
 
   assert.equal((await call('/api/shifts/open', {
@@ -640,9 +642,9 @@ test('inventory CRUD archives safely and Kardex corrects with an immutable count
 
 test('previous-day orders reset to 0 in POS and kitchen at 00:00 Lima while preserving historical reports', async t => {
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
-  // Thursday 2026-11-26 17:00 Lima (UTC-5): more than 6h before midnight, so leftovers count as forgotten
+  // Thursday 2026-11-26 17:00 Lima (UTC-5): before the 21:00 late-order cutoff, so leftovers count as forgotten
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T22:00:00.000Z') });
-  const admin = await signInAdmin();
+  let admin = await signInAdmin();
   assert.equal((await call('/api/shifts/open', {
     method: 'POST', cookie: admin, body: { openingAmount: 50 }
   })).status, 200);
@@ -673,7 +675,7 @@ test('previous-day orders reset to 0 in POS and kitchen at 00:00 Lima while pres
   const chefPw = 'cocina-midnight-test';
   assert.equal((await call('/api/access/chef', { method: 'PUT', cookie: admin, body: { password: chefPw } })).status, 200);
   const chefLogin = await call('/api/session', { method: 'POST', body: { password: chefPw, role: 'chef' } });
-  const chef = chefLogin.headers.get('Set-Cookie').split(';')[0];
+  let chef = chefLogin.headers.get('Set-Cookie').split(';')[0];
 
   const day1StateRes = await call('/api/state', { cookie: admin });
   assert.equal(day1StateRes.status, 200);
@@ -723,7 +725,10 @@ test('previous-day orders reset to 0 in POS and kitchen at 00:00 Lima while pres
   assert.equal(prevReport.summary.cancelledCount, 2);
   assert.equal(prevReport.orders.length, 4);
 
-  // Day 2 receives 1 order and closes shift manually BEFORE midnight -> Kitchen ETag still resets at 00:00 Day 3
+  // Day 2 (16:00 Lima) receives 1 order and closes shift manually BEFORE midnight -> Kitchen ETag still resets at 00:00 Day 3
+  t.mock.timers.setTime(Date.parse('2026-11-27T21:00:00.000Z'));
+  admin = await signInAdmin();
+  chef = (await call('/api/session', { method: 'POST', body: { password: chefPw, role: 'chef' } })).headers.get('Set-Cookie').split(';')[0];
   const friId = crypto.randomUUID();
   assert.equal((await call('/api/orders', {
     method: 'POST',
@@ -753,8 +758,8 @@ test('previous-day orders reset to 0 in POS and kitchen at 00:00 Lima while pres
 
 test('orders still active right after 00:00 Lima move to the new day instead of being cancelled, and paid ones are never cancelled', async t => {
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
-  // Thursday 2026-11-26 23:40 Lima
-  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T04:40:00.000Z') });
+  // Thursday 2026-11-26 21:40 Lima: last orders before the 22:00 closing
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T02:40:00.000Z') });
   const admin = await signInAdmin();
   assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
 
@@ -994,4 +999,35 @@ test('cancelling an approved order returns its recipe stock or records it as was
   const waste = sqlite.prepare("SELECT type, qty, doc FROM kardex_movements WHERE order_id = ? AND type = 'MERMA'").all(wastedId);
   assert.equal(waste.length, used.length);
   assert.ok(waste.every(r => r.qty < 0 && r.doc.startsWith('Merma por anulación')));
+});
+
+test('public channels only take orders from 15:00 to 22:00 Lima, while Admin can still enter counter orders', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  const order = () => ({ id: crypto.randomUUID(), channel: 'MESA', table: 'Mesa 1', customer: 'Lucia', items: [{ menuId: 'm1', qty: 1 }] });
+
+  // Thursday 2026-11-26 14:59 Lima: one minute before opening
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T19:59:00.000Z') });
+  const early = await (await call('/api/status')).json();
+  assert.equal(early.businessStatus.open, true);
+  assert.equal(early.businessStatus.withinHours, false);
+  assert.equal(early.businessStatus.acceptingOrders, false);
+  assert.match(early.businessStatus.orderingMessage, /15:00 a 22:00/);
+  const blocked = await call('/api/orders', { method: 'POST', body: order() });
+  assert.equal(blocked.status, 403);
+  assert.equal((await blocked.json()).closed, true);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM pos_orders').get().cnt, 0);
+
+  // 15:00 Lima opens, 21:59 still open
+  t.mock.timers.setTime(Date.parse('2026-11-26T20:00:00.000Z'));
+  assert.equal((await (await call('/api/status')).json()).businessStatus.acceptingOrders, true);
+  assert.equal((await call('/api/orders', { method: 'POST', body: order() })).status, 201);
+  t.mock.timers.setTime(Date.parse('2026-11-27T02:59:00.000Z'));
+  assert.equal((await call('/api/orders', { method: 'POST', body: order() })).status, 201);
+
+  // 22:00 Lima closes public ordering; Admin counter orders still go through
+  t.mock.timers.setTime(Date.parse('2026-11-27T03:00:00.000Z'));
+  assert.equal((await call('/api/orders', { method: 'POST', body: order() })).status, 403);
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/admin/orders', { method: 'POST', cookie: admin, body: order() })).status, 201);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM pos_orders').get().cnt, 3);
 });

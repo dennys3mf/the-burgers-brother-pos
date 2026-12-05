@@ -289,6 +289,10 @@ async function createOrder(db, draft, now = new Date(), menuById = defaultMenuBy
   if (!businessStatus.open) {
     return reject(businessStatus.message, 403, { closed: true, businessStatus });
   }
+  // Counter orders typed by Admin are allowed after hours; public channels follow the schedule.
+  if (!options.staff && !businessStatus.acceptingOrders) {
+    return reject(businessStatus.orderingMessage, 403, { closed: true, businessStatus });
+  }
   const order = orderDraft(draft, clock, menuById, options);
   const publicCols = 'id, code, channel, table_name, customer, phone, address, note, total, status, items_json, business_date';
   const existing = await db.prepare(`SELECT ${publicCols} FROM pos_orders WHERE id = ?`).bind(order.id).first();
@@ -544,7 +548,7 @@ export async function onRequest({ request, env }) {
         return reject('La cantidad de táperes adicionales debe ser un número entero entre 0 y 99.', 400);
       }
       const menuById = new Map((await loadCatalogProducts(db, { includeRetired: false })).map(product => [product.id, product]));
-      return await createOrder(db, draft, now, menuById, { manualTapers });
+      return await createOrder(db, draft, now, menuById, { manualTapers, staff: true });
     }
 
     if (path === '/api/employees' && method === 'GET') {

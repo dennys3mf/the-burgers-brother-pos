@@ -4,7 +4,9 @@ import { initialState, withInventoryCatalog } from './initial-state.js';
 import { loadCatalogProducts } from './catalog-store.js';
 import {
   BUSINESS_HOURS,
+  OUTSIDE_HOURS_MESSAGE,
   isSundayDate,
+  isWithinBusinessHours,
   limaClock,
   limaMidnightAfterIso,
   limaTimeOnDateIso,
@@ -353,7 +355,23 @@ export async function ensureInitialized(db, now = new Date()) {
   }
 }
 
+/**
+ * Day status plus whether public channels (QR, delivery, pickup) take orders right now.
+ * `open` is the business day (staff can still work after hours); `acceptingOrders` adds the hours.
+ */
 export async function getBusinessStatus(db, now = new Date()) {
+  const status = await getBusinessDayStatus(db, now);
+  const withinHours = isWithinBusinessHours(now);
+  const acceptingOrders = status.open && withinHours;
+  return {
+    ...status,
+    withinHours,
+    acceptingOrders,
+    orderingMessage: acceptingOrders ? '' : (status.open ? OUTSIDE_HOURS_MESSAGE : status.message)
+  };
+}
+
+async function getBusinessDayStatus(db, now) {
   const clock = limaClock(now);
   const override = await db.prepare('SELECT business_date, closed, reason, updated_at FROM pos_closed_days WHERE business_date = ?')
     .bind(clock.businessDate).first();

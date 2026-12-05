@@ -3891,7 +3891,9 @@
       let closedModalDismissedKey = '';
       let autoClosingClosedModal = false;
       let lastClosedModalTrigger = null;
-      const closedStatusKey = bs => (bs ? `${bs.businessDate || ''}:${bs.reason || ''}:${bs.message || ''}` : '');
+      const closedStatusKey = bs => (bs ? `${bs.businessDate || ''}:${bs.reason || ''}:${bs.message || ''}:${bs.acceptingOrders === false ? 'fuera' : ''}` : '');
+      // Public channels: the day may be open while ordering is not (outside 15:00-22:00).
+      const publicOrderingClosed = bs => Boolean(bs && (!bs.open || bs.acceptingOrders === false));
 
       const closedModalEl = document.getElementById('business-closed-modal');
       const closeClosedModal = () => {
@@ -3903,7 +3905,7 @@
         if (event.target === closedModalEl) closeClosedModal();
       });
       closedModalEl?.addEventListener('close', () => {
-        if (!autoClosingClosedModal && ui.businessStatus && !ui.businessStatus.open) {
+        if (!autoClosingClosedModal && publicOrderingClosed(ui.businessStatus)) {
           closedModalDismissedKey = closedStatusKey(ui.businessStatus);
         }
         if (lastClosedModalTrigger instanceof HTMLElement && lastClosedModalTrigger.isConnected) {
@@ -4011,7 +4013,8 @@
 
       function renderBusinessClosedUI() {
         const bs = ui.businessStatus;
-        const closed = Boolean(bs && !bs.open);
+        const closed = publicOrderingClosed(bs);
+        const outsideHours = Boolean(closed && bs.open);
         const notice = document.getElementById('client-closed-notice');
         const submitBtn = document.getElementById('btn-submit-client-order');
         const labelEl = document.getElementById('btn-submit-client-label');
@@ -4024,9 +4027,9 @@
             autoClosingClosedModal = false;
           }
         } else if (closedModalEl) {
-          const badge = bs.isSunday ? 'Domingo Cerrado' : 'Local cerrado';
-          const title = bs.isSunday ? 'Cerrado los domingos' : 'Hoy el local está cerrado';
-          const detail = bs.message || (bs.isSunday
+          const badge = outsideHours ? 'Fuera de horario' : (bs.isSunday ? 'Domingo Cerrado' : 'Local cerrado');
+          const title = outsideHours ? 'Ahora no recibimos pedidos' : (bs.isSunday ? 'Cerrado los domingos' : 'Hoy el local está cerrado');
+          const detail = (outsideHours ? bs.orderingMessage : '') || bs.message || (bs.isSunday
             ? 'Los domingos no abrimos el local.'
             : 'No se atiende hoy.');
           document.getElementById('closed-modal-badge-label').textContent = badge;
@@ -4049,14 +4052,14 @@
         if (notice) {
           notice.hidden = !blockSubmit;
           notice.textContent = blockSubmit
-            ? (bs.message || 'Hoy el local está cerrado. No se pueden enviar pedidos por la carta digital.')
+            ? (bs.orderingMessage || bs.message || 'Hoy el local está cerrado. No se pueden enviar pedidos por la carta digital.')
             : '';
         }
         if (submitBtn && !ui.submittingOrder) {
           submitBtn.disabled = blockSubmit;
           if (labelEl) {
             labelEl.textContent = blockSubmit
-              ? 'Cerrado hoy'
+              ? (outsideHours ? 'Fuera de horario' : 'Cerrado hoy')
               : (ui.staffOrderEntry ? 'Crear pedido' : 'Enviar pedido');
           }
         }

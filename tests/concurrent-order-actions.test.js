@@ -14,7 +14,7 @@ crypto.subtle.timingSafeEqual ??= timingSafeEqual;
 // Same in-memory D1 stand-in as the other suites, plus a hook that runs right before the
 // next batch. It stands in for another device writing between a request's reads and its batch.
 function createFixture(t) {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T16:00:00.000Z') });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T21:00:00.000Z') });
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
   for (const name of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {

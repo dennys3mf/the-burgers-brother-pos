@@ -70,6 +70,21 @@ export const BUSINESS_HOURS = Object.freeze({
   label: 'Lunes a sábado de 15:00 a 22:00'
 });
 
+const toMinutes = hhmm => {
+  const [hours, minutes] = String(hhmm).split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+/**
+ * Returns whether the Lima wall-clock time of date falls in [open, close) of BUSINESS_HOURS.
+ */
+export function isWithinBusinessHours(date = new Date()) {
+  const limaMinutes = Math.floor(((date.getTime() - LIMA_OFFSET_MS) % 86400000 + 86400000) % 86400000 / 60000);
+  return limaMinutes >= toMinutes(BUSINESS_HOURS.open) && limaMinutes < toMinutes(BUSINESS_HOURS.close);
+}
+
+export const OUTSIDE_HOURS_MESSAGE = `Atendemos de lunes a sábado de ${BUSINESS_HOURS.open} a ${BUSINESS_HOURS.close}. Puedes ver la carta, pero los pedidos se reciben solo en ese horario.`;
+
 /**
  * Computes the UTC ISO instant of an HH:MM Lima wall-clock time on businessDate.
  */
