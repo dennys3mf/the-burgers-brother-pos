@@ -172,16 +172,21 @@ export function NewOrderView() {
     setCustomProduct(null);
   };
 
-  const autoTapers = automaticTaperCount(cart, { channel, takeaway });
+  // "Rappi" is a counter pickup (RECOJO) marked for Rappi: the server skips automatic tápers.
+  const isRappi = channel === 'RAPPI';
+  const apiChannel = isRappi ? 'RECOJO' : channel;
+  // Same rule as the server: automatic tápers only for Delivery, Recoger or Mesa packed to go.
+  const packs = !isRappi && (channel === 'DELIVERY' || channel === 'RECOJO' || (channel === 'MESA' && takeaway));
+  const autoTapers = packs ? automaticTaperCount(cart) : 0;
   const totalTapers = autoTapers + Math.max(0, manualTapers);
   const pricing = useMemo(
     () =>
       priceOrder(cart, {
         tapers: totalTapers,
-        channel,
+        channel: apiChannel,
         paymentMethod: channel === 'DELIVERY' && payRef.trim() ? paymentMethod : '',
       }),
-    [cart, totalTapers, channel, paymentMethod, payRef]
+    [cart, totalTapers, apiChannel, channel, paymentMethod, payRef]
   );
 
   const handleSubmit = async e => {
@@ -205,12 +210,13 @@ export function NewOrderView() {
     try {
       const payload = {
         id: crypto.randomUUID(),
-        channel,
+        channel: apiChannel,
+        ...(isRappi ? { partner: 'RAPPI' } : {}),
         table: channel === 'MESA' ? table : '-',
         takeaway: channel === 'MESA' ? takeaway : true,
         manualTapers: Math.max(0, Math.min(99, Number(manualTapers) || 0)),
         customer: customer.trim(),
-        phone: channel === 'MESA' ? '' : phone.trim(),
+        phone: channel === 'MESA' || isRappi ? '' : phone.trim(),
         address: channel === 'DELIVERY' ? address.trim() : '',
         ...(channel === 'DELIVERY' ? { location: { mode: 'manual' } } : {}),
         payRef: channel === 'DELIVERY' ? payRef.trim() : '',
@@ -477,6 +483,7 @@ export function NewOrderView() {
                 { label: 'Mesa', value: 'MESA' },
                 { label: 'Recoger', value: 'RECOJO' },
                 { label: 'Delivery', value: 'DELIVERY' },
+                { label: 'Rappi', value: 'RAPPI' },
               ]}
             />
 
@@ -499,14 +506,14 @@ export function NewOrderView() {
 
             <Stack gap="sm" mt="sm">
               <TextInput
-                label="Cliente"
+                label={isRappi ? 'Pedido Rappi' : 'Cliente'}
                 required
-                placeholder="Nombre"
+                placeholder={isRappi ? 'Código o nombre del pedido en Rappi' : 'Nombre'}
                 value={customer}
                 onChange={e => setCustomer(e.currentTarget.value)}
               />
 
-              {channel !== 'MESA' && (
+              {channel !== 'MESA' && !isRappi && (
                 <TextInput
                   label={channel === 'DELIVERY' ? 'Teléfono o WhatsApp' : 'Teléfono (opcional)'}
                   required={channel === 'DELIVERY'}

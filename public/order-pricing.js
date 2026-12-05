@@ -5,6 +5,20 @@ function charge(menuId, name, qty, unitPrice) {
   return { menuId, name, station: 'SERVICIO', qty, unitPrice, basePrice: unitPrice, extras: [], flavors: [], note: '' };
 }
 
+// Rappi orders are counter pickups typed by Admin: channel RECOJO with this table label.
+// They are packed by Rappi's courier, so no automatic tápers, and they can be paid with method "Rappi".
+export const RAPPI_TABLE = 'Rappi';
+export const PAYMENT_METHODS = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'];
+
+export function isRappiOrder(order) {
+  return order?.channel === 'RECOJO' && order?.table === RAPPI_TABLE;
+}
+
+/** Methods the cashier may use for this order: the usual four, plus Rappi for Rappi orders. */
+export function paymentMethodsFor(order) {
+  return isRappiOrder(order) ? [...PAYMENT_METHODS, 'Rappi'] : PAYMENT_METHODS;
+}
+
 export function isOrderCharge(item) {
   return item.menuId === 'taper' || item.menuId === 'delivery-card-fee';
 }

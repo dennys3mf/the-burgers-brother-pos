@@ -280,7 +280,7 @@ async function sendJob(url, id, functions, isPrint) {
 // so it cannot be mistaken for an electronic boleta.
 export function receiptOrigin(order) {
   if (order.channel === 'DELIVERY') return 'Delivery';
-  if (order.channel === 'RECOJO') return 'Recoger';
+  if (order.channel === 'RECOJO') return order.table === 'Rappi' ? 'RAPPI' : 'Recoger';
   return (order.table || 'Mesa') + (order.takeaway ? ' · Para llevar' : '');
 }
 
@@ -391,7 +391,7 @@ export function thermalReceiptText(order, issuedAt) {
 
 function comandaOrigin(order) {
   if (order.channel === 'DELIVERY') return 'DELIVERY';
-  if (order.channel === 'RECOJO') return 'PARA RECOGER';
+  if (order.channel === 'RECOJO') return order.table === 'Rappi' ? 'RAPPI' : 'PARA RECOGER';
   return cleanText(order.table || 'Mesa').toUpperCase() + (order.takeaway ? ' · LLEVAR' : '');
 }
 

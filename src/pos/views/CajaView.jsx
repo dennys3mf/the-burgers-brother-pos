@@ -39,9 +39,9 @@ import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
 import { money } from '../../../public/pos/views.js';
 import { computeReportInsights } from '../../../public/pos/report-charts.js';
+import { paymentMethodsFor } from '../../../public/order-pricing.js';
 import { EmptyState, KpiStatCard, ModuleHeader, ToolbarCard } from '../components/PosUi.jsx';
 
-const PAYMENT_METHODS = ['Efectivo', 'Yape', 'Plin', 'Tarjeta'];
 
 function PendingReviewCard({ orders, shiftOpen }) {
   const { syncNow, notify, triggerCue } = usePos();
@@ -141,7 +141,7 @@ function PendingReviewCard({ orders, shiftOpen }) {
           <Text size="sm">
             Se registra {money(payOrder?.total)} en la caja de <strong>hoy</strong> y se emite el ticket de consumo.
           </Text>
-          <SegmentedControl fullWidth value={method} onChange={setMethod} data={PAYMENT_METHODS} />
+          <SegmentedControl fullWidth value={method} onChange={setMethod} data={paymentMethodsFor(payOrder)} />
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setPayOrder(null)} disabled={busy}>
               Volver
@@ -379,7 +379,7 @@ export function CajaView() {
       (reportInsights?.methodSlices || []).map(s => ({
         name: s.label,
         value: s.amount,
-        color: s.key === 'Efectivo' ? 'teal.6' : s.key === 'Yape' ? 'grape.6' : s.key === 'Plin' ? 'cyan.6' : 'orange.6',
+        color: s.key === 'Efectivo' ? 'teal.6' : s.key === 'Yape' ? 'grape.6' : s.key === 'Plin' ? 'cyan.6' : s.key === 'Rappi' ? 'pink.6' : 'orange.6',
       })),
     [reportInsights]
   );
@@ -389,7 +389,7 @@ export function CajaView() {
       (reportInsights?.channelSlices || []).map(s => ({
         name: `${s.label} (${s.count})`,
         value: s.amount,
-        color: s.key === 'MESA' ? (isDark ? 'brandGold.4' : 'brandGold.6') : s.key === 'DELIVERY' ? 'teal.6' : 'orange.6',
+        color: s.key === 'MESA' ? (isDark ? 'brandGold.4' : 'brandGold.6') : s.key === 'DELIVERY' ? 'teal.6' : s.key === 'RAPPI' ? 'pink.6' : 'orange.6',
       })),
     [reportInsights, isDark]
   );
@@ -555,9 +555,9 @@ export function CajaView() {
                 tone="success"
               />
               <KpiStatCard
-                label="Yape / Plin / Tarjeta"
+                label="Digital y Rappi"
                 value={money(digitalIn)}
-                hint="Pagos digitales"
+                hint="Yape, Plin, Tarjeta y Rappi"
                 icon={IconDeviceMobile}
                 iconColor="gray"
               />
@@ -799,7 +799,7 @@ export function CajaView() {
                       ¿Cómo pagan los clientes?
                     </Title>
                     <Text size="xs" c="dimmed" mb="md">
-                      Distribución entre Efectivo, Yape, Plin y Tarjeta
+                      Distribución entre Efectivo, Yape, Plin, Tarjeta y Rappi
                     </Text>
                     {donutMethodsData.length === 0 ? (
                       <EmptyState title="Sin cobros en este periodo" />

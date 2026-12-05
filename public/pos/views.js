@@ -44,7 +44,7 @@ export function getOrderStatusMeta(order) {
 export function orderOriginText(order) {
   if (!order) return '-';
   if (order.channel === 'DELIVERY') return 'Delivery';
-  if (order.channel === 'RECOJO') return 'Para llevar (Recoger)';
+  if (order.channel === 'RECOJO') return order.table === 'Rappi' ? 'Rappi' : 'Para llevar (Recoger)';
   return `${order.table || 'Mesa'}${order.takeaway ? ' · Para llevar' : ''}`;
 }
 

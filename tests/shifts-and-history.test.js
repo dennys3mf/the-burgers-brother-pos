@@ -1094,3 +1094,109 @@ test('Admin deletes test orders with their ticket, sale and stock, and closed ca
   // Deleting again is a no-op
   assert.deepEqual((await (await call('/api/orders/delete', { method: 'POST', cookie: admin, body: { ids: [paidTestId], reason: 'Otra vez' } })).json()).deleted, []);
 });
+
+test('Trabajar sin cocina: the setting is shared, Terminar closes orders and Cobrar y terminar delivers in one step', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 18:00 Lima
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T23:00:00.000Z') });
+  const admin = await signInAdmin();
+  const settings = async () => (await (await call('/api/state', { cookie: admin })).json()).state.settings;
+
+  assert.deepEqual(await settings(), { kitchenScreen: true });
+  assert.equal((await call('/api/settings', { method: 'PUT', cookie: admin, body: { kitchenScreen: 'no' } })).status, 400);
+  assert.equal((await call('/api/settings', { method: 'PUT', body: { kitchenScreen: false } })).status, 401);
+  assert.equal((await call('/api/settings', { method: 'PUT', cookie: admin, body: { kitchenScreen: false } })).status, 200);
+  assert.deepEqual(await settings(), { kitchenScreen: false });
+
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
+  const stock = () => sqlite.prepare('SELECT SUM(stock) AS s FROM ingredients').get().s;
+  const row = id => sqlite.prepare('SELECT status, payment_status, completed_at, station_completed_json FROM pos_orders WHERE id = ?').get(id);
+  const create = async () => {
+    const id = crypto.randomUUID();
+    assert.equal((await call('/api/admin/orders', { method: 'POST', cookie: admin, body: { id, channel: 'MESA', table: 'Mesa 2', customer: 'Ana', items: [{ menuId: 'm1', qty: 1 }] } })).status, 201);
+    return id;
+  };
+
+  // Only approved orders can be finished.
+  const pending = await create();
+  assert.equal((await call(`/api/orders/${pending}/finish`, { method: 'POST', cookie: admin, body: {} })).status, 409);
+
+  // Unpaid: Terminar leaves it ready to charge, and the usual charge delivers it.
+  const before = stock();
+  assert.equal((await call(`/api/orders/${pending}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  const afterApprove = stock();
+  assert.ok(afterApprove < before, 'approval still deducts the recipe');
+  assert.equal((await call(`/api/orders/${pending}/finish`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal(row(pending).status, 'LISTO_CHEF');
+  assert.ok(row(pending).completed_at);
+  assert.equal(JSON.parse(row(pending).station_completed_json).COCINA !== undefined, true);
+  assert.equal((await call(`/api/orders/${pending}/finish`, { method: 'POST', cookie: admin, body: {} })).status, 409);
+  assert.equal((await call(`/api/orders/${pending}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Yape' } })).status, 200);
+  assert.equal(row(pending).status, 'ENTREGADO');
+  assert.equal(stock(), afterApprove, 'finishing and charging never touch stock again');
+
+  // Cobrar y terminar: one call charges and delivers an order still in preparation.
+  const oneStep = await create();
+  assert.equal((await call(`/api/orders/${oneStep}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  const paid = await call(`/api/orders/${oneStep}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Efectivo', cashReceived: '50', finish: true } });
+  assert.equal(paid.status, 200);
+  assert.equal(row(oneStep).status, 'ENTREGADO');
+  assert.equal(row(oneStep).payment_status, 'PAGADO');
+  assert.ok(row(oneStep).completed_at);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS c FROM cash_movements WHERE order_id = ? AND type = 'VENTA'").get(oneStep).c, 1);
+
+  // Paid first, then Terminar: delivered.
+  const paidFirst = await create();
+  assert.equal((await call(`/api/orders/${paidFirst}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal((await call(`/api/orders/${paidFirst}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Plin' } })).status, 200);
+  assert.equal(row(paidFirst).status, 'EN_COCINA');
+  assert.equal((await call(`/api/orders/${paidFirst}/finish`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal(row(paidFirst).status, 'ENTREGADO');
+
+  // Without finish, charging keeps the order in preparation (kitchen screen flow unchanged).
+  const kitchenFlow = await create();
+  assert.equal((await call(`/api/orders/${kitchenFlow}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal((await call(`/api/orders/${kitchenFlow}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Plin' } })).status, 200);
+  assert.equal(row(kitchenFlow).status, 'EN_COCINA');
+
+  assert.equal((await call('/api/settings', { method: 'PUT', cookie: admin, body: { kitchenScreen: true } })).status, 200);
+  assert.deepEqual(await settings(), { kitchenScreen: true });
+});
+
+test('Rappi orders skip automatic tápers, print as RAPPI and are the only ones that accept the Rappi method', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T23:00:00.000Z') });
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 0 } })).status, 200);
+
+  const rappiId = crypto.randomUUID();
+  const pickupId = crypto.randomUUID();
+  const body = id => ({ id, channel: 'RECOJO', customer: 'Rappi 4821', items: [{ menuId: 'm1', qty: 2 }] });
+  const rappiRes = await call('/api/admin/orders', { method: 'POST', cookie: admin, body: { ...body(rappiId), partner: 'RAPPI' } });
+  assert.equal(rappiRes.status, 201);
+  assert.equal((await call('/api/admin/orders', { method: 'POST', cookie: admin, body: body(pickupId) })).status, 201);
+
+  const orderRow = id => sqlite.prepare('SELECT table_name, items_json, total FROM pos_orders WHERE id = ?').get(id);
+  assert.equal(orderRow(rappiId).table_name, 'Rappi');
+  assert.ok(!JSON.parse(orderRow(rappiId).items_json).some(item => item.menuId === 'taper'));
+  assert.ok(JSON.parse(orderRow(pickupId).items_json).some(item => item.menuId === 'taper'));
+  assert.ok(orderRow(rappiId).total < orderRow(pickupId).total);
+
+  // The public menu cannot mark an order as Rappi.
+  const publicId = crypto.randomUUID();
+  assert.equal((await call('/api/orders', { method: 'POST', body: { ...body(publicId), partner: 'RAPPI' } })).status, 201);
+  assert.equal(orderRow(publicId).table_name, 'Para llevar');
+
+  for (const id of [rappiId, pickupId]) {
+    assert.equal((await call(`/api/orders/${id}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  }
+  assert.equal((await call(`/api/orders/${pickupId}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Rappi' } })).status, 400);
+  assert.equal((await call(`/api/orders/${rappiId}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Rappi', finish: true } })).status, 200);
+
+  const { state, activeShift } = await (await call('/api/state', { cookie: admin })).json();
+  assert.equal(state.orders.find(o => o.id === rappiId).status, 'ENTREGADO');
+  // Rappi is not cash in the drawer.
+  assert.equal(activeShift.cashSales, 0);
+  assert.equal(activeShift.expectedCash, 0);
+  assert.equal(activeShift.digitalSales, orderRow(rappiId).total);
+});

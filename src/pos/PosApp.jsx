@@ -38,15 +38,19 @@ function PosWorkspace() {
 
   const openDeliveryVerify = order => setPayModal({ mode: 'verify-delivery', order });
   const openCollect = order => setPayModal({ mode: 'collect', order });
+  const openCollectFinish = order => setPayModal({ mode: 'collect-finish', order });
 
   let content = null;
   if (activeNavId === 'inicio') {
-    content = <DashboardView onOpenDeliveryVerify={openDeliveryVerify} onOpenCollect={openCollect} />;
+    content = (
+      <DashboardView onOpenDeliveryVerify={openDeliveryVerify} onOpenCollect={openCollect} onOpenCollectFinish={openCollectFinish} />
+    );
   } else if (activeNavId === 'pedidos') {
     content = (
       <OrdersView
         onOpenDeliveryVerify={openDeliveryVerify}
         onOpenCollect={openCollect}
+        onOpenCollectFinish={openCollectFinish}
         onOpenEdit={order => setEditModalOrder(order)}
       />
     );
@@ -73,7 +77,9 @@ function PosWorkspace() {
   } else if (activeNavId === 'roles') {
     content = <RolesView />;
   } else {
-    content = <DashboardView onOpenDeliveryVerify={openDeliveryVerify} onOpenCollect={openCollect} />;
+    content = (
+      <DashboardView onOpenDeliveryVerify={openDeliveryVerify} onOpenCollect={openCollect} onOpenCollectFinish={openCollectFinish} />
+    );
   }
 
   return (

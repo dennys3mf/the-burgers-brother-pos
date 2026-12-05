@@ -39,7 +39,8 @@ export function computeReportInsights(data) {
     { key: 'Efectivo', label: 'Efectivo', color: '#1D7A4C' },
     { key: 'Yape', label: 'Yape', color: '#7C3AED' },
     { key: 'Plin', label: 'Plin', color: '#0284C7' },
-    { key: 'Tarjeta', label: 'Tarjeta', color: '#D97706' }
+    { key: 'Tarjeta', label: 'Tarjeta', color: '#D97706' },
+    { key: 'Rappi', label: 'Rappi', color: '#E11D48' }
   ];
   const methodTotal = methodDefs.reduce((acc, d) => acc + Math.max(0, Number(byMethod[d.key]) || 0), 0);
   const methodSlices = methodDefs
@@ -57,13 +58,14 @@ export function computeReportInsights(data) {
   const channelMap = {
     MESA: { key: 'MESA', label: 'En mesa', color: '#C57C2D', amount: 0, count: 0 },
     DELIVERY: { key: 'DELIVERY', label: 'Delivery', color: '#1D7A4C', amount: 0, count: 0 },
-    RECOJO: { key: 'RECOJO', label: 'Para llevar', color: '#0369A1', amount: 0, count: 0 }
+    RECOJO: { key: 'RECOJO', label: 'Para llevar', color: '#0369A1', amount: 0, count: 0 },
+    RAPPI: { key: 'RAPPI', label: 'Rappi', color: '#E11D48', amount: 0, count: 0 }
   };
   const productMap = new Map();
   const hourBuckets = new Map();
 
   for (const ord of validOrders) {
-    const ch = channelMap[ord.channel] || channelMap.MESA;
+    const ch = (ord.channel === 'RECOJO' && ord.table === 'Rappi' ? channelMap.RAPPI : channelMap[ord.channel]) || channelMap.MESA;
     ch.amount += Math.max(0, Number(ord.total) || 0);
     ch.count += 1;
 

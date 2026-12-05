@@ -1036,7 +1036,7 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(indexHtml, /pos-app\.css\?v=20261204-limpiar-pedidos/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261205-cremas-movil/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261205-sin-cocina/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
