@@ -2909,18 +2909,19 @@ html[data-staff-loading] #staff-loading {
 }
 
 .staff-login-page {
-  --login-bg: #111111;
-  --login-surface: #1C1C1C;
-  --login-elevated: #292929;
-  --login-primary: #EFB342;
-  --login-primary-ink: #111111;
-  --login-primary-hover: #F5C365;
-  --login-primary-active: #D98A32;
-  --login-text: #F5EEDC;
-  --login-text-secondary: #B5B0A5;
-  --login-brand-accent: #D98A32;
-  --login-border: #383838;
-  --login-icon-bg: #292929;
+  /* Basalto: same palette as the POS dark theme. */
+  --login-bg: #121311;
+  --login-surface: #1A1B18;
+  --login-elevated: #23241F;
+  --login-primary: #F4BD3A;
+  --login-primary-ink: #1A1A17;
+  --login-primary-hover: #F7CD58;
+  --login-primary-active: #E09F12;
+  --login-text: #ECEAE3;
+  --login-text-secondary: #A09D93;
+  --login-brand-accent: #F7CD58;
+  --login-border: #34352F;
+  --login-icon-bg: #23241F;
   --login-error: #FF9E8E;
   --login-error-bg: #3B211E;
   box-sizing: border-box;
@@ -2931,7 +2932,7 @@ html[data-staff-loading] #staff-loading {
   align-items: center;
   justify-content: center;
   min-height: 100dvh;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 16px;
   line-height: 1.45;
   color: var(--login-text);
@@ -2989,10 +2990,8 @@ html[data-staff-loading] #staff-loading {
   margin: 0 0 4px;
   color: var(--login-brand-accent);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-weight: 600;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 .staff-login-heading h1 {
   margin: 0;

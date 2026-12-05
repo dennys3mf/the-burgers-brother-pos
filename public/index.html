@@ -8124,7 +8124,7 @@
           const link = document.createElement('link');
           link.id = 'mantine-pos-stylesheet';
           link.rel = 'stylesheet';
-          link.href = './pos-app/pos-app.css?v=20261204-limpiar-pedidos';
+          link.href = './pos-app/pos-app.css?v=20261205-sillar-basalto';
           link.onload = () => resolve();
           link.onerror = () => resolve();
           document.head.appendChild(link);
@@ -8141,7 +8141,7 @@
         try {
           mantinePosLoading ||= Promise.all([
             ensureMantinePosCss(),
-            import('./pos-app/pos-app.js?v=20261205-sin-cocina')
+            import('./pos-app/pos-app.js?v=20261205-sillar-basalto')
           ]).then(([, mod]) => {
             mantinePosModule = mod;
             return mod;

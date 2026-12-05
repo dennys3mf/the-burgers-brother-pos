@@ -5,20 +5,20 @@
 #mantine-pos-root {
   width: 100%;
   min-height: 100dvh;
-  background-color: #f5f6f8;
-  color: #18181b;
+  background-color: var(--pos-canvas, #efeeea);
+  color: var(--mantine-color-text);
 }
 
 [data-mantine-color-scheme='dark'] #mantine-pos-root,
 [data-mantine-color-scheme='dark'] body[data-mantine-pos] {
-  background-color: #111111;
-  color: #f5eedc;
+  background-color: var(--pos-canvas, #121311);
+  color: var(--mantine-color-text);
 }
 
 [data-mantine-color-scheme='light'] body[data-mantine-pos],
 [data-mantine-color-scheme='light'] #mantine-pos-root {
-  background-color: #f5f6f8;
-  color: #18181b;
+  background-color: var(--pos-canvas, #efeeea);
+  color: var(--mantine-color-text);
 }
 
 /* 4-tier surface hierarchy */
@@ -40,9 +40,7 @@
 
 #mantine-pos-root .mantine-Table-th {
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
   color: var(--mantine-color-dimmed);
   border-bottom-color: var(--pos-border);
 }
@@ -61,34 +59,34 @@
 }
 
 .pos-surface-subtle {
-  background-color: #f4f5f7;
-  border-color: #e4e7ec;
+  background-color: var(--pos-subtle);
+  border-color: var(--pos-border);
 }
 
 [data-mantine-color-scheme='dark'] .pos-surface-subtle {
-  background-color: #292929;
-  border-color: #383838;
+  background-color: var(--pos-subtle);
+  border-color: var(--pos-border);
 }
 
 .pos-order-item-card {
-  background-color: #ffffff;
+  background-color: var(--pos-card);
   border: 1px solid var(--pos-border);
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 [data-mantine-color-scheme='dark'] .pos-order-item-card {
-  background-color: #1c1c1c;
+  background-color: var(--pos-card);
   border-color: var(--pos-border);
 }
 
 .pos-order-item-card[data-selected='true'] {
   background-color: var(--pos-subtle);
-  border-color: #e4a23c;
+  border-color: var(--pos-accent-line);
 }
 
 [data-mantine-color-scheme='dark'] .pos-order-item-card[data-selected='true'] {
-  background-color: #25221d;
-  border-color: #5e5549;
+  background-color: var(--pos-accent-tint);
+  border-color: var(--pos-accent-line);
 }
 
 /* KPI cards & flat interactive feedback (soft 1px borders, no shadows) */
@@ -108,11 +106,11 @@
 
 @media (hover: hover) {
   .pos-kpi-card[data-interactive='true']:hover {
-    border-color: #d0d5dd;
+    border-color: var(--pos-border-strong);
     background-color: var(--pos-subtle);
   }
   [data-mantine-color-scheme='dark'] .pos-kpi-card[data-interactive='true']:hover {
-    border-color: #4b443b;
+    border-color: var(--pos-border-strong);
   }
 }
 
@@ -129,64 +127,64 @@
 }
 
 .pos-accent-text {
-  color: #18181b;
+  color: var(--mantine-color-text);
 }
 
 [data-mantine-color-scheme='dark'] .pos-accent-text {
-  color: #f5eedc;
+  color: var(--mantine-color-text);
 }
 
 .pos-cash-expected-card {
-  background: #fff8eb;
-  border-color: #f3d9a8;
+  background: var(--pos-accent-tint);
+  border-color: var(--pos-border);
   border: 1px solid var(--pos-border);
-  color: #18181b;
+  color: var(--mantine-color-text);
 }
 
 .pos-cash-expected-card .pos-cash-expected-value {
-  color: #18181b;
+  color: var(--mantine-color-text);
 }
 
 [data-mantine-color-scheme='dark'] .pos-cash-expected-card {
-  background: #201d18;
+  background: var(--pos-accent-tint);
   border: 1px solid var(--pos-border);
-  color: #f5eedc;
+  color: var(--mantine-color-text);
 }
 
 [data-mantine-color-scheme='dark'] .pos-cash-expected-card .pos-cash-expected-value {
-  color: #f5eedc;
+  color: var(--mantine-color-text);
 }
 
 /* Plain links only: a Button rendered as <a> keeps its own text color (QR «Probar», «Abrir Carta Delivery»). */
 [data-mantine-color-scheme='light'] a:not(.mantine-Button-root),
 [data-mantine-color-scheme='light'] .mantine-Anchor-root {
-  color: #8a5a0b;
+  color: var(--pos-accent-text);
 }
 
 [data-mantine-color-scheme='light'] .mantine-Table-tr[data-hover]:hover,
 [data-mantine-color-scheme='light'] .mantine-Table-table[data-highlight-on-hover] .mantine-Table-tbody .mantine-Table-tr:hover {
-  background-color: #f4f5f7;
+  background-color: var(--pos-subtle);
 }
 
 [data-mantine-color-scheme='light'] .mantine-SegmentedControl-root {
-  background-color: #eef0f3;
-  border: 1px solid #e4e7ec;
+  background-color: var(--pos-subtle);
+  border: 1px solid var(--pos-border);
 }
 
 [data-mantine-color-scheme='light'] .mantine-SegmentedControl-indicator {
-  background-color: #ffffff;
+  background-color: var(--pos-card);
   border: 1px solid var(--pos-border);
   box-shadow: none;
 }
 
-[data-mantine-color-scheme='dark'] a,
+[data-mantine-color-scheme='dark'] a:not(.mantine-Button-root),
 [data-mantine-color-scheme='dark'] .mantine-Anchor-root {
-  color: #f5c263;
+  color: var(--pos-accent-text);
 }
 
 [data-mantine-color-scheme='dark'] .mantine-Table-tr[data-hover]:hover,
 [data-mantine-color-scheme='dark'] .mantine-Table-table[data-highlight-on-hover] .mantine-Table-tbody .mantine-Table-tr:hover {
-  background-color: #242424;
+  background-color: var(--pos-row);
 }
 
 /* Active sidebar flat neutral indicator (yellow reserved for primary actions) */
@@ -199,21 +197,21 @@
 }
 
 [data-mantine-color-scheme='light'] #mantine-pos-root .mantine-NavLink-root:not([data-active='true']) .mantine-NavLink-section {
-  color: #52525b;
+  color: var(--mantine-color-dimmed);
 }
 
 #mantine-pos-root .mantine-NavLink-root[data-active='true'] {
-  background-color: rgba(228, 162, 60, 0.14);
+  background-color: var(--pos-accent-tint);
   border-color: transparent;
-  box-shadow: inset 3px 0 0 #e4a23c;
+  box-shadow: inset 3px 0 0 var(--pos-accent-line);
   color: var(--mantine-color-bright);
   font-weight: 700;
 }
 
 [data-mantine-color-scheme='dark'] #mantine-pos-root .mantine-NavLink-root[data-active='true'] {
-  background-color: rgba(255, 255, 255, 0.065);
+  background-color: var(--pos-accent-tint);
   border-color: var(--pos-border);
-  color: #f5eedc;
+  color: var(--mantine-color-bright);
 }
 
 #mantine-pos-root .mantine-AppShell-root,
@@ -304,15 +302,24 @@
 
 .pos-mobile-nav-btn[data-active='true'] {
   color: var(--mantine-color-bright);
-  background-color: rgba(43, 36, 30, 0.08);
-  border: 1px solid var(--pos-border);
   font-weight: 700;
 }
 
-[data-mantine-color-scheme='dark'] .pos-mobile-nav-btn[data-active='true'] {
-  color: #f5eedc;
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: var(--pos-border);
+/* Active tab: mustard tint, the same signal as the side menu. Overrides the legacy shell's aria-current style. */
+#mantine-pos-root .pos-mobile-nav-btn,
+#mantine-pos-root .pos-mobile-nav-btn[aria-current='page'],
+#mantine-pos-root .pos-mobile-nav-btn[aria-expanded='true'] {
+  border: 0;
+  box-shadow: none;
+  background-color: transparent;
+  color: var(--mantine-color-dimmed);
+}
+#mantine-pos-root .pos-mobile-nav-btn[data-active='true'] {
+  color: var(--mantine-color-bright);
+}
+#mantine-pos-root .pos-mobile-nav-btn[data-active='true']:not([data-primary='true']) {
+  background-color: var(--pos-accent-tint);
+  color: var(--mantine-color-bright);
 }
 
 @media (max-width: 47.99em) {
@@ -327,7 +334,7 @@
   right: 12px;
   bottom: calc(74px + env(safe-area-inset-bottom));
   z-index: 140;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 2px 8px rgba(26, 26, 23, 0.18);
 }
 
 /* Todos los módulos bottom-sheet flat hierarchy */
@@ -339,7 +346,7 @@
   background-color: var(--pos-chrome) !important;
   border-top: 1px solid var(--pos-border);
   border-radius: 20px 20px 0 0 !important;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -4px 16px rgba(26, 26, 23, 0.10);
 }
 
 .pos-drawer-handle {
@@ -392,7 +399,7 @@
 
 .pos-drawer-tile[data-active='true'] {
   background-color: var(--pos-subtle);
-  border-color: #e4a23c;
+  border-color: var(--pos-accent-line);
   font-weight: 700;
 }
 
@@ -462,7 +469,7 @@
 }
 
 #mantine-pos-root :focus-visible {
-  outline: 2px solid #b97c1d;
+  outline: 2px solid var(--pos-focus);
   outline-offset: 2px;
 }
 
@@ -479,8 +486,8 @@
 }
 
 .pos-order-row[data-selected='true'] {
-  background-color: rgba(228, 162, 60, 0.12);
-  box-shadow: inset 3px 0 0 #e4a23c;
+  background-color: var(--pos-accent-tint);
+  box-shadow: inset 3px 0 0 var(--pos-accent-line);
 }
 
 @media (hover: hover) {
@@ -578,7 +585,7 @@
   height: 32px;
   border-radius: 999px;
   background-color: var(--mantine-color-brandGold-filled);
-  color: #18181b;
+  color: var(--pos-ink);
 }
 .pos-mobile-nav-btn[data-primary='true'][data-active='true'] {
   background-color: transparent;
@@ -636,8 +643,7 @@
   margin-top: 20px;
 }
 .pos-product-group-title {
-  margin: 0 0 8px;
-  letter-spacing: 0.04em;
+  margin: 0 0 10px;
 }
 .pos-product-grid {
   display: grid;
@@ -684,7 +690,7 @@
   padding: 0 7px;
   border-radius: 13px;
   background-color: var(--mantine-color-brandGold-filled);
-  color: #18181b;
+  color: var(--pos-ink);
   font-size: 14px;
   font-weight: 800;
   display: inline-flex;
@@ -795,11 +801,11 @@
    ------------------------------------------------------------------ */
 html:has(body[data-mantine-pos]),
 body[data-mantine-pos] {
-  background-color: #f5f6f8 !important;
+  background-color: var(--pos-canvas, #efeeea) !important;
 }
 [data-mantine-color-scheme='dark']:has(body[data-mantine-pos]),
 [data-mantine-color-scheme='dark'] body[data-mantine-pos] {
-  background-color: #111111 !important;
+  background-color: var(--pos-canvas, #121311) !important;
 }
 #mantine-pos-root .mantine-AppShell-main {
   background-color: transparent;
@@ -894,9 +900,7 @@ body[data-mantine-pos] {
 }
 .pos-od-label {
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--mantine-color-dimmed);
   margin-bottom: 2px;
 }
@@ -1041,20 +1045,20 @@ body[data-mantine-pos] {
 .pos-sidenav {
   --sidenav-pad: 12px;
   --sidenav-item-h: 36px;
-  --sidenav-fg: #52525b;
-  --sidenav-hover: rgba(24, 24, 27, 0.05);
-  --sidenav-active-bg: rgba(228, 162, 60, 0.16);
-  --sidenav-active-fg: #8a5a12;
+  --sidenav-fg: var(--mantine-color-dimmed);
+  --sidenav-hover: var(--pos-hover);
+  --sidenav-active-bg: var(--pos-accent-tint);
+  --sidenav-active-fg: var(--pos-accent-text);
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
 [data-mantine-color-scheme='dark'] .pos-sidenav {
-  --sidenav-fg: #a1a1aa;
-  --sidenav-hover: rgba(255, 255, 255, 0.06);
-  --sidenav-active-bg: rgba(228, 162, 60, 0.16);
-  --sidenav-active-fg: #f0b85c;
+  --sidenav-fg: var(--mantine-color-dimmed);
+  --sidenav-hover: var(--pos-hover);
+  --sidenav-active-bg: var(--pos-accent-tint);
+  --sidenav-active-fg: var(--pos-accent-text);
 }
 @media (pointer: coarse) {
   .pos-sidenav {
@@ -1091,7 +1095,7 @@ body[data-mantine-pos] {
   border-radius: var(--mantine-radius-md);
   font-size: 14px;
   font-weight: 700;
-  color: var(--mantine-primary-color-contrast, #18181b);
+  color: var(--mantine-primary-color-contrast, #1a1a17);
   background-color: var(--mantine-color-brandGold-filled);
   transition: background-color 140ms ease, box-shadow 140ms ease;
 }
@@ -1286,4 +1290,140 @@ body[data-mantine-pos] {
 .pos-sidenav[data-compact='true'] .pos-sidebar-profile {
   justify-content: center;
   padding: 6px 0;
+}
+
+/* ------------------------------------------------------------------
+   Sillar y Basalto. The side menu is always ink, like the logo: in the light
+   theme it is the one dark surface on the stone canvas; in the dark theme it is
+   the deepest layer. Mantine components inside read the remapped variables.
+   ------------------------------------------------------------------ */
+#mantine-pos-root .mantine-AppShell-navbar {
+  --pos-chrome: #1a1a17;
+  --pos-border: #2d2c28;
+  --pos-hover: rgba(239, 238, 234, 0.07);
+  --pos-accent-tint: rgba(240, 174, 34, 0.14);
+  --pos-accent-text: #f7cd58;
+  --mantine-color-text: #efeee9;
+  --mantine-color-bright: #ffffff;
+  --mantine-color-dimmed: #a3a096;
+  --mantine-color-default-hover: rgba(239, 238, 234, 0.07);
+  --mantine-color-gray-light-color: #a3a096;
+  --mantine-color-gray-light-hover: rgba(239, 238, 234, 0.07);
+  --mantine-color-gray-text: #a3a096;
+  background-color: var(--pos-chrome);
+  border-color: var(--pos-border);
+  color: var(--mantine-color-text);
+}
+[data-mantine-color-scheme='dark'] #mantine-pos-root .mantine-AppShell-navbar {
+  --pos-chrome: #0c0d0b;
+  --pos-border: #23241f;
+}
+#mantine-pos-root .mantine-AppShell-navbar .pos-sidenav {
+  --sidenav-fg: #b9b6ac;
+  --sidenav-hover: rgba(239, 238, 234, 0.07);
+  --sidenav-active-bg: rgba(240, 174, 34, 0.14);
+  --sidenav-active-fg: #f7cd58;
+}
+/* Active item: a mustard ray on the left edge, echoing the logo. */
+.pos-sidenav-item[data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--pos-accent-line);
+}
+.pos-sidenav[data-compact='true'] .pos-sidenav-item[data-active='true']::before {
+  left: -10px;
+}
+.pos-sidenav-label {
+  color: #7f7c73;
+  font-weight: 600;
+  padding-top: 12px;
+}
+.pos-sidenav-head .mantine-Avatar-root {
+  box-shadow: 0 0 0 1px rgba(239, 238, 234, 0.12);
+}
+
+/* Headings: a touch tighter so titles read as titles, not as large body text. */
+#mantine-pos-root .mantine-Title-root,
+#mantine-pos-root h1,
+#mantine-pos-root h2 {
+  letter-spacing: -0.015em;
+}
+
+/* Cards and panels sit on the stone with a hairline and a whisper of depth. */
+#mantine-pos-root .mantine-Card-root,
+.pos-orders-list,
+.pos-order-detail,
+.pos-product-tile {
+  box-shadow: var(--pos-card-shadow);
+}
+@media (hover: hover) {
+  .pos-product-tile:hover {
+    border-color: var(--pos-border-strong);
+  }
+}
+
+/* Inputs: white wells with a mineral border; focus ring in mustard. */
+#mantine-pos-root .mantine-Input-input:focus,
+#mantine-pos-root .mantine-Input-input:focus-within {
+  border-color: var(--pos-focus);
+}
+
+/* Modals and drawers share the card surface. */
+.mantine-Modal-content,
+.mantine-Drawer-content,
+.mantine-Popover-dropdown,
+.mantine-Menu-dropdown,
+.mantine-Combobox-dropdown {
+  background-color: var(--pos-card);
+}
+[data-mantine-color-scheme='dark'] .mantine-Modal-content,
+[data-mantine-color-scheme='dark'] .mantine-Drawer-content,
+[data-mantine-color-scheme='dark'] .mantine-Popover-dropdown,
+[data-mantine-color-scheme='dark'] .mantine-Menu-dropdown,
+[data-mantine-color-scheme='dark'] .mantine-Combobox-dropdown {
+  border-color: var(--pos-border);
+}
+
+/* Pedidos toolbar on phones: search gets its own full row, filter and date share the next. */
+@media (max-width: 35.99em) {
+  .pos-orders-toolbar {
+    flex-wrap: wrap !important;
+  }
+  .pos-orders-toolbar > .mantine-InputWrapper-root:last-child,
+  .pos-orders-toolbar > .mantine-TextInput-root:last-child {
+    order: -1;
+    flex: 1 1 100% !important;
+  }
+  .pos-orders-toolbar > .mantine-Select-root,
+  .pos-orders-toolbar > .mantine-TextInput-root:not(:last-child) {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0;
+  }
+}
+
+/* Small desktops (1024): the list header tools shrink instead of being clipped. */
+@media (min-width: 62em) and (max-width: 74.99em) {
+  .pos-orders-list-head {
+    padding-inline: 10px;
+  }
+  .pos-orders-list-head > .mantine-Group-root {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+  .pos-orders-list-head .mantine-Select-root {
+    width: auto !important;
+    flex: 0 1 150px;
+    min-width: 112px;
+  }
+  .pos-orders-list-head .mantine-Button-root {
+    flex-shrink: 0;
+    padding-inline: 10px;
+  }
 }

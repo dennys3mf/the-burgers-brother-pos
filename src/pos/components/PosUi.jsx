@@ -122,7 +122,7 @@ export function KpiStatCard({
       onClick={onClick}
     >
       <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
-        <Text size="xs" fw={700} tt="uppercase" c="dimmed" lh={1.2} lineClamp={2} style={{ flex: 1, minWidth: 0 }}>
+        <Text size="xs" fw={700} c="dimmed" lh={1.2} lineClamp={2} style={{ flex: 1, minWidth: 0 }}>
           {label}
         </Text>
         {Icon && (

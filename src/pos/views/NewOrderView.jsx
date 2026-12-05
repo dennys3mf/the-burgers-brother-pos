@@ -404,7 +404,7 @@ export function NewOrderView() {
           ) : (
             visibleGroups.map(group => (
               <section key={group.cat} className="pos-product-group" aria-label={categoryLabel(group.cat)}>
-                <Text component="h2" size="sm" fw={800} c="dimmed" tt="uppercase" className="pos-product-group-title">
+                <Text component="h2" size="md" fw={750} className="pos-product-group-title">
                   {categoryLabel(group.cat)}
                 </Text>
                 <div className="pos-product-grid">

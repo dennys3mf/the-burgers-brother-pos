@@ -438,7 +438,7 @@ export function PosShell({ children }) {
             return (
               <Box key={group.id}>
                 <Group justify="space-between" align="center" mb={6} px={2}>
-                  <Text size="12px" fw={800} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.05em' }}>
+                  <Text size="12px" fw={800} c="dimmed">
                     {group.label}
                   </Text>
                   <Text size="12px" c="dimmed">
