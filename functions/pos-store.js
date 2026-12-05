@@ -688,18 +688,19 @@ export async function buildOrderDeductions(db, items, { orderId, code, action = 
 }
 
 /**
- * Builds the Kardex statements for cancelling an order whose recipe stock was already deducted.
- * Every ingredient first gets back what the order net consumed (approval + additions, minus
- * corrections) as ENTRADA "Anulación". With wasPrepared the same quantity then leaves again as
- * MERMA, so the stock ends where it was but the waste is visible in the Kardex.
+ * Builds the Kardex statements that give back the stock an order still holds.
+ * The net held is every Kardex movement linked to the order (approval and additions, earlier
+ * returns or waste) plus their corrections. It comes back as ENTRADA "<docLabel>". With wasPrepared
+ * the same quantity then leaves again as MERMA, so the stock ends where it was but the waste is
+ * visible in the Kardex.
  */
-export async function buildOrderCancelStockStatements(db, order, { wasPrepared, dateLabel, businessDate, createdIso, guardRevision }) {
+export async function buildOrderCancelStockStatements(db, order, { wasPrepared, dateLabel, businessDate, createdIso, guardRevision, docLabel = 'Anulación' }) {
   const guard = ' AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)';
   const { results: rows } = await db.prepare(
     `SELECT k.ingredient_id, k.qty,
             COALESCE((SELECT SUM(c.qty) FROM kardex_movements c WHERE c.correction_of = k.id), 0) AS corrected_qty
      FROM kardex_movements k
-     WHERE k.order_id = ? AND k.type = 'SALIDA' AND k.ingredient_id IS NOT NULL`
+     WHERE k.order_id = ? AND k.ingredient_id IS NOT NULL AND k.correction_of IS NULL`
   ).bind(order.id).all();
   const consumed = new Map();
   for (const row of rows) {
@@ -731,7 +732,7 @@ export async function buildOrderCancelStockStatements(db, order, { wasPrepared, 
     if (!ing) continue;
     const prev = stockQty(ing.stock);
     const restored = stockQty(prev + qty);
-    insertMovement(ing, 'ENTRADA', 'Anulación', prev, qty, restored);
+    insertMovement(ing, 'ENTRADA', docLabel, prev, qty, restored);
     if (wasPrepared) {
       insertMovement(ing, 'MERMA', 'Merma por anulación', restored, stockQty(-qty), prev);
     } else {

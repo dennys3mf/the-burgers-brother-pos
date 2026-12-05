@@ -742,7 +742,7 @@ export async function onRequest({ request, env }) {
       const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : clock.businessDate;
       const { results } = await db.prepare('SELECT * FROM pos_orders WHERE business_date = ? ORDER BY sort_order DESC, rowid DESC LIMIT 500')
         .bind(targetDate).all();
-      return json({ ok: true, businessDate: targetDate, orders: results });
+      return json({ ok: true, businessDate: targetDate, orders: results.map(dbRowToOrder) });
     }
 
     // ---- SHIFT LIFECYCLE & BUSINESS DAY STATUS ----
@@ -893,6 +893,81 @@ export async function onRequest({ request, env }) {
       ]);
       const businessStatus = await getBusinessStatus(db, now);
       return json({ ok: true, revision: nextRev, businessStatus });
+    }
+
+    // ---- DELETE ORDERS (tests, duplicates) ----
+    if (path === '/api/orders/delete' && method === 'POST') {
+      const body = await input(request, 8192) || {};
+      const ids = Array.isArray(body.ids) ? [...new Set(body.ids)] : [];
+      const reason = clean(body.reason || '', 140);
+      if (!ids.length || ids.length > 50 || !ids.every(id => typeof id === 'string' && uuid.test(id))) {
+        return reject('Selecciona entre 1 y 50 pedidos.', 400);
+      }
+      if (reason.length < 3) return reject('Escribe el motivo de la eliminación.', 400);
+
+      const deleted = [];
+      const touchedDates = new Set();
+      for (const id of ids) {
+        let done = false;
+        for (let attempt = 0; attempt < 3 && !done; attempt++) {
+          const { revision } = await currentRevision(db);
+          const row = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(id).first();
+          if (!row) {
+            done = true;
+            break;
+          }
+          const order = dbRowToOrder(row);
+          const nextRev = crypto.randomUUID();
+          const guard = 'EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)';
+          const { results: movementRows } = await db.prepare('SELECT business_date FROM cash_movements WHERE order_id = ?').bind(id).all();
+          const stockStatements = await buildOrderCancelStockStatements(db, order, {
+            wasPrepared: false,
+            docLabel: 'Eliminación',
+            dateLabel: clock.dateTimeLabel,
+            businessDate: clock.businessDate,
+            createdIso: clock.iso,
+            guardRevision: nextRev
+          });
+          const results = await db.batch([
+            revisionCasStatement(db, revision, nextRev),
+            db.prepare(
+              `INSERT INTO pos_deleted_orders
+                (id, code, business_date, customer, status, payment_status, payment_method, boleta_num, total, reason, order_json, deleted_at)
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${guard}`
+            ).bind(
+              order.id, order.code, order.businessDate, order.customer, order.status, order.paymentStatus,
+              order.paymentMethod, order.boletaNum, order.total, reason, JSON.stringify(row), clock.iso, nextRev
+            ),
+            db.prepare(`DELETE FROM cash_movements WHERE order_id = ? AND ${guard}`).bind(id, nextRev),
+            db.prepare(`DELETE FROM pos_boletas WHERE order_id = ? AND ${guard}`).bind(id, nextRev),
+            db.prepare(`DELETE FROM pos_orders WHERE id = ? AND ${guard}`).bind(id, nextRev),
+            ...stockStatements
+          ]);
+          if (!results[0].meta.changes) continue;
+          done = true;
+          if (results[4].meta.changes) {
+            deleted.push(order.code);
+            if (order.businessDate) touchedDates.add(order.businessDate);
+            for (const movement of movementRows) if (movement.business_date) touchedDates.add(movement.business_date);
+          }
+        }
+        if (!done) return reject('Los pedidos cambiaron en otro equipo. Actualiza e inténtalo de nuevo.', 409, { deleted });
+      }
+
+      // Closed cash registers keep stored totals: recompute them without the deleted sales.
+      for (const date of touchedDates) {
+        const shift = await db.prepare("SELECT * FROM cash_shifts WHERE business_date = ? AND status IN ('CLOSED', 'AUTO_CLOSED')").bind(date).first();
+        if (!shift) continue;
+        const stats = await computeShiftStats(db, shift);
+        await db.prepare(
+          `UPDATE cash_shifts
+           SET cash_sales = ?, digital_sales = ?, expenses_total = ?, expected_cash = ?, orders_count = ?, boletas_count = ?
+           WHERE id = ?`
+        ).bind(stats.cashSales, stats.digitalSales, stats.expensesTotal, stats.expectedCash, stats.ordersCount, stats.boletasCount, shift.id).run();
+      }
+      const nextRev = crypto.randomUUID();
+      if (touchedDates.size) await revisionBumpStatement(db, nextRev).run();
+      return json({ ok: true, deleted, revision: nextRev });
     }
 
     // ---- INCREMENTAL ORDER LIFECYCLE ENDPOINTS ----

@@ -1039,3 +1039,58 @@ test('public channels only take orders from 15:00 to 22:00 Lima, while Admin can
   assert.equal((await call('/api/admin/orders', { method: 'POST', cookie: admin, body: order() })).status, 201);
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM pos_orders').get().cnt, 3);
 });
+
+test('Admin deletes test orders with their ticket, sale and stock, and closed cash registers are recomputed', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 16:00 Lima
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T21:00:00.000Z') });
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
+  const stock = () => sqlite.prepare('SELECT SUM(stock) AS s FROM ingredients').get().s;
+  const stockBefore = stock();
+
+  const paidTestId = crypto.randomUUID();
+  const realId = crypto.randomUUID();
+  const draftTestId = crypto.randomUUID();
+  for (const [id, customer] of [[paidTestId, 'prueba'], [realId, 'Rosa'], [draftTestId, 'Prueba 2']]) {
+    assert.equal((await call('/api/orders', { method: 'POST', body: { id, channel: 'MESA', table: 'Mesa 1', customer, items: [{ menuId: 'm1', qty: 1 }] } })).status, 201);
+  }
+  for (const id of [paidTestId, realId]) {
+    assert.equal((await call(`/api/orders/${id}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+    assert.equal((await call(`/api/orders/${id}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Efectivo' } })).status, 200);
+  }
+  const realTotal = sqlite.prepare('SELECT total FROM pos_orders WHERE id = ?').get(realId).total;
+  assert.equal((await call('/api/shifts/close', { method: 'POST', cookie: admin, body: { countedCash: 50 + realTotal } })).status, 200);
+  assert.equal(sqlite.prepare('SELECT boletas_count FROM cash_shifts').get().boletas_count, 2);
+
+  // Chef cannot delete; Admin must give a reason
+  const chefPw = 'cocina-borrado';
+  assert.equal((await call('/api/access/chef', { method: 'PUT', cookie: admin, body: { password: chefPw } })).status, 200);
+  const chef = (await call('/api/session', { method: 'POST', body: { password: chefPw, role: 'chef' } })).headers.get('Set-Cookie').split(';')[0];
+  assert.equal((await call('/api/orders/delete', { method: 'POST', cookie: chef, body: { ids: [paidTestId], reason: 'Prueba' } })).status, 403);
+  assert.equal((await call('/api/orders/delete', { method: 'POST', cookie: admin, body: { ids: [paidTestId], reason: '' } })).status, 400);
+
+  const res = await call('/api/orders/delete', { method: 'POST', cookie: admin, body: { ids: [paidTestId, draftTestId], reason: 'Pedido de prueba' } });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).deleted.length, 2);
+
+  for (const table of ['pos_orders', 'pos_boletas', 'cash_movements']) {
+    const column = table === 'pos_orders' ? 'id' : 'order_id';
+    assert.equal(sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} IN (?, ?)`).get(paidTestId, draftTestId).n, 0, table);
+  }
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM pos_deleted_orders WHERE reason = ?').get('Pedido de prueba').n, 2);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM pos_orders').get().n, 1);
+
+  // Only the real order still holds stock
+  const realHeld = -sqlite.prepare("SELECT SUM(qty) AS q FROM kardex_movements WHERE order_id = ?").get(realId).q;
+  assert.ok(Math.abs(stock() - (stockBefore - realHeld)) < 1e-6);
+  assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM kardex_movements WHERE order_id = ? AND doc LIKE 'Eliminación%'").get(paidTestId).n > 0);
+
+  const shift = sqlite.prepare('SELECT cash_sales, expected_cash, orders_count, boletas_count FROM cash_shifts').get();
+  assert.deepEqual({ ...shift }, { cash_sales: realTotal, expected_cash: 50 + realTotal, orders_count: 1, boletas_count: 1 });
+
+  const day = await (await call('/api/orders?date=2026-11-26', { cookie: admin })).json();
+  assert.deepEqual(day.orders.map(o => [o.id, o.customer]), [[realId, 'Rosa']]);
+  // Deleting again is a no-op
+  assert.deepEqual((await (await call('/api/orders/delete', { method: 'POST', cookie: admin, body: { ids: [paidTestId], reason: 'Otra vez' } })).json()).deleted, []);
+});
