@@ -67,3 +67,11 @@ test('kitchen comanda has no logo or item prices, big code and items by station'
     assert.ok(block.text.length <= width, `line fits ${width} columns: ${block.text}`);
   }
 });
+
+test('PDF button downloads the document of the selected tab', async () => {
+  const { readFileSync } = await import('node:fs');
+  const printing = readFileSync(new URL('../src/pos/services/printing.js', import.meta.url), 'utf8');
+  const modals = readFileSync(new URL('../src/pos/components/OrderModals.jsx', import.meta.url), 'utf8');
+  assert.match(printing, /mode === 'comanda'\) \{\s*blob = comandaPdf\(Pdf, thermalComandaBlocks\(order\)\)/);
+  assert.match(modals, /downloadOrderPdf\(printOrder, tab\)/);
+});

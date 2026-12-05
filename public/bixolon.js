@@ -310,7 +310,9 @@ const columnsFor = size => (size === 'big' ? THERMAL_COLUMNS / 2 : THERMAL_COLUM
 // One text block per printed line; long text is wrapped to the line width of its size.
 function lines(value, style = {}, indent = 0) {
   const pad = ' '.repeat(indent);
-  return wrapText(value, columnsFor(style.size) - indent).map(text => ({ ...style, text: pad + text }));
+  // "more" marks a line that continues the previous one after wrapping.
+  return wrapText(value, columnsFor(style.size) - indent)
+    .map((text, index) => ({ ...style, text: pad + text, ...(index ? { more: true } : {}) }));
 }
 
 // Label on the left, value on the right; wraps when both do not fit on one line.
@@ -466,6 +468,10 @@ export async function printBixolonBlocks(config, blocks) {
       continue;
     }
     const key = [block.size, block.bold, block.invert, block.align].join('|');
+    if (block.more && run?.key === key) {
+      run.text += '\n' + block.text;
+      continue;
+    }
     // Inverted text is sent line by line so the black band covers just that line.
     if (run && run.key === key && !block.invert) {
       run.text += '\n' + block.text;

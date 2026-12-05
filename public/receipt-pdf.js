@@ -86,3 +86,53 @@ export function receiptPdf(Pdf, order, issuedAt) {
   });
   return doc.output('blob');
 }
+
+// Kitchen comanda as PDF, drawn from the same blocks as the thermal print (no logo, no prices per item).
+export function comandaPdf(Pdf, blocks) {
+  const sizes = { big: 14, tall: 11 };
+  const rows = [];
+  const measure = new Pdf({ unit: 'mm', format: [80, 100] });
+  // Join the lines the 42-column wrap split, so large text re-wraps to the PDF width.
+  const merged = [];
+  for (const block of blocks) {
+    const prev = merged.at(-1);
+    if (prev && block.more && block.size) {
+      prev.text += ' ' + block.text.trim();
+    } else {
+      merged.push({ ...block });
+    }
+  }
+  for (const block of merged) {
+    if (block.logo) continue;
+    const size = sizes[block.size] || 8;
+    const bold = Boolean(block.bold || block.size);
+    // Rules and label/value pairs keep their monospace columns; large text wraps to the paper.
+    if (!block.size || /^[-=]+$/.test(block.text)) {
+      rows.push({ text: block.text, size, bold, center: block.align === 'center', invert: block.invert });
+      continue;
+    }
+    measure.setFont('courier', bold ? 'bold' : 'normal');
+    measure.setFontSize(size);
+    measure.splitTextToSize(block.text.trim(), 72).forEach(text => {
+      rows.push({ text, size, bold, center: block.align === 'center', invert: block.invert });
+    });
+  }
+  const heightOf = row => row.size * .45;
+  const height = Math.max(60, 12 + rows.reduce((sum, row) => sum + heightOf(row), 0));
+  const doc = new Pdf({ unit: 'mm', format: [80, height], compress: true });
+  let y = 6;
+  for (const row of rows) {
+    const h = heightOf(row);
+    doc.setFont('courier', row.bold ? 'bold' : 'normal');
+    doc.setFontSize(row.size);
+    if (row.invert) {
+      doc.setFillColor(0, 0, 0);
+      doc.rect(4, y - 0.5, 72, h + 0.6, 'F');
+      doc.setTextColor(255, 255, 255);
+    }
+    doc.text(row.text || ' ', row.center ? 40 : 4, y + h * .78, { align: row.center ? 'center' : 'left' });
+    doc.setTextColor(0, 0, 0);
+    y += h;
+  }
+  return doc.output('blob');
+}

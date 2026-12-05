@@ -8141,7 +8141,7 @@
         try {
           mantinePosLoading ||= Promise.all([
             ensureMantinePosCss(),
-            import('./pos-app/pos-app.js?v=20261205-boleta-logo')
+            import('./pos-app/pos-app.js?v=20261205-comanda-pdf')
           ]).then(([, mod]) => {
             mantinePosModule = mod;
             return mod;

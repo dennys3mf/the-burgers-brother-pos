@@ -5,7 +5,7 @@ import {
   thermalReceiptBlocks,
   thermalReceiptText,
 } from '../../../public/bixolon.js';
-import { receiptPdf } from '../../../public/receipt-pdf.js';
+import { comandaPdf, receiptPdf } from '../../../public/receipt-pdf.js';
 
 const BIXOLON_STORAGE_KEY = 'tbb_bixolon_cfg';
 
@@ -49,19 +49,27 @@ function ensureJsPdf() {
   return jsPdfLoadingPromise;
 }
 
-export async function downloadOrderPdf(order) {
+export async function downloadOrderPdf(order, mode = 'boleta') {
   const Pdf = await ensureJsPdf();
-  const issuedAt = order.deliveredAt || order.createdAt || '';
-  const safeOrder = {
-    ...order,
-    boletaNum: order.boletaNum || order.code || 'TICKET',
-  };
-  // receiptPdf returns a Blob (the legacy page shares it), so download it through a link.
-  const blob = receiptPdf(Pdf, safeOrder, issuedAt);
+  let blob;
+  let fileName;
+  if (mode === 'comanda') {
+    blob = comandaPdf(Pdf, thermalComandaBlocks(order));
+    fileName = `comanda-${order.code || 'pedido'}.pdf`;
+  } else {
+    const issuedAt = order.deliveredAt || order.createdAt || '';
+    const safeOrder = {
+      ...order,
+      boletaNum: order.boletaNum || order.code || 'TICKET',
+    };
+    // receiptPdf returns a Blob (the legacy page shares it), so download it through a link.
+    blob = receiptPdf(Pdf, safeOrder, issuedAt);
+    fileName = `${safeOrder.boletaNum}-${order.code || 'pedido'}.pdf`;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${safeOrder.boletaNum}-${order.code || 'pedido'}.pdf`;
+  a.download = fileName;
   document.body.appendChild(a);
   a.click();
   a.remove();

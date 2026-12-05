@@ -76,8 +76,8 @@ export function PrintOrderModal() {
 
   const handleDownloadPdf = async () => {
     try {
-      await downloadOrderPdf(printOrder);
-      notify('PDF generado', `Ticket de ${printOrder.code} descargado.`, 'teal');
+      await downloadOrderPdf(printOrder, tab);
+      notify('PDF generado', `${tab === 'comanda' ? 'Comanda' : 'Ticket'} de ${printOrder.code} descargado.`, 'teal');
     } catch (err) {
       notify('Error al generar PDF', err.message, 'red');
     }
