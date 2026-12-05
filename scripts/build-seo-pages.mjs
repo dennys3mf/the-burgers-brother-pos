@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { EXTRAS, MENU, WING_FLAVORS } from '../public/catalog.js';
 import { resolveProductIconRelPath } from '../public/menu-icons.js';
+import { productPhoto } from '../public/product-photos.js';
 
 const ORIGIN = 'https://theburgersbrother.com';
 const ACTIVE_ITEMS = MENU.filter(item => !item.retired);
@@ -10,6 +11,7 @@ const ACTIVE_ITEMS = MENU.filter(item => !item.retired);
 const ROUTES = [
   {
     slug: 'hamburguesas',
+    heroId: 'm6',
     navLabel: 'Hamburguesas',
     title: 'Hamburguesas en Socabaya | The Burgers Brother',
     description: 'Hamburguesas artesanales de asado de tira con papas nativas y pan brioche en Socabaya, Arequipa. Pide desde S/ 14.00 en local o delivery.',
@@ -33,6 +35,7 @@ const ROUTES = [
   },
   {
     slug: 'alitas',
+    heroId: 'm10',
     navLabel: 'Alitas y combos',
     title: 'Alitas y Combos en Socabaya | The Burgers Brother',
     description: 'Alitas crispy y combos de 6, 12, 18 y 24 alitas en 6 sabores en Socabaya, Arequipa. Con papas nativas desde S/ 15.00. Delivery WhatsApp.',
@@ -56,6 +59,7 @@ const ROUTES = [
   },
   {
     slug: 'salchipapas',
+    heroId: 'm23',
     navLabel: 'Salchipapas y broster',
     title: 'Salchipapas y Broster | The Burgers Brother Socabaya',
     description: 'Salchipapas con papas nativas, pollo broster, chanchipapa y salchipapa especial en Socabaya, Arequipa desde S/ 7.00. Lun–Sáb 15:00–22:00.',
@@ -75,6 +79,7 @@ const ROUTES = [
   },
   {
     slug: 'cocteles',
+    heroId: 'm32',
     navLabel: 'Cócteles y bebidas',
     title: 'Cócteles y Bebidas | The Burgers Brother Socabaya',
     description: 'Pisco Sour, Chilcano, Mojitos, Piña Colada, Ruleta Shot, frappes y jarras en Socabaya, Arequipa. Barra desde S/ 3.00. Lun–Sáb 15:00–22:00.',
@@ -93,6 +98,7 @@ const ROUTES = [
   },
   {
     slug: 'delivery',
+    heroId: 'm5',
     navLabel: 'Delivery y pedidos',
     title: 'Delivery en Socabaya | The Burgers Brother Arequipa',
     description: 'Pide delivery o para llevar en Socabaya, Arequipa. Hamburguesas, alitas, salchipapas y cócteles Lun–Sáb 15:00–22:00 por WhatsApp +51 958 656 930.',
@@ -140,29 +146,40 @@ function buildNavLinks(activeSlug) {
   return links.join('\n          ');
 }
 
+// Foto referencial del producto (public/product-photos.js) o, si no tiene, su icono dorado.
+function productMedia(item, { eager = false } = {}) {
+  const photo = productPhoto(item.id);
+  if (!photo) {
+    const iconPath = `/icons/svg-dorado/${resolveProductIconRelPath(item)}`;
+    return `<div class="seo-card-media is-icon"><img src="${esc(iconPath)}" alt="" width="64" height="64" loading="lazy" /></div>`;
+  }
+  const abs = value => value.replace(/\.\//g, '/');
+  return `<div class="seo-card-media"><img src="${esc(abs(photo.src))}" srcset="${esc(abs(photo.srcset))}" sizes="(min-width: 700px) 340px, 100vw" alt="${esc(item.name)} (foto referencial)" width="800" height="500" loading="${eager ? 'eager' : 'lazy'}" decoding="async" /></div>`;
+}
+
+function photoUrl(item) {
+  const photo = productPhoto(item.id);
+  return photo ? `${ORIGIN}${photo.src.slice(1)}` : null;
+}
+
 function renderProductsSection(route) {
   const sections = route.categories.map(categoryName => {
     let items = ACTIVE_ITEMS.filter(item => item.cat === categoryName);
     if (route.featuredLimitPerCategory) {
       items = items.slice(0, route.featuredLimitPerCategory);
     }
-    const cards = items.map(item => {
-      const iconPath = `/icons/svg-dorado/${resolveProductIconRelPath(item)}`;
-      return `
+    const cards = items.map(item => `
         <article class="seo-card">
-          <div>
-            <div class="seo-card-head">
-              <span class="seo-card-icon"><img src="${esc(iconPath)}" alt="${esc(item.name)}" width="30" height="30" loading="lazy" /></span>
-              <h3>${esc(item.name)}</h3>
-            </div>
+          ${productMedia(item)}
+          <div class="seo-card-body">
+            <h3>${esc(item.name)}</h3>
             <p>${esc(item.desc)}</p>
+            <div class="seo-card-foot">
+              <span class="seo-price">${money(item.price)}</span>
+              <a class="seo-card-link" href="${esc(route.ctaHref)}" aria-label="Pedir ${esc(item.name)} en la carta">Pedir</a>
+            </div>
           </div>
-          <div class="seo-card-foot">
-            <span class="seo-price">${money(item.price)}</span>
-            <a class="seo-card-link" href="${esc(route.ctaHref)}">Pedir en la carta →</a>
-          </div>
-        </article>`;
-    }).join('');
+        </article>`).join('');
     return `
       <section class="seo-section">
         <h2>${route.isDeliveryGuide ? `Destacados de ${esc(categoryName)}` : esc(categoryName)}</h2>
@@ -213,6 +230,7 @@ function renderSubPage(route) {
             '@type': 'MenuItem',
             name: item.name,
             description: item.desc,
+            ...(photoUrl(item) ? { image: photoUrl(item) } : {}),
             offers: {
               '@type': 'Offer',
               price: Number(item.price).toFixed(2),
@@ -276,14 +294,21 @@ function renderSubPage(route) {
   const faqHtml = `
       <section class="seo-section">
         <h2>Preguntas frecuentes</h2>
-        <div class="seo-info-grid">
-          ${route.faq.map(f => `
-          <article class="seo-info-box">
-            <h3>${esc(f.q)}</h3>
+        <div class="seo-faq">
+          ${route.faq.map((f, idx) => `
+          <details class="seo-faq-item"${idx === 0 ? ' open' : ''}>
+            <summary>${esc(f.q)}</summary>
             <p>${esc(f.a)}</p>
-          </article>`).join('')}
+          </details>`).join('')}
         </div>
       </section>`;
+
+  const minPrice = Math.min(...pageItems.map(item => Number(item.price)));
+  const heroItem = ACTIVE_ITEMS.find(item => item.id === route.heroId && productPhoto(item.id))
+    || pageItems.find(item => productPhoto(item.id));
+  const heroMedia = heroItem
+    ? `<div class="seo-hero-media">${productMedia(heroItem, { eager: true }).replace('sizes="(min-width: 700px) 340px, 100vw"', 'sizes="(min-width: 820px) 520px, 100vw" fetchpriority="high"')}</div>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -314,26 +339,31 @@ function renderSubPage(route) {
   <meta name="twitter:title" content="${esc(route.title)}" />
   <meta name="twitter:description" content="${esc(route.description)}" />
   <meta name="twitter:image" content="${ORIGIN}/og-cover.jpg" />
-  <link rel="stylesheet" href="/seo-pages.css?v=20261203-sitelinks-1" />
+  <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <link rel="stylesheet" href="/seo-pages.css?v=20261205-fotos" />
   <script type="application/ld+json">
 ${JSON.stringify(jsonLd, null, 2)}
   </script>
 </head>
 <body>
-  <div class="seo-wrap">
-    <header class="seo-topbar">
+  <header class="seo-topbar">
+    <div class="seo-topbar-inner">
       <a class="seo-brand" href="/">
-        <img src="/logo-burgers-brother.webp" alt="Logo The Burgers Brother" width="44" height="44" />
+        <img src="/logo-burgers-brother.webp" alt="Logo The Burgers Brother" width="40" height="40" />
         <span>
           The Burgers Brother
-          <span class="seo-brand-sub">Socabaya, Arequipa · Lun–Sáb 15:00 – 22:00</span>
+          <span class="seo-brand-sub">Socabaya, Arequipa</span>
         </span>
       </a>
-      <nav class="seo-nav" aria-label="Navegación de la carta">
-          ${buildNavLinks(route.slug)}
-      </nav>
-    </header>
+      <a class="seo-btn-primary seo-topbar-cta" href="${esc(route.ctaHref)}">Pedir ahora</a>
+    </div>
+    <nav class="seo-nav" aria-label="Navegación de la carta">
+        ${buildNavLinks(route.slug)}
+    </nav>
+  </header>
 
+  <div class="seo-wrap">
     <nav class="seo-breadcrumb" aria-label="Ruta de navegación">
       <a href="/">Inicio</a>
       <span aria-hidden="true">/</span>
@@ -342,15 +372,21 @@ ${JSON.stringify(jsonLd, null, 2)}
 
     <main>
       <section class="seo-hero">
-        <div>
+        <div class="seo-hero-copy">
           <p class="seo-kicker">${esc(route.kicker)}</p>
           <h1>${esc(route.h1)}</h1>
           <p>${esc(route.intro)}</p>
+          <ul class="seo-facts" aria-label="Datos rápidos">
+            <li><strong>Desde ${money(minPrice)}</strong></li>
+            <li>Lun–Sáb 15:00–22:00</li>
+            <li>Delivery y recojo</li>
+          </ul>
+          <div class="seo-cta-group">
+            <a class="seo-btn-primary" href="${esc(route.ctaHref)}">${esc(route.ctaLabel)}</a>
+            <a class="seo-btn-secondary" href="/">Abrir carta completa</a>
+          </div>
         </div>
-        <div class="seo-cta-group">
-          <a class="seo-btn-primary" href="${esc(route.ctaHref)}">${esc(route.ctaLabel)}</a>
-          <a class="seo-btn-secondary" href="/">Abrir carta completa</a>
-        </div>
+        ${heroMedia}
       </section>
 
       ${deliveryGuideHtml}
@@ -358,6 +394,7 @@ ${JSON.stringify(jsonLd, null, 2)}
       ${flavorsHtml}
       ${extrasHtml}
       ${faqHtml}
+      <p class="seo-photo-note">Fotos referenciales.</p>
     </main>
 
     <footer class="seo-footer">
@@ -370,6 +407,10 @@ ${JSON.stringify(jsonLd, null, 2)}
       </nav>
       <p class="seo-footer-meta">The Burgers Brother (The Burgers Brothers Aqp Sede Socabaya) · Av. José Carlos Mariátegui #201, 4 de octubre / Calle José Gálvez, Socabaya 04009, Arequipa, Perú · Lunes a sábado 15:00 – 22:00 (domingos cerrado).</p>
     </footer>
+  </div>
+
+  <div class="seo-sticky-cta">
+    <a class="seo-btn-primary" href="${esc(route.ctaHref)}">${esc(route.ctaLabel)} · desde ${money(minPrice)}</a>
   </div>
 </body>
 </html>

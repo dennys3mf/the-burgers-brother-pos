@@ -235,7 +235,7 @@ test('public QR Carta defaults and strict App Shell isolation remain preserved i
   assert.match(posUiCss, /\.pos-kpi-grid\.is-3\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /body:not\(\[data-staff-shell\]\)\s*\.pos-shell-chrome\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(publicCss, /body\[data-public-menu\]\s+\.carta-book-stage\s*\{[^}]*touch-action:\s*pan-x\s+pan-y\s+pinch-zoom;/s);
-  assert.match(html, /carta-publica\.css\?v=20261204-tipografia/);
+  assert.match(html, /carta-publica\.css\?v=20261205-fotos/);
   assert.match(html, /function createCartaPageTurn/);
   assert.match(html, /function playCartaPageTurn/);
   assert.match(html, /duration: 420/);
@@ -1068,7 +1068,7 @@ test('public storefront implements Dark Fast Casual Minimalist redesign with Exp
   assert.match(indexHtml, /clientCategory:\s*'Hamburguesas'/);
   assert.match(indexHtml, /<footer id="carta-public-footer"/);
   assert.match(indexHtml, /resolvePublicIllustrationPath/);
-  assert.match(indexHtml, /carta-publica\.css\?v=20261204-tipografia/);
+  assert.match(indexHtml, /carta-publica\.css\?v=20261205-fotos/);
   assert.match(indexHtml, /carta-publica-pedido\.css\?v=20261204-tipografia/);
 
   const iconMod = readFileSync(new URL('../public/carta-iconos-publicos.js', import.meta.url), 'utf8');

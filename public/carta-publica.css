@@ -1479,3 +1479,23 @@ body[data-public-menu] #client-menu-grid .carta-product-add.is-added {
   body[data-public-menu] #toast-container > div { animation: none; }
   body[data-public-menu] :is(.carta-mode-switch button, .carta-tracker-pill, .carta-nav-btn, .carta-sidebar-item, .carta-mobile-cat-pill, .carta-sheet-item, .carta-order-btn, .carta-product-card, .carta-product-add, .carta-mobile-nav button, .public-mobile-cart-cta, .carta-zoom-btn) { transition: none; }
 }
+
+/* Fotos referenciales de la carta (public/product-photos.js): llenan el marco en vez de encajar. */
+body[data-public-menu] .carta-product-icon.is-photo {
+  object-fit: cover;
+}
+
+.cust-icon-wrap.is-photo img {
+  object-fit: cover;
+  padding: 0;
+}
+
+.carta-photo-note { display: none; }
+
+body[data-public-menu] .carta-photo-note {
+  display: block;
+  margin: 12px 0 0;
+  font-size: 0.75rem;
+  color: var(--menu-muted);
+  text-align: center;
+}
