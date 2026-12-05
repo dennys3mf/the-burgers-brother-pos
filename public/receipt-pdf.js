@@ -17,13 +17,16 @@ export function receiptPdf(Pdf, order, issuedAt) {
   }
   const rule = () => lines.push({ rule: true });
   lines.push({ logo: true });
-  add('TICKET DE CONSUMO', { bold: true, center: true });
+  add('TICKET DE CONSUMO', { bold: true, center: true, size: 11 });
   add(order.boletaNum || order.code, { bold: true, center: true });
+  if (issuedAt) add(issuedAt, { center: true, size: 8 });
   rule();
-  add('Pedido: ' + order.code + ' (' + receiptOrigin(order) + ')');
+  add('Pedido', { right: order.code });
+  add('Tipo', { right: receiptOrigin(order) });
   if (order.customer) add('Cliente: ' + order.customer);
   if (order.channel === 'DELIVERY' && order.address) add('Dirección: ' + order.address);
-  if (issuedAt) add('Fecha: ' + issuedAt);
+  rule();
+  add('CANT  DESCRIPCIÓN', { right: 'IMPORTE', bold: true, size: 8 });
   rule();
   for (const item of order.items) {
     add(item.qty + ' × ' + item.name, { right: amount(item.qty * item.unitPrice) });
@@ -38,7 +41,7 @@ export function receiptPdf(Pdf, order, issuedAt) {
   rule();
   add('TOTAL', { right: amount(total), bold: true, size: 11 });
   const paid = order.paymentStatus === 'PAGADO';
-  add(paid ? 'Método: ' + order.paymentMethod : 'Pago pendiente');
+  add('Pago', { right: paid ? order.paymentMethod : 'PENDIENTE' });
   const received = Number(order.cashReceived);
   if (paid && order.paymentMethod === 'Efectivo' && Number.isFinite(received) && received > 0) {
     add('Recibido', { right: amount(received) });
@@ -68,7 +71,7 @@ export function receiptPdf(Pdf, order, issuedAt) {
     let y = 7;
     for (const row of rows) {
       if (row.logo) {
-        doc.addImage(receiptLogo, 'PNG', 16, y - 3, 48, 48 * 235 / 384);
+        doc.addImage(receiptLogo, 'PNG', 16, y - 3, 48, 48 * 230 / 384);
       } else if (row.rule) {
         doc.setDrawColor(0);
         doc.line(4, y - 1.5, 76, y - 1.5);

@@ -28,6 +28,7 @@ import {
   printOrderWithBixolon,
 } from '../services/printing.js';
 import { escapeHtml, money } from '../../../public/pos/views.js';
+import { receiptLogo } from '../../../public/receipt-logo.js';
 import { priceOrder } from '../../../public/order-pricing.js';
 import { cashChange, formatPen, fromCents, parseCents, QUICK_CASH_CENTS, toCents } from '../../../public/money.js';
 import { NoteCallout } from './PosUi.jsx';
@@ -46,6 +47,9 @@ export function PrintOrderModal() {
   }, [printOrder]);
 
   const previewText = useMemo(() => buildThermalPreviewText(printOrder, tab), [printOrder, tab]);
+  // The customer ticket starts with the logo; its text stand-in (first line) is not shown twice.
+  const showLogo = tab === 'boleta';
+  const previewBody = showLogo ? previewText.replace(/^[^\n]*\n/, '') : previewText;
 
   if (!printOrder) return null;
 
@@ -64,7 +68,10 @@ export function PrintOrderModal() {
   };
 
   const handleBrowserPrint = () => {
-    printBrowserHtml(`<pre style="white-space:pre-wrap;font-size:12px;">${escapeHtml(previewText)}</pre>`);
+    const logo = showLogo
+      ? `<img src="${receiptLogo}" alt="The Burgers Brother" style="display:block;width:60mm;max-width:100%;margin:0 auto 4px;">`
+      : '';
+    printBrowserHtml(`${logo}<pre style="white-space:pre-wrap;font-size:12px;margin:0;">${escapeHtml(previewBody)}</pre>`);
   };
 
   const handleDownloadPdf = async () => {
@@ -95,8 +102,15 @@ export function PrintOrderModal() {
           ]}
         />
         <Paper withBorder p="xs" className="pos-surface-subtle" mah={340} style={{ overflowY: 'auto' }}>
+          {showLogo && (
+            <img
+              src={receiptLogo}
+              alt="The Burgers Brother"
+              style={{ display: 'block', width: 192, maxWidth: '100%', margin: '4px auto 0', background: '#fff' }}
+            />
+          )}
           <Code id="mantine-print-area" block fz="xs" bg="transparent">
-            {previewText}
+            {previewBody}
           </Code>
         </Paper>
         <Group justify="flex-end" gap="xs" wrap="wrap">
