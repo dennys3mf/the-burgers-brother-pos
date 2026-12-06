@@ -19,7 +19,7 @@ import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
 import { orderStations, stationReady } from '../../../public/preparation.js';
 import { formatWingFlavors } from '../../../public/catalog.js';
-import { formatElapsedFromOrder, isPrepLate, orderElapsedRefMs, orderOriginText } from '../../../public/pos/views.js';
+import { formatElapsedFromOrder, isPrepLate, orderElapsedRefMs, orderOriginText, orderTitleText } from '../../../public/pos/views.js';
 import { EmptyState, ModuleHeader, NoteCallout, ToolbarCard } from '../components/PosUi.jsx';
 
 export function KitchenView() {
@@ -173,7 +173,7 @@ export function KitchenView() {
                   </Group>
 
                   <Title order={4} fz={16} fw={800} lh={1.3}>
-                    {orderOriginText(order)} · {order.customer}
+                    {orderTitleText(order)}
                   </Title>
 
                   {order.note && (

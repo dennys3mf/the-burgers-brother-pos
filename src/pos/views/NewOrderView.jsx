@@ -22,7 +22,7 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core';
-import { IconAdjustmentsHorizontal, IconMinus, IconPlus, IconSearch, IconSend, IconShoppingBag, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconCash, IconClockHour4, IconMinus, IconPlus, IconSearch, IconSend, IconShoppingBag, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
 import { EXTRAS, WING_FLAVORS, formatWingFlavors, normalizeWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
@@ -42,8 +42,11 @@ const CATEGORY_LABELS = {
 };
 const categoryLabel = c => (c === 'Todos' ? 'Todos' : CATEGORY_LABELS[c] || c);
 
-export function NewOrderView() {
-  const { catalog, syncNow, navigate, setSelectedOrderId, notify, triggerCue } = usePos();
+export function NewOrderView({ onOpenCollectFinish }) {
+  const { catalog, syncNow, navigate, setSelectedOrderId, notify, triggerCue, kitchenScreen, autoPrint } = usePos();
+  // Modo simple (sin cocina): the counter charges right here; Delivery keeps its own flow.
+  const simple = !kitchenScreen;
+  const [showOtherChannels, setShowOtherChannels] = useState(false);
   const [cat, setCat] = useState('Todos');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
@@ -189,10 +192,21 @@ export function NewOrderView() {
     [cart, totalTapers, apiChannel, channel, paymentMethod, payRef]
   );
 
+  // Modo simple: Mesa and Para llevar do not need a name; the ticket shows the table or «Para llevar».
+  const customerOptional = simple && (channel === 'MESA' || channel === 'RECOJO');
+  const quickCharge = simple && channel !== 'DELIVERY';
+  const customerName = () => customer.trim() || (customerOptional ? (channel === 'MESA' ? table : 'Para llevar') : '');
+
+  // "submit" = Enviar pedido (kitchen flow, Delivery); "charge" = Cobrar now; "later" = Cobrar después.
+  const submitMode = useRef('submit');
+
   const handleSubmit = async e => {
     e.preventDefault();
     if (!cart.length) return;
-    if (!customer.trim()) {
+    // Enter in a field counts as «Cobrar»: the payment dialog can still be closed to charge later.
+    const mode = quickCharge ? (submitMode.current === 'later' ? 'later' : 'charge') : 'submit';
+    submitMode.current = 'submit';
+    if (!customerName()) {
       notify('Nombre requerido', 'Ingresa el nombre del cliente.', 'red');
       return;
     }
@@ -215,7 +229,7 @@ export function NewOrderView() {
         table: channel === 'MESA' ? table : '-',
         takeaway: channel === 'MESA' ? takeaway : true,
         manualTapers: Math.max(0, Math.min(99, Number(manualTapers) || 0)),
-        customer: customer.trim(),
+        customer: customerName(),
         phone: channel === 'MESA' || isRappi ? '' : phone.trim(),
         address: channel === 'DELIVERY' ? address.trim() : '',
         ...(channel === 'DELIVERY' ? { location: { mode: 'manual' } } : {}),
@@ -231,9 +245,29 @@ export function NewOrderView() {
         })),
       };
       const res = await posApi.createAdminOrder(payload);
+      let approved = null;
+      if (mode !== 'submit' && res?.order?.id) {
+        // Same approval as «Proceder e imprimir» in Pedidos: discounts stock and the comanda goes to the chef.
+        try {
+          approved = (await posApi.approveOrder(res.order.id, { verifiedPayment: false }))?.order || null;
+        } catch (err) {
+          await syncNow({ force: true });
+          triggerCue('error');
+          notify('Pedido guardado sin comanda', `${res.order.code}: ${err.message} Termínalo desde Pedidos.`, 'red');
+          setSelectedOrderId(res.order.id);
+          navigate('pedidos');
+          return;
+        }
+      }
       await syncNow({ force: true });
       triggerCue('action-success');
-      notify('Pedido creado', `Orden ${res?.order?.code || ''} enviada correctamente.`, 'teal');
+      if (approved) {
+        autoPrint(approved, 'comanda');
+        if (mode === 'charge') onOpenCollectFinish?.(approved);
+        else notify('Pedido por cobrar', `${approved.code} quedó en Pedidos. Se imprimió la comanda.`, 'teal');
+      } else {
+        notify('Pedido creado', `Orden ${res?.order?.code || ''} enviada correctamente.`, 'teal');
+      }
       setCart([]);
       setCustomer('');
       setPhone('');
@@ -245,7 +279,8 @@ export function NewOrderView() {
       setShowTapers(false);
       setTakeaway(false);
       if (res?.order?.id) setSelectedOrderId(res.order.id);
-      navigate('pedidos');
+      // Modo simple stays on Nuevo pedido, ready for the next customer.
+      if (!approved) navigate('pedidos');
     } catch (err) {
       triggerCue('error');
       notify('No se pudo crear el pedido', err.message, 'red');
@@ -486,18 +521,36 @@ export function NewOrderView() {
               )}
             </Group>
 
-            {/* Recoger = pickup order without table. "Empacar" keeps the table but packs it to go (adds tápers). */}
+            {/* Recoger = pickup order without table. "Empacar" keeps the table but packs it to go (adds tápers).
+                Modo simple shows only the counter channels; Delivery and Rappi stay one tap away. */}
+            {simple && !showOtherChannels && (channel === 'MESA' || channel === 'RECOJO') ? (
+              <Box>
+                <SegmentedControl
+                  fullWidth
+                  value={channel}
+                  onChange={setChannel}
+                  data={[
+                    { label: 'Mesa', value: 'MESA' },
+                    { label: 'Para llevar', value: 'RECOJO' },
+                  ]}
+                />
+                <Button variant="subtle" color="gray" size="compact-sm" mt={6} onClick={() => setShowOtherChannels(true)}>
+                  Otros: Delivery · Rappi
+                </Button>
+              </Box>
+            ) : (
             <SegmentedControl
               fullWidth
               value={channel}
               onChange={setChannel}
               data={[
                 { label: 'Mesa', value: 'MESA' },
-                { label: 'Recoger', value: 'RECOJO' },
+                { label: simple ? 'Para llevar' : 'Recoger', value: 'RECOJO' },
                 { label: 'Delivery', value: 'DELIVERY' },
                 { label: 'Rappi', value: 'RAPPI' },
               ]}
             />
+            )}
 
             {channel === 'MESA' && (
               <Group grow align="center" wrap="nowrap">
@@ -518,14 +571,20 @@ export function NewOrderView() {
 
             <Stack gap="sm" mt="sm">
               <TextInput
-                label={isRappi ? 'Pedido Rappi' : 'Cliente'}
-                required
-                placeholder={isRappi ? 'Código o nombre del pedido en Rappi' : 'Nombre'}
+                label={isRappi ? 'Pedido Rappi' : customerOptional ? 'Cliente (opcional)' : 'Cliente'}
+                required={!customerOptional}
+                placeholder={
+                  isRappi
+                    ? 'Código o nombre del pedido en Rappi'
+                    : customerOptional
+                    ? `Si lo dejas vacío: «${channel === 'MESA' ? table : 'Para llevar'}»`
+                    : 'Nombre'
+                }
                 value={customer}
                 onChange={e => setCustomer(e.currentTarget.value)}
               />
 
-              {channel !== 'MESA' && !isRappi && (
+              {channel !== 'MESA' && !isRappi && !(simple && channel === 'RECOJO') && (
                 <TextInput
                   label={channel === 'DELIVERY' ? 'Teléfono o WhatsApp' : 'Teléfono (opcional)'}
                   required={channel === 'DELIVERY'}
@@ -616,9 +675,43 @@ export function NewOrderView() {
                 {money(pricing.total)}
               </Text>
             </Group>
+            {quickCharge ? (
+              <>
+                <Button
+                  type="submit"
+                  color="teal"
+                  size="md"
+                  h={52}
+                  loading={submitting}
+                  disabled={!cart.length}
+                  leftSection={<IconCash size={18} />}
+                  onClick={() => {
+                    submitMode.current = 'charge';
+                  }}
+                >
+                  Cobrar {money(pricing.total)}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="default"
+                  h={44}
+                  disabled={!cart.length || submitting}
+                  leftSection={<IconClockHour4 size={16} />}
+                  onClick={() => {
+                    submitMode.current = 'later';
+                  }}
+                >
+                  Cobrar después
+                </Button>
+                <Text size="xs" c="dimmed" ta="center">
+                  Las dos imprimen la comanda para el chef.
+                </Text>
+              </>
+            ) : (
             <Button type="submit" size="md" h={52} loading={submitting} disabled={!cart.length} leftSection={<IconSend size={17} />}>
               Enviar pedido
             </Button>
+            )}
           </Stack>
         </form>
       </aside>

@@ -131,7 +131,7 @@ export function PrintOrderModal() {
 
 
 export function PaymentConfirmModal({ mode, order, onClose }) {
-  const { syncNow, notify, triggerCue, setPrintOrder } = usePos();
+  const { syncNow, notify, triggerCue, setPrintOrder, kitchenScreen, autoPrint } = usePos();
   const [method, setMethod] = useState('Efectivo');
   const [received, setReceived] = useState('');
   const [digitalConfirmed, setDigitalConfirmed] = useState(false);
@@ -188,7 +188,10 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
         );
         if (res?.order?.boletaNum) {
           // Cash details come from the server's recalculation and only travel with this first print.
-          setPrintOrder({ ...res.order, cashReceived: res.cashReceived, cashChange: res.cashChange });
+          const printable = { ...res.order, cashReceived: res.cashReceived, cashChange: res.cashChange };
+          // Modo simple: the ticket prints by itself; with the kitchen screen it opens the preview as before.
+          if (!kitchenScreen) autoPrint(printable, 'boleta');
+          else setPrintOrder(printable);
         }
       }
       onClose();

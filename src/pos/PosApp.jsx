@@ -55,7 +55,7 @@ function PosWorkspace() {
       />
     );
   } else if (activeNavId === 'nuevo-pedido') {
-    content = <NewOrderView />;
+    content = <NewOrderView onOpenCollectFinish={openCollectFinish} />;
   } else if (activeNavId === 'cocina' || activeNavId === 'barra' || routeState.role === 'chef') {
     content = <KitchenView />;
   } else if (activeNavId === 'carta') {

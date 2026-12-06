@@ -7,6 +7,7 @@ import {
   orderDelayLevel,
   orderPaymentSummary,
   orderPrepStatus,
+  orderSimpleStatus,
   orderStationSplit,
   sortOrders,
 } from '../public/pos/order-board.js';
@@ -79,4 +80,13 @@ test('station progress shows only when stations differ', () => {
   const split = orderStationSplit(order('b', 'EN_COCINA', 4, { items, stationCompletedAt: { BARRA: ago(1) } }));
   assert.deepEqual(split.map(s => [s.label, s.ready]), [['Cocina', false], ['Barra', true]]);
   assert.deepEqual(orderStationSplit(order('c', 'EN_COCINA', 4, { items: [{ station: 'COCINA' }] })), []);
+});
+
+test('modo simple: open orders read Por cobrar or Cobrado · por entregar, never kitchen states', () => {
+  assert.equal(orderSimpleStatus({ status: 'EN_COCINA', paymentStatus: 'PENDIENTE' }).label, 'Por cobrar');
+  assert.equal(orderSimpleStatus({ status: 'LISTO_CHEF', paymentStatus: 'PENDIENTE' }).label, 'Por cobrar');
+  assert.equal(orderSimpleStatus({ status: 'EN_COCINA', paymentStatus: 'PAGADO' }).label, 'Cobrado · por entregar');
+  assert.equal(orderSimpleStatus({ status: 'ENTREGADO', paymentStatus: 'PAGADO' }).label, 'Terminado');
+  assert.equal(orderSimpleStatus({ status: 'POR_APROBAR', channel: 'MESA' }).label, 'Por aprobar');
+  assert.equal(orderSimpleStatus({ status: 'CANCELADO' }).label, 'Cancelado');
 });
