@@ -297,6 +297,12 @@ export function NewOrderView() {
                     Sabores: {formatWingFlavors(it.flavors)}
                   </Text>
                 )}
+                {it.fries && openSauces !== idx && noteSauces(it.note).length > 0 && (
+                  // Full list on its own line so it wraps instead of being cut inside the button.
+                  <Text size="xs" c="dimmed">
+                    Cremas: {noteSauces(it.note).join(', ')}
+                  </Text>
+                )}
               </Box>
               <Text size="sm" fw={700} className="pos-num" style={{ whiteSpace: 'nowrap' }}>
                 {money(it.unitPrice * it.qty)}
@@ -349,12 +355,18 @@ export function NewOrderView() {
                   leftSection={openSauces === idx || noteSauces(it.note).length ? null : <IconPlus size={14} />}
                   aria-expanded={openSauces === idx}
                   onClick={() => setOpenSauces(cur => (cur === idx ? null : idx))}
-                  styles={{ label: { maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' } }}
+                  aria-label={
+                    openSauces === idx
+                      ? undefined
+                      : noteSauces(it.note).length
+                      ? `Cambiar cremas: ${noteSauces(it.note).join(', ')}`
+                      : undefined
+                  }
                 >
                   {openSauces === idx
                     ? 'Listo'
                     : noteSauces(it.note).length
-                    ? `Cremas: ${noteSauces(it.note).join(', ')}`
+                    ? `Cremas (${noteSauces(it.note).length})`
                     : 'Cremas'}
                 </Button>
               )}
