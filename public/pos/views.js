@@ -128,8 +128,23 @@ export function formatOrderDateParts(order) {
 /**
  * Computes real operational counts and prioritized active orders from current POS state.
  */
+// Inicio is a summary of the current turno (15:00-22:00). An order created this long ago belongs to a
+// previous turno even when the midnight sweep carried it to today (late orders still in cocina at 00:00).
+// It stays in Pedidos, and the next midnight sweep settles it; Inicio and its counters leave it out.
+export const DASHBOARD_STALE_ORDER_HOURS = 12;
+
+export function isStaleActiveOrder(order, nowMs = Date.now()) {
+  const isoMs = Date.parse(order?.createdIso || '');
+  const createdMs = Number.isFinite(isoMs) ? isoMs : parseLimaDateTime(order?.createdAt);
+  if (!Number.isFinite(createdMs)) return false;
+  return nowMs - createdMs >= DASHBOARD_STALE_ORDER_HOURS * 3600 * 1000;
+}
+
 export function computeDashboardModel(state, { staffArea, activeShift, businessStatus, nowMs = Date.now() } = {}) {
-  const orders = state?.orders || [];
+  const allOrders = state?.orders || [];
+  const isActiveStatus = o => ['POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF'].includes(o.status);
+  const staleOrderCount = allOrders.filter(o => isActiveStatus(o) && isStaleActiveOrder(o, nowMs)).length;
+  const orders = allOrders.filter(o => !isActiveStatus(o) || !isStaleActiveOrder(o, nowMs));
   const pendingOrders = orders.filter(o => o.status === 'POR_APROBAR');
   const cookingOrders = orders.filter(o => o.status === 'EN_COCINA');
   const readyOrders = orders.filter(o => o.status === 'LISTO_CHEF');
@@ -165,6 +180,7 @@ export function computeDashboardModel(state, { staffArea, activeShift, businessS
     barraPending,
     readyCount: readyOrders.length,
     activeOrders,
+    staleOrderCount,
     lowStockCount,
     totalIngredients: ingredients.length,
     expectedCash,

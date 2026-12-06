@@ -1044,8 +1044,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261206-alitas/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261206-alitas/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261206-inicio-turno/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261206-inicio-turno/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
@@ -1168,4 +1168,25 @@ test('wing flavors are grouped per wing on tickets and comandas', async () => {
   const combos = MENU.filter(product => product.flavorsRequired > 0);
   assert.deepEqual(combos.map(product => product.flavorsRequired), [6, 12, 18, 24]);
   for (const combo of combos) assert.equal(withWingPicks({ ...combo, flavorsRequired: 2 }).flavorsRequired, combo.flavorsRequired);
+});
+
+test('dashboard leaves out active orders from a previous turno (created 12 h or more ago)', () => {
+  const nowMs = Date.parse('2026-12-06T01:30:00.000Z'); // 20:30 Lima
+  const model = computeDashboardModel({
+    orders: [
+      { id: 'n1', code: 'BB-N1', status: 'POR_APROBAR', total: 27, createdIso: '2026-12-06T01:17:00.000Z', items: [{ station: 'COCINA', qty: 1 }] },
+      { id: 'n2', code: 'BB-N2', status: 'EN_COCINA', total: 32, createdIso: '2026-12-06T01:05:00.000Z', items: [{ station: 'COCINA', qty: 1 }] },
+      { id: 'o1', code: 'BB-O1', status: 'LISTO_CHEF', total: 53, createdIso: '2026-12-05T05:04:00.000Z', items: [{ station: 'COCINA', qty: 1 }] },
+      { id: 'o2', code: 'BB-O2', status: 'LISTO_CHEF', total: 29, createdIso: '2026-12-05T02:03:00.000Z', items: [{ station: 'BARRA', qty: 1 }] },
+      { id: 'o3', code: 'BB-O3', status: 'EN_COCINA', total: 80, createdAt: '04/12/26, 10:12 p. m.', items: [{ station: 'COCINA', qty: 1 }] },
+      { id: 'd1', code: 'BB-D1', status: 'ENTREGADO', total: 10, createdIso: '2026-12-05T02:00:00.000Z', items: [] }
+    ],
+    ingredients: []
+  }, { staffArea: 'admin', nowMs });
+  assert.deepEqual(model.activeOrders.map(o => o.id), ['n1', 'n2']);
+  assert.equal(model.staleOrderCount, 3);
+  assert.equal(model.readyCount, 0);
+  assert.equal(model.cookingCount, 1);
+  assert.equal(model.cocinaPending, 1);
+  assert.equal(model.barraPending, 0);
 });
