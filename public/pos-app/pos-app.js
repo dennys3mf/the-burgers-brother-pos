@@ -35693,6 +35693,7 @@ function _8({ onOpenCollectFinish: e }) {
 					extras: [],
 					flavors: [],
 					fries: vy(e),
+					station: e.station,
 					note: ""
 				}];
 			});
@@ -35714,6 +35715,7 @@ function _8({ onOpenCollectFinish: e }) {
 			extras: e,
 			flavors: R,
 			fries: vy(L),
+			station: L.station,
 			note: vy(L) ? Sy(ce.trim(), ue) : ce.trim()
 		}]), ie(null);
 	}, Te = y === "RAPPI", Ee = Te ? "RECOJO" : y, De = !Te && (y === "DELIVERY" || y === "RECOJO" || y === "MESA" && C) ? k3(g) : 0, Oe = De + Math.max(0, T), ke = (0, v.useMemo)(() => A3(g, {

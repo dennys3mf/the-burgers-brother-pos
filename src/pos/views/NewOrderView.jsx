@@ -136,6 +136,8 @@ export function NewOrderView({ onOpenCollectFinish }) {
         extras: [],
         flavors: [],
         fries: productHasFries(product),
+        // The station decides the automatic tápers (one per kitchen unit), as on the server.
+        station: product.station,
         note: '',
       },
       ];
@@ -169,6 +171,7 @@ export function NewOrderView({ onOpenCollectFinish }) {
         extras: chosenExtras,
         flavors: customFlavors,
         fries: productHasFries(customProduct),
+        station: customProduct.station,
         note: productHasFries(customProduct) ? noteWithSauces(customNote.trim(), customSauces) : customNote.trim(),
       },
     ]);
