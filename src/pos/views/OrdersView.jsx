@@ -869,6 +869,9 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
                   <Button size="sm" variant="default" leftSection={<IconTrash size={14} />} onClick={() => setSelectMode(true)}>
                     Limpiar
                   </Button>
+                  {/* Modo simple keeps the list short: no sort or delay settings to think about. */}
+                  {kitchenScreen && (
+                    <>
                   <Select
                     size="sm"
                     w={150}
@@ -880,6 +883,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
                     allowDeselect={false}
                   />
                   {delaySettings}
+                    </>
+                  )}
                 </Group>
                 )}
               </Group>

@@ -3407,6 +3407,145 @@ html[data-staff-loading] #staff-loading {
   }
 }
 
+/* Login 2026-12-06: brand panel beside the form on wide screens; compact single column on phones. */
+.staff-login-page {
+  background:
+    radial-gradient(60rem 40rem at 18% 30%, rgb(244 189 58 / 9%), transparent 60%),
+    radial-gradient(40rem 30rem at 90% 100%, rgb(244 189 58 / 5%), transparent 60%),
+    var(--login-bg);
+}
+.staff-login-shell {
+  display: grid;
+  width: 100%;
+  max-width: 980px;
+  margin: auto;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 40px;
+}
+.staff-login-hero { display: none; }
+.staff-login-sub {
+  margin: 6px 0 0;
+  color: var(--login-text-secondary);
+  font-size: 14px;
+  line-height: 1.35;
+}
+@media (min-width: 900px) {
+  .staff-login-shell { grid-template-columns: minmax(0, 1fr) 440px; }
+  .staff-login-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 8px 8px 8px 0;
+  }
+  .staff-login-hero::before {
+    /* Sun rays from the logo, kept very faint so the form stays the focus. */
+    content: '';
+    position: absolute;
+    left: -40px;
+    top: -60px;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, rgb(244 189 58 / 10%) 0deg 6deg, transparent 6deg 18deg);
+    -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
+    mask: radial-gradient(circle, #000 30%, transparent 70%);
+    pointer-events: none;
+  }
+  .staff-login-hero-logo {
+    position: relative;
+    width: 168px;
+    height: 168px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 6px rgb(244 189 58 / 14%), 0 24px 48px -20px rgb(0 0 0 / 70%);
+  }
+  .staff-login-hero-name {
+    margin: 28px 0 0;
+    color: var(--login-text);
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .staff-login-hero-tag {
+    margin: 10px 0 0;
+    max-width: 26ch;
+    color: var(--login-text-secondary);
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  .staff-login-hero-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .staff-login-hero-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px 7px 7px;
+    border: 1px solid var(--login-border);
+    border-radius: 999px;
+    background: rgb(26 27 24 / 70%);
+    color: var(--login-text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .staff-login-hero-steps span {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--login-primary);
+    color: var(--login-primary-ink);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  /* The panel already shows the logo; the form card starts with its title. */
+  .staff-login-card .staff-login-logo,
+  .staff-login-card .staff-login-head-sep,
+  .staff-login-card .staff-login-eyebrow { display: none; }
+  .staff-login-card .staff-login-heading { margin-bottom: 24px; }
+  .staff-login-card { padding: 36px; }
+}
+@media (max-width: 899px) {
+  .staff-login-shell { max-width: 440px; }
+}
+/* Phones: the public site's main padding rule must not strip the card padding. */
+@media (max-width: 767px), (max-height: 500px) {
+  body.staff-login-page main.staff-login-card {
+    padding: 28px 22px 24px;
+  }
+}
+@media (max-width: 440px) {
+  body.staff-login-page main.staff-login-card {
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .staff-login-card .staff-login-heading {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .staff-login-card .staff-login-head-sep { display: none; }
+  .staff-login-card .staff-login-logo {
+    width: 96px;
+    height: 96px;
+    box-shadow: 0 0 0 5px rgb(244 189 58 / 14%);
+  }
+  .staff-login-submit { min-height: 56px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .staff-icon-spin { animation: none; }
   .staff-role-trigger,

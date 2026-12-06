@@ -211,6 +211,8 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
       title={
         isDeliveryVerify
           ? `Confirmar pago · ${order.code}`
+          : finishOnPay && !kitchenScreen
+          ? `Cobrar · ${order.customer || order.code}`
           : `${finishOnPay ? 'Cobrar y terminar' : 'Cobrar pedido'} · ${order.code}`
       }
       size="md"
@@ -374,7 +376,13 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
               Volver
             </Button>
             <Button type="submit" color="teal" h={44} loading={saving} disabled={!canConfirm} leftSection={<IconCheck size={16} />}>
-              {isDeliveryVerify ? 'Confirmar pago' : finishOnPay ? 'Cobrar y terminar' : 'Cobrar pedido'}
+              {isDeliveryVerify
+                ? 'Confirmar pago'
+                : finishOnPay && !kitchenScreen
+                ? `Cobrar ${formatPen(dueCents)}`
+                : finishOnPay
+                ? 'Cobrar y terminar'
+                : 'Cobrar pedido'}
             </Button>
           </Group>
         </Stack>

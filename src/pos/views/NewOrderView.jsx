@@ -524,20 +524,16 @@ export function NewOrderView({ onOpenCollectFinish }) {
             {/* Recoger = pickup order without table. "Empacar" keeps the table but packs it to go (adds tápers).
                 Modo simple shows only the counter channels; Delivery and Rappi stay one tap away. */}
             {simple && !showOtherChannels && (channel === 'MESA' || channel === 'RECOJO') ? (
-              <Box>
-                <SegmentedControl
-                  fullWidth
-                  value={channel}
-                  onChange={setChannel}
-                  data={[
-                    { label: 'Mesa', value: 'MESA' },
-                    { label: 'Para llevar', value: 'RECOJO' },
-                  ]}
-                />
-                <Button variant="subtle" color="gray" size="compact-sm" mt={6} onClick={() => setShowOtherChannels(true)}>
-                  Otros: Delivery · Rappi
-                </Button>
-              </Box>
+              <SegmentedControl
+                fullWidth
+                value={channel}
+                onChange={v => (v === 'OTROS' ? setShowOtherChannels(true) : setChannel(v))}
+                data={[
+                  { label: 'Mesa', value: 'MESA' },
+                  { label: 'Para llevar', value: 'RECOJO' },
+                  { label: 'Delivery / Rappi', value: 'OTROS' },
+                ]}
+              />
             ) : (
             <SegmentedControl
               fullWidth
@@ -552,7 +548,21 @@ export function NewOrderView({ onOpenCollectFinish }) {
             />
             )}
 
-            {channel === 'MESA' && (
+            {channel === 'MESA' && simple && (
+              // Modo simple: the tables are big buttons, one tap instead of opening a list.
+              <Stack gap={6}>
+                <SegmentedControl
+                  fullWidth
+                  aria-label="Mesa"
+                  value={table}
+                  onChange={setTable}
+                  data={['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Mesa 5', 'Mesa 6'].map(t => ({ label: t.replace('Mesa ', 'M'), value: t }))}
+                  className="pos-table-picker"
+                />
+                <Switch size="sm" label="Empacar para llevar" checked={takeaway} onChange={e => setTakeaway(e.currentTarget.checked)} />
+              </Stack>
+            )}
+            {channel === 'MESA' && !simple && (
               <Group grow align="center" wrap="nowrap">
                 <Select
                   aria-label="Mesa"

@@ -1480,3 +1480,11 @@ body[data-mantine-pos] {
 .pos-sidenav-more:disabled {
   cursor: default;
 }
+
+/* Modo simple: table picker with large touch targets. */
+.pos-table-picker .mantine-SegmentedControl-label {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}

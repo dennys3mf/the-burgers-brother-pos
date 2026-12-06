@@ -31332,7 +31332,7 @@ function O6({ mode: e, order: t, onClose: n }) {
 	return /* @__PURE__ */ (0, V.jsx)(Qg, {
 		opened: !!t,
 		onClose: h ? () => {} : n,
-		title: y ? `Confirmar pago · ${t.code}` : `${b ? "Cobrar y terminar" : "Cobrar pedido"} · ${t.code}`,
+		title: y ? `Confirmar pago · ${t.code}` : b && !s ? `Cobrar · ${t.customer || t.code}` : `${b ? "Cobrar y terminar" : "Cobrar pedido"} · ${t.code}`,
 		size: "md",
 		children: /* @__PURE__ */ (0, V.jsx)("form", {
 			onSubmit: (e) => {
@@ -31547,7 +31547,7 @@ function O6({ mode: e, order: t, onClose: n }) {
 							loading: h,
 							disabled: !D,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(z2, { size: 16 }),
-							children: y ? "Confirmar pago" : b ? "Cobrar y terminar" : "Cobrar pedido"
+							children: y ? "Confirmar pago" : b && !s ? `Cobrar ${F3(S)}` : b ? "Cobrar y terminar" : "Cobrar pedido"
 						})]
 					})
 				]
@@ -33020,26 +33020,22 @@ function eb({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 						}) : /* @__PURE__ */ (0, V.jsxs)(G, {
 							gap: 6,
 							wrap: "nowrap",
-							children: [
-								/* @__PURE__ */ (0, V.jsx)(q, {
-									size: "sm",
-									variant: "default",
-									leftSection: /* @__PURE__ */ (0, V.jsx)(j4, { size: 14 }),
-									onClick: () => E(!0),
-									children: "Limpiar"
-								}),
-								/* @__PURE__ */ (0, V.jsx)(W1, {
-									size: "sm",
-									w: 150,
-									"aria-label": "Ordenar pedidos",
-									leftSection: /* @__PURE__ */ (0, V.jsx)(N2, { size: 14 }),
-									value: ue,
-									onChange: (e) => e && de(e),
-									data: W6,
-									allowDeselect: !1
-								}),
-								Me
-							]
+							children: [/* @__PURE__ */ (0, V.jsx)(q, {
+								size: "sm",
+								variant: "default",
+								leftSection: /* @__PURE__ */ (0, V.jsx)(j4, { size: 14 }),
+								onClick: () => E(!0),
+								children: "Limpiar"
+							}), m && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(W1, {
+								size: "sm",
+								w: 150,
+								"aria-label": "Ordenar pedidos",
+								leftSection: /* @__PURE__ */ (0, V.jsx)(N2, { size: 14 }),
+								value: ue,
+								onChange: (e) => e && de(e),
+								data: W6,
+								allowDeselect: !1
+							}), Me] })]
 						})]
 					}), /* @__PURE__ */ (0, V.jsx)(W, {
 						role: "list",
@@ -36048,25 +36044,25 @@ function _8({ onOpenCollectFinish: e }) {
 										children: "Vaciar"
 									})]
 								}),
-								l && !u && (y === "MESA" || y === "RECOJO") ? /* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsx)(H1, {
+								l && !u && (y === "MESA" || y === "RECOJO") ? /* @__PURE__ */ (0, V.jsx)(H1, {
 									fullWidth: !0,
 									value: y,
-									onChange: b,
-									data: [{
-										label: "Mesa",
-										value: "MESA"
-									}, {
-										label: "Para llevar",
-										value: "RECOJO"
-									}]
-								}), /* @__PURE__ */ (0, V.jsx)(q, {
-									variant: "subtle",
-									color: "gray",
-									size: "compact-sm",
-									mt: 6,
-									onClick: () => d(!0),
-									children: "Otros: Delivery · Rappi"
-								})] }) : /* @__PURE__ */ (0, V.jsx)(H1, {
+									onChange: (e) => e === "OTROS" ? d(!0) : b(e),
+									data: [
+										{
+											label: "Mesa",
+											value: "MESA"
+										},
+										{
+											label: "Para llevar",
+											value: "RECOJO"
+										},
+										{
+											label: "Delivery / Rappi",
+											value: "OTROS"
+										}
+									]
+								}) : /* @__PURE__ */ (0, V.jsx)(H1, {
 									fullWidth: !0,
 									value: y,
 									onChange: b,
@@ -36089,7 +36085,33 @@ function _8({ onOpenCollectFinish: e }) {
 										}
 									]
 								}),
-								y === "MESA" && /* @__PURE__ */ (0, V.jsxs)(G, {
+								y === "MESA" && l && /* @__PURE__ */ (0, V.jsxs)(r0, {
+									gap: 6,
+									children: [/* @__PURE__ */ (0, V.jsx)(H1, {
+										fullWidth: !0,
+										"aria-label": "Mesa",
+										value: x,
+										onChange: S,
+										data: [
+											"Mesa 1",
+											"Mesa 2",
+											"Mesa 3",
+											"Mesa 4",
+											"Mesa 5",
+											"Mesa 6"
+										].map((e) => ({
+											label: e.replace("Mesa ", "M"),
+											value: e
+										})),
+										className: "pos-table-picker"
+									}), /* @__PURE__ */ (0, V.jsx)(u0, {
+										size: "sm",
+										label: "Empacar para llevar",
+										checked: C,
+										onChange: (e) => w(e.currentTarget.checked)
+									})]
+								}),
+								y === "MESA" && !l && /* @__PURE__ */ (0, V.jsxs)(G, {
 									grow: !0,
 									align: "center",
 									wrap: "nowrap",
