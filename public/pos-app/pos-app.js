@@ -35650,6 +35650,11 @@ function u8() {
 								size: "xs",
 								c: "dimmed",
 								children: ["Sabores: ", hy(e.flavors)]
+							}),
+							e.fries && z !== t && by(e.note).length > 0 && /* @__PURE__ */ (0, V.jsxs)(K, {
+								size: "xs",
+								c: "dimmed",
+								children: ["Cremas: ", by(e.note).join(", ")]
 							})
 						]
 					}), /* @__PURE__ */ (0, V.jsx)(K, {
@@ -35714,12 +35719,8 @@ function u8() {
 							leftSection: z === t || by(e.note).length ? null : /* @__PURE__ */ (0, V.jsx)(p4, { size: 14 }),
 							"aria-expanded": z === t,
 							onClick: () => fe((e) => e === t ? null : t),
-							styles: { label: {
-								maxWidth: 150,
-								overflow: "hidden",
-								textOverflow: "ellipsis"
-							} },
-							children: z === t ? "Listo" : by(e.note).length ? `Cremas: ${by(e.note).join(", ")}` : "Cremas"
+							"aria-label": z === t ? void 0 : by(e.note).length ? `Cambiar cremas: ${by(e.note).join(", ")}` : void 0,
+							children: z === t ? "Listo" : by(e.note).length ? `Cremas (${by(e.note).length})` : "Cremas"
 						})
 					]
 				})
