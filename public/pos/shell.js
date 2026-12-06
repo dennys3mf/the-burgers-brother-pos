@@ -110,8 +110,22 @@ export const NAV_GROUPS = [
   { id: 'sistema', label: 'Sistema', items: ['asistencia', 'configuracion', 'roles'] }
 ];
 
-export function getNavGroups(staffArea, { exclude = [] } = {}) {
-  return NAV_GROUPS
+/**
+ * Modo simple (sin cocina): only the daily destinations stay in view; everything else
+ * goes into a collapsible «Más» group. Nothing is removed, only regrouped.
+ */
+export const SIMPLE_NAV_GROUPS = [
+  { id: 'operacion', label: 'Operación', items: ['inicio', 'pedidos', 'caja'] },
+  {
+    id: 'mas',
+    label: 'Más',
+    collapsible: true,
+    items: ['carta', 'qr', 'inventario', 'kardex', 'proveedores', 'asistencia', 'configuracion', 'roles', 'cocina', 'barra', 'terminados']
+  }
+];
+
+export function getNavGroups(staffArea, { exclude = [], simple = false } = {}) {
+  return (simple ? SIMPLE_NAV_GROUPS : NAV_GROUPS)
     .map(group => ({
       ...group,
       items: group.items

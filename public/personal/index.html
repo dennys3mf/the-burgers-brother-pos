@@ -9,10 +9,21 @@
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/fonts/fonts.css" />
-  <link rel="stylesheet" href="../brand.css?v=20261205-login-autofill">
+  <link rel="stylesheet" href="../brand.css?v=20261206-login-hero">
   <script type="module" src="./login.js?v=20261127m"></script>
 </head>
 <body class="staff-login-page">
+  <div class="staff-login-shell">
+  <aside class="staff-login-hero" aria-hidden="true">
+    <img class="staff-login-hero-logo" src="../logo-burgers-brother.webp" width="168" height="168" alt="">
+    <p class="staff-login-hero-name">The Burgers Brother</p>
+    <p class="staff-login-hero-tag">Pedido, cobro y comanda en un solo lugar.</p>
+    <ul class="staff-login-hero-steps">
+      <li><span>1</span>Toma el pedido</li>
+      <li><span>2</span>Cobra</li>
+      <li><span>3</span>La comanda sale sola</li>
+    </ul>
+  </aside>
   <main class="staff-login-card">
     <header class="staff-login-heading">
       <img class="staff-login-logo" src="../logo-burgers-brother.webp" width="88" height="88" alt="The Burgers Brother">
@@ -20,6 +31,7 @@
       <div class="staff-login-brand-copy">
         <p class="staff-login-eyebrow">The Burgers Brother</p>
         <h1>Acceso al POS</h1>
+        <p class="staff-login-sub">Elige tu perfil e ingresa tu clave.</p>
       </div>
     </header>
 
@@ -72,5 +84,6 @@
       <span class="staff-return-label">Volver a la carta digital</span>
     </a>
   </main>
+  </div>
 </body>
 </html>

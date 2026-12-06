@@ -49,6 +49,17 @@ export function orderOriginText(order) {
   return `${order.table || 'Mesa'}${order.takeaway ? ' · Para llevar' : ''}`;
 }
 
+/**
+ * Origin plus customer for lists. Modo simple saves the table (or «Para llevar») as the customer
+ * when no name is typed, so the name is left out when it would only repeat the origin.
+ */
+export function orderTitleText(order) {
+  const origin = orderOriginText(order);
+  const customer = String(order?.customer || '').trim();
+  if (!customer || customer === order?.table || customer === 'Para llevar') return origin;
+  return `${origin} · ${customer}`;
+}
+
 export function extractMapsUrl(address) {
   const match = String(address || '').match(/https:\/\/maps\.google\.com\/\?q=-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?/);
   return match ? match[0] : '';

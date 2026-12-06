@@ -1102,9 +1102,12 @@ test('Trabajar sin cocina: the setting is shared, Terminar closes orders and Cob
   const admin = await signInAdmin();
   const settings = async () => (await (await call('/api/state', { cookie: admin })).json()).state.settings;
 
-  assert.deepEqual(await settings(), { kitchenScreen: true });
+  // Modo simple (sin cocina) is the default until the admin turns the kitchen screen on.
+  assert.deepEqual(await settings(), { kitchenScreen: false });
   assert.equal((await call('/api/settings', { method: 'PUT', cookie: admin, body: { kitchenScreen: 'no' } })).status, 400);
-  assert.equal((await call('/api/settings', { method: 'PUT', body: { kitchenScreen: false } })).status, 401);
+  assert.equal((await call('/api/settings', { method: 'PUT', body: { kitchenScreen: true } })).status, 401);
+  assert.equal((await call('/api/settings', { method: 'PUT', cookie: admin, body: { kitchenScreen: true } })).status, 200);
+  assert.deepEqual(await settings(), { kitchenScreen: true });
   assert.equal((await call('/api/settings', { method: 'PUT', cookie: admin, body: { kitchenScreen: false } })).status, 200);
   assert.deepEqual(await settings(), { kitchenScreen: false });
 

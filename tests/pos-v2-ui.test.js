@@ -1044,8 +1044,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261206-inicio-turno/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261206-inicio-turno/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261206-modo-simple/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261206-modo-simple/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
@@ -1139,6 +1139,17 @@ test('side navigation: four groups, Nuevo pedido as primary action, compact rail
 
   const chefIds = getNavGroups('chef', { exclude: ['terminados'] }).flatMap(g => g.items.map(i => i.id));
   assert.deepEqual(chefIds, ['inicio', 'cocina', 'barra', 'carta', 'configuracion']);
+
+  // Modo simple: Inicio, Pedidos y Caja in view; every other admin module still reachable under «Más».
+  const simple = getNavGroups('admin', { exclude: ['cocina', 'barra'], simple: true });
+  assert.deepEqual(simple.map(g => g.id), ['operacion', 'mas']);
+  assert.deepEqual(simple[0].items.map(i => i.id), ['inicio', 'pedidos', 'caja']);
+  assert.equal(simple[1].collapsible, true);
+  assert.deepEqual(
+    [...simple.flatMap(g => g.items.map(i => i.id))].sort(),
+    allAdminIds.filter(id => !['cocina', 'barra'].includes(id)).sort(),
+    'simple mode regroups modules without dropping any'
+  );
 
   assert.equal(navBadgeTone('pedidos'), 'red');
   assert.equal(navBadgeTone('cocina'), 'orange');

@@ -29,6 +29,7 @@ import {
   IconWallet,
   IconNote,
   IconAlertTriangle,
+  IconCash,
 } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
@@ -39,14 +40,21 @@ import {
   getOrderStatusMeta,
   money,
   orderOriginText,
+  orderTitleText,
 } from '../../../public/pos/views.js';
 import { orderStations } from '../../../public/preparation.js';
+import { orderSimpleStatus } from '../../../public/pos/order-board.js';
 import { EmptyState, KpiStatCard, ModuleHeader, NoteCallout, TONE_COLOR } from '../components/PosUi.jsx';
 
-export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
-  const { state, staffArea, activeShift, businessStatus, nowMs, navigate, setSelectedOrderId, syncNow, notify, triggerCue } =
+export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectFinish }) {
+  const { state, staffArea, activeShift, businessStatus, nowMs, navigate, setSelectedOrderId, syncNow, notify, triggerCue, kitchenScreen } =
     usePos();
   const isAdmin = staffArea === 'admin';
+  // Modo simple (sin cocina): no kitchen counters or states, only what is left to charge.
+  const simple = isAdmin && !kitchenScreen;
+  const statusMeta = order => (simple ? orderSimpleStatus(order) : getOrderStatusMeta(order));
+  const simpleCollect = order =>
+    simple && order.status === 'EN_COCINA' && order.paymentStatus !== 'PAGADO' && !order.paymentRef && order.channel !== 'DELIVERY';
   const [deliveringId, setDeliveringId] = useState('');
   const pendingReview = isAdmin ? state?.pendingReview || [] : [];
   const pendingReviewTotal = pendingReview.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
@@ -74,7 +82,41 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
     navigate('pedidos');
   };
 
-  const kpiCards = isAdmin
+  const unpaidCount = model.activeOrders.filter(o => o.status !== 'POR_APROBAR' && o.paymentStatus !== 'PAGADO').length;
+  const finishedToday = (state?.orders || []).filter(
+    o => o.status === 'ENTREGADO' && (!businessStatus?.businessDate || o.businessDate === businessStatus.businessDate)
+  ).length;
+  const kpiCards = simple
+    ? [
+        {
+          label: 'Por cobrar',
+          value: unpaidCount,
+          hint: unpaidCount > 0 ? 'Pedidos sin cobrar' : 'Todo cobrado',
+          tone: unpaidCount > 0 ? 'warning' : undefined,
+          color: unpaidCount > 0 ? 'orange' : 'gray',
+          icon: IconCash,
+          onClick: () => navigate('pedidos'),
+        },
+        // Only while a QR or delivery order waits, so the phone keeps two readable cards.
+        model.pendingCount > 0 && {
+          label: 'Por aprobar',
+          value: model.pendingCount,
+          hint: model.pendingCount > 0 ? 'Pedidos por QR o delivery' : 'Sin pendientes',
+          tone: model.pendingCount > 0 ? 'error' : undefined,
+          color: model.pendingCount > 0 ? 'red' : 'gray',
+          icon: IconBellRinging,
+          onClick: () => navigate('pedidos'),
+        },
+        {
+          label: 'Terminados hoy',
+          value: finishedToday,
+          hint: 'Cobrados y entregados',
+          color: finishedToday > 0 ? 'teal' : 'gray',
+          icon: IconCheck,
+          onClick: () => navigate('pedidos'),
+        },
+      ].filter(Boolean)
+    : isAdmin
     ? [
         {
           label: 'Por aprobar',
@@ -192,7 +234,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
         </Alert>
       )}
 
-      <SimpleGrid cols={{ base: 2, md: isAdmin ? 4 : 2 }} spacing={{ base: 'sm', sm: 'md' }}>
+      <SimpleGrid cols={{ base: 2, md: simple ? kpiCards.length : isAdmin ? 4 : 2 }} spacing={{ base: 'sm', sm: 'md' }}>
         {kpiCards.map(card => (
           <KpiStatCard
             key={card.label}
@@ -248,7 +290,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
               <>
                 <Stack hiddenFrom="sm" gap="xs" className="pos-well">
                   {visibleOrders.map(order => {
-                    const st = getOrderStatusMeta(order);
+                    const st = statusMeta(order);
                     const toneColor = TONE_COLOR[st.tone] || 'brandGold';
                     const dataTone =
                       st.tone === 'error'
@@ -261,7 +303,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                     const dateInfo = formatOrderDateParts(order);
                     const elapsed = formatElapsedFromOrder(order, nowMs) || '—';
                     const isPendingDelivery = isAdmin && order.status === 'POR_APROBAR' && order.channel === 'DELIVERY';
-                    const isReadyUnpaid = isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus !== 'PAGADO';
+                    const isReadyUnpaid = (isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus !== 'PAGADO') || simpleCollect(order);
                     const isReadyPaid = isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus === 'PAGADO';
                     const itemNotes = (order.items || [])
                       .filter(it => it && it.note)
@@ -277,7 +319,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                         <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
                           <Box style={{ flex: 1, minWidth: 0 }}>
                             <Text size="sm" fw={700} lh={1.25} truncate>
-                              {orderOriginText(order)} · {order.customer || 'Cliente'}
+                              {orderTitleText(order)}
                             </Text>
                             <Group gap={6} mt={3} wrap="nowrap">
                               <Text size="xs" c="dimmed" className="pos-mono" truncate>
@@ -331,7 +373,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                               Confirmar pago
                             </Button>
                           ) : isReadyUnpaid ? (
-                            <Button size="xs" h={34} color="teal" variant="light" onClick={() => onOpenCollect(order)}>
+                            <Button size="xs" h={34} color="teal" variant="light" onClick={() => (simpleCollect(order) ? onOpenCollectFinish(order) : onOpenCollect(order))}>
                               Cobrar
                             </Button>
                           ) : isReadyPaid ? (
@@ -380,12 +422,12 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                       </Table.Thead>
                       <Table.Tbody>
                         {visibleOrders.map(order => {
-                          const st = getOrderStatusMeta(order);
+                          const st = statusMeta(order);
                           const toneColor = TONE_COLOR[st.tone] || 'brandGold';
                           const dateInfo = formatOrderDateParts(order);
                           const elapsed = formatElapsedFromOrder(order, nowMs) || '—';
                           const isPendingDelivery = isAdmin && order.status === 'POR_APROBAR' && order.channel === 'DELIVERY';
-                          const isReadyUnpaid = isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus !== 'PAGADO';
+                          const isReadyUnpaid = (isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus !== 'PAGADO') || simpleCollect(order);
                           const isReadyPaid = isAdmin && order.status === 'LISTO_CHEF' && order.paymentStatus === 'PAGADO';
                           const itemNotes = (order.items || [])
                             .filter(it => it && it.note)
@@ -447,7 +489,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                                     Confirmar pago
                                   </Button>
                                 ) : isReadyUnpaid ? (
-                                  <Button size="xs" color="teal" variant="light" onClick={() => onOpenCollect(order)}>
+                                  <Button size="xs" color="teal" variant="light" onClick={() => (simpleCollect(order) ? onOpenCollectFinish(order) : onOpenCollect(order))}>
                                     Cobrar
                                   </Button>
                                 ) : isReadyPaid ? (

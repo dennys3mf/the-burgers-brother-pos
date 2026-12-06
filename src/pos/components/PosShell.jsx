@@ -164,7 +164,11 @@ export function PosShell({ children }) {
   const isAdmin = staffArea === 'admin';
   // "Trabajar sin cocina" hides the Cocina/Barra screens for Admin; the chef login keeps them.
   const hiddenStations = isAdmin && !kitchenScreen ? ['cocina', 'barra'] : [];
-  const navGroups = getNavGroups(staffArea || 'admin', { exclude: ['terminados', ...hiddenStations] });
+  // Modo simple: Inicio, Pedidos y Caja a la vista; the rest waits in «Más» (desktop sidebar only).
+  const navGroups = getNavGroups(staffArea || 'admin', {
+    exclude: ['terminados', ...hiddenStations],
+    simple: isAdmin && !kitchenScreen,
+  });
   const primaryAction = getPrimaryNavAction(staffArea || 'admin');
   const mobileBottomItems = getMobileBottomItems(staffArea || 'admin');
   // The Más drawer lists every destination that is not already in the bottom bar, with the same groups.

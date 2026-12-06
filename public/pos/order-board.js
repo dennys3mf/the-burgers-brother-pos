@@ -63,6 +63,18 @@ export function orderPrepStatus(order) {
 }
 
 /**
+ * Modo simple (sin cocina): there is no preparation step to show, so an open order
+ * only says whether it still has to be charged or handed over.
+ */
+export function orderSimpleStatus(order) {
+  if (['EN_COCINA', 'LISTO_CHEF'].includes(order?.status)) {
+    return isOrderPaid(order) ? { label: 'Cobrado · por entregar', tone: 'success' } : { label: 'Por cobrar', tone: 'warning' };
+  }
+  if (order?.status === 'ENTREGADO') return { label: 'Terminado', tone: 'neutral' };
+  return orderPrepStatus(order);
+}
+
+/**
  * Per-station progress, only when it adds information: the order goes to more than
  * one station and they are not at the same point.
  */

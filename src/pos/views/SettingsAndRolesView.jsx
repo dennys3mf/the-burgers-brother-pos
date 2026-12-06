@@ -35,10 +35,10 @@ export function SettingsView() {
       await syncNow({ force: true });
       triggerCue('action-success');
       notify(
-        useKitchen ? 'Pantalla de cocina activa' : 'Trabajando sin cocina',
+        useKitchen ? 'Pantalla de cocina activa' : 'Modo simple activo',
         useKitchen
           ? 'Los pedidos vuelven a pasar por Cocina.'
-          : 'Los pedidos se terminan desde Pedidos. Caja e inventario siguen igual.',
+          : 'Nuevo pedido → Cobrar. La comanda se imprime sola. Caja e inventario siguen igual.',
         'teal'
       );
     } catch (err) {
@@ -134,13 +134,13 @@ export function SettingsView() {
             <Text size="sm" c="dimmed" mb="md">
               {kitchenScreen
                 ? 'Cada pedido aprobado espera a que Cocina lo marque como listo.'
-                : 'Sin pantalla de cocina: apruebas el pedido (se imprime la comanda) y lo terminas desde Pedidos.'}
+                : 'Modo simple: en Nuevo pedido cobras al momento o dejas el pedido por cobrar. La comanda se imprime sola y el chef no marca nada.'}
             </Text>
             <Box pt="sm" style={{ borderTop: '1px solid var(--pos-border-soft)' }}>
               <Switch
                 size="md"
-                label="Trabajar sin cocina"
-                description="Para todos los equipos. Caja, tickets e inventario funcionan igual."
+                label="Modo simple (sin cocina)"
+                description="Para todos los equipos. Apágalo para volver a usar la pantalla de Cocina. Caja, tickets e inventario funcionan igual."
                 checked={!kitchenScreen}
                 disabled={savingKitchen}
                 onChange={e => handleKitchenToggle(!e.currentTarget.checked)}

@@ -880,8 +880,9 @@ export async function loadStateSnapshot(db, now = new Date()) {
     activeShift: shiftData?.status === 'OPEN' ? shiftData : null,
     lastClosedShift: dbRowToShift(lastClosedRow),
     state: {
-      // Shared settings live in pos_counters (no migration needed). sin_cocina = 1 hides the kitchen step.
-      settings: { kitchenScreen: counterMap.sin_cocina !== 1 },
+      // Shared settings live in pos_counters (no migration needed). Modo simple (sin cocina) is the
+      // default; only sin_cocina = 0 (the admin turned the kitchen screen on) brings the kitchen step back.
+      settings: { kitchenScreen: counterMap.sin_cocina === 0 },
       counters: {
         order: counterMap.order || 0,
         boleta: counterMap.boleta || 0,

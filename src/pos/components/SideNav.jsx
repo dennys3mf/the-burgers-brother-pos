@@ -1,6 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActionIcon, Avatar, Box, Text, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
+
+// Per-browser memory of the «Más» group (modo simple); never sent to the server.
+const MORE_OPEN_KEY = 'tbb.pos.nav.more';
+const readMoreOpen = () => {
+  try {
+    return localStorage.getItem(MORE_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Reusable POS side navigation.
@@ -11,6 +21,8 @@ import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tab
  * - `compact`: icon-only rail with tooltips; `onToggleCompact` shows the collapse control.
  * - `badges`: { [id]: { text, tone } } semantic counters.
  * - `footer`: node anchored to the bottom (profile menu).
+ * - A group with `collapsible: true` (modo simple «Más») starts closed and opens on tap;
+ *   it stays open while one of its destinations is active.
  *
  * Only the destinations list scrolls; brand and footer stay in place.
  */
@@ -29,6 +41,16 @@ export function SideNav({
   fallbackIcon,
 }) {
   const iconFor = item => iconMap[item.icon] || fallbackIcon;
+  const [moreOpen, setMoreOpen] = useState(readMoreOpen);
+  const toggleMore = () =>
+    setMoreOpen(prev => {
+      try {
+        localStorage.setItem(MORE_OPEN_KEY, prev ? '0' : '1');
+      } catch {
+        /* private mode: the preference lasts for this session only */
+      }
+      return !prev;
+    });
 
   const withTooltip = (label, node, key) =>
     compact ? (
@@ -92,11 +114,30 @@ export function SideNav({
         )}
 
       <nav className="pos-sidebar-nav pos-sidenav-scroll" aria-label="Módulos del POS">
-        {groups.map(group => (
+        {groups.map(group => {
+          const holdsActive = !primaryActive && group.items.some(item => item.id === activeId);
+          // The compact rail has no room for a toggle: it always lists every icon.
+          const collapsible = Boolean(group.collapsible) && !compact;
+          const open = !collapsible || moreOpen || holdsActive;
+          return (
           <Box key={group.id} className="pos-sidenav-group" role="group" aria-labelledby={`nav-group-${group.id}`}>
+            {collapsible ? (
+              <UnstyledButton
+                id={`nav-group-${group.id}`}
+                className="pos-sidenav-label pos-sidenav-more"
+                aria-expanded={open}
+                disabled={holdsActive}
+                onClick={toggleMore}
+              >
+                {open ? <IconChevronDown size={14} aria-hidden="true" /> : <IconChevronRight size={14} aria-hidden="true" />}
+                <span>{group.label}</span>
+              </UnstyledButton>
+            ) : (
             <Text id={`nav-group-${group.id}`} className="pos-sidenav-label" aria-hidden={compact ? 'true' : undefined}>
               {group.label}
             </Text>
+            )}
+            {open && (
             <ul className="pos-sidenav-list">
               {group.items.map(item => {
                 const Icon = iconFor(item);
@@ -128,8 +169,10 @@ export function SideNav({
                 return <li key={item.id}>{withTooltip(badge ? `${item.label} · ${badge.text}` : item.label, button, item.id)}</li>;
               })}
             </ul>
+            )}
           </Box>
-        ))}
+          );
+        })}
       </nav>
 
       {footer && <Box className="pos-sidebar-foot pos-sidenav-foot">{footer}</Box>}

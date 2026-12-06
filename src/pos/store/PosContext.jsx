@@ -10,7 +10,7 @@ import {
   readyPosSound,
   writeSoundPreference,
 } from '../services/sounds.js';
-import { loadBixolonConfig, saveBixolonConfig } from '../services/printing.js';
+import { loadBixolonConfig, printOrderWithBixolon, saveBixolonConfig } from '../services/printing.js';
 import { preparationEntry } from '../../../public/staff-entry.js';
 import { orderStations, stationReady } from '../../../public/preparation.js';
 import { resolveActiveNavId } from '../../../public/pos/shell.js';
@@ -322,10 +322,32 @@ export function PosProvider({ children }) {
   }, [posState.orders]);
 
   // Shared setting from the server. Off = "Trabajar sin cocina": Pedidos closes orders itself.
-  const kitchenScreen = posState.settings?.kitchenScreen !== false;
+  // Modo simple (sin cocina) by default: the kitchen step only shows when the shared setting turns it on.
+  const kitchenScreen = posState.settings?.kitchenScreen === true;
+
+  // Modo simple: the comanda (and the ticket after charging) go straight to the BIXOLON without a
+  // preview. If the printer does not answer, the usual preview opens so it can be printed by hand.
+  // Not awaited by callers: the SDK can take seconds to time out and must not block the counter.
+  const autoPrint = useCallback(
+    async (order, kind) => {
+      if (!order) return;
+      try {
+        await printOrderWithBixolon(order, kind, bixolonConfig);
+      } catch {
+        notify(
+          'No se imprimió solo',
+          `La ticketera no respondió. Imprime ${kind === 'comanda' ? 'la comanda' : 'el ticket'} de ${order.code} desde la vista previa.`,
+          'orange'
+        );
+        setPrintOrder({ ...order, printKind: kind });
+      }
+    },
+    [bixolonConfig, notify]
+  );
 
   const value = {
     kitchenScreen,
+    autoPrint,
     routeState,
     setRouteState,
     activeNavId,

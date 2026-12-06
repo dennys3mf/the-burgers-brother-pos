@@ -1463,3 +1463,28 @@ body[data-mantine-pos] {
     padding-inline: 10px;
   }
 }
+
+/* Modo simple: «Más» groups the less used modules; the label is the toggle. */
+.pos-sidenav-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 36px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pos-sidenav-more:hover:not(:disabled) {
+  background: var(--mantine-color-default-hover);
+}
+.pos-sidenav-more:disabled {
+  cursor: default;
+}
+
+/* Modo simple: table picker with large touch targets. */
+.pos-table-picker .mantine-SegmentedControl-label {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}

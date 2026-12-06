@@ -49,6 +49,7 @@ import {
   formatOrderDateParts,
   money,
   orderOriginText,
+  orderTitleText,
   stripMapsUrl,
 } from '../../../public/pos/views.js';
 import {
@@ -60,6 +61,7 @@ import {
   orderDelayLevel,
   orderPaymentSummary,
   orderPrepStatus,
+  orderSimpleStatus,
   orderStationSplit,
   sortOrders,
 } from '../../../public/pos/order-board.js';
@@ -323,7 +325,16 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     }
   };
 
-  const statusOptions = [
+  // Modo simple: no kitchen states to filter by; «Por aprobar» only appears while a QR order waits.
+  const statusOptions = !kitchenScreen
+    ? [
+        { label: `Pendientes (${activeCount})`, value: 'ACTIVE' },
+        ...(pendingCount > 0 ? [{ label: `Por aprobar (${pendingCount})`, value: 'POR_APROBAR' }] : []),
+        { label: 'Terminados', value: 'ENTREGADO' },
+        { label: 'Cancelados', value: 'CANCELADO' },
+        { label: `Todos (${sourceOrders.length})`, value: 'ALL' },
+      ]
+    : [
     { label: `Activos (${activeCount})`, value: 'ACTIVE' },
     { label: pendingCount > 0 ? `Por aprobar (${pendingCount})` : 'Por aprobar', value: 'POR_APROBAR' },
     { label: 'En preparación', value: 'EN_COCINA' },
@@ -333,6 +344,11 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     { label: 'Cancelados', value: 'CANCELADO' },
     { label: `Todos (${sourceOrders.length})`, value: 'ALL' },
   ];
+
+  // A filter that the simple list no longer offers (e.g. «En preparación» saved before) falls back to Pendientes.
+  useEffect(() => {
+    if (!statusOptions.some(o => o.value === statusFilter)) setStatusFilter('ACTIVE');
+  }, [kitchenScreen, pendingCount, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showList = !isMobileLayout || !mobileShowDetail;
   const showDetail = !isMobileLayout || mobileShowDetail;
@@ -374,7 +390,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
   );
 
   const renderRow = order => {
-    const prep = orderPrepStatus(order);
+    const prep = kitchenScreen ? orderPrepStatus(order) : orderSimpleStatus(order);
     const pay = orderPaymentSummary(order);
     const level = orderDelayLevel(order, nowMs, delay);
     const isSelected = activeOrder?.id === order.id;
@@ -413,7 +429,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
               />
             )}
             <Text size="sm" fw={700} truncate>
-              {orderOriginText(order)} · {order.customer}
+              {orderTitleText(order)}
             </Text>
           </Group>
           <Text size="sm" fw={800} className="pos-num" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
@@ -450,7 +466,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
   };
 
   const renderDetail = order => {
-    const prep = orderPrepStatus(order);
+    const prep = kitchenScreen ? orderPrepStatus(order) : orderSimpleStatus(order);
     const pay = orderPaymentSummary(order);
     const policy = orderActionPolicy(order);
     const level = orderDelayLevel(order, nowMs, delay);
@@ -473,16 +489,17 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     let primary = null;
     let secondary = null;
     if (!kitchenScreen && order.status === 'EN_COCINA') {
-      // Sin cocina: one step closes the order. Unpaid: charge and finish, or finish now and charge later.
+      // Modo simple: one button charges and closes the order; the comanda can be printed again.
+      // «Terminar sin cobrar» stays in the ⋯ menu.
       if (canCollect) {
         primary = (
           <Button color="teal" h={44} leftSection={<IconCash size={18} />} onClick={() => onOpenCollectFinish(order)}>
-            Cobrar y terminar
+            Cobrar {money(order.total)}
           </Button>
         );
         secondary = (
-          <Button variant="default" h={44} loading={busyAction} leftSection={<IconCheck size={18} />} onClick={() => handleFinish(order)}>
-            Terminar
+          <Button variant="default" h={44} className="pos-od-secondary" leftSection={<IconChefHat size={18} />} onClick={printComanda}>
+            Reimprimir comanda
           </Button>
         );
       } else {
@@ -681,6 +698,14 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
                   <Menu.Item leftSection={<IconReceipt size={16} />} onClick={printTicket}>
                     Ticket de consumo
                   </Menu.Item>
+                  {!kitchenScreen && order.status === 'EN_COCINA' && canCollect && (
+                    <>
+                      <Menu.Divider />
+                      <Menu.Item leftSection={<IconCheck size={16} />} onClick={() => handleFinish(order)}>
+                        Terminar sin cobrar
+                      </Menu.Item>
+                    </>
+                  )}
                   {policy.canEdit && (
                     <>
                       <Menu.Divider />
@@ -844,6 +869,9 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
                   <Button size="sm" variant="default" leftSection={<IconTrash size={14} />} onClick={() => setSelectMode(true)}>
                     Limpiar
                   </Button>
+                  {/* Modo simple keeps the list short: no sort or delay settings to think about. */}
+                  {kitchenScreen && (
+                    <>
                   <Select
                     size="sm"
                     w={150}
@@ -855,6 +883,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
                     allowDeselect={false}
                   />
                   {delaySettings}
+                    </>
+                  )}
                 </Group>
                 )}
               </Group>
