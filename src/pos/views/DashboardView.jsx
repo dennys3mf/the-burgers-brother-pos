@@ -223,6 +223,13 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect }) {
                 Ver todos
               </Button>
             </Group>
+            {isAdmin && model.staleOrderCount > 0 ? (
+              <Text size="xs" c="dimmed" mt={-8} mb="sm">
+                {model.staleOrderCount === 1
+                  ? '1 pedido de un turno anterior no se muestra aquí; sigue en Pedidos.'
+                  : `${model.staleOrderCount} pedidos de turnos anteriores no se muestran aquí; siguen en Pedidos.`}
+              </Text>
+            ) : null}
 
             {visibleOrders.length === 0 ? (
               <EmptyState
