@@ -1488,3 +1488,96 @@ body[data-mantine-pos] {
   place-items: center;
   font-weight: 700;
 }
+
+/* Comanda (2026-12-06): each part of the order has its own tint so it reads at a glance.
+   Mesa = mostaza, Empacar = verde azulado, cremas = naranja. Mantine "light" tokens follow
+   Sillar (claro) and Basalto (oscuro). */
+.pos-channel-picker {
+  padding: 4px;
+}
+.pos-channel-picker .mantine-SegmentedControl-label {
+  min-height: 38px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.pos-cart-zone {
+  padding: 8px 10px 10px;
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid transparent;
+}
+.pos-cart-zone[data-zone='mesa'] {
+  background: var(--mantine-color-brandGold-light);
+  border-color: color-mix(in srgb, var(--mantine-color-brandGold-filled) 30%, transparent);
+}
+.pos-cart-zone[data-zone='pack'] {
+  padding: 8px 10px;
+  background: var(--pos-surface-subtle, transparent);
+  border-color: var(--pos-border-soft);
+}
+.pos-cart-zone[data-zone='pack'][data-on='true'] {
+  background: var(--mantine-color-teal-light);
+  border-color: color-mix(in srgb, var(--mantine-color-teal-filled) 40%, transparent);
+}
+.pos-cart-zone-label {
+  margin: 0 0 6px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mantine-color-brandGold-light-color);
+}
+.pos-cart-zone[data-zone='mesa'] .mantine-SegmentedControl-root {
+  background: var(--pos-card);
+}
+.pos-cart-line {
+  position: relative;
+  margin: 8px 0;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--pos-border-soft);
+  border-radius: var(--mantine-radius-md);
+  background: var(--pos-card);
+}
+.pos-cart-line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--mantine-color-brandGold-filled);
+}
+.pos-sauce-zone {
+  padding: 8px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-orange-light);
+}
+/* Selected order type and table: filled with their own color (beats the neutral indicator above). */
+.pos-channel-picker .mantine-SegmentedControl-indicator,
+.pos-table-picker .mantine-SegmentedControl-indicator {
+  background: var(--pos-pick-bg) !important;
+  box-shadow: none;
+}
+.pos-channel-picker .mantine-SegmentedControl-label[data-active],
+.pos-table-picker .mantine-SegmentedControl-label[data-active] {
+  color: var(--pos-pick-ink) !important;
+}
+.pos-table-picker,
+.pos-channel-picker[data-channel='MESA'] {
+  --pos-pick-bg: var(--mantine-color-brandGold-filled);
+  --pos-pick-ink: #1a1a17;
+}
+.pos-channel-picker[data-channel='RECOJO'] {
+  --pos-pick-bg: var(--mantine-color-teal-filled);
+  --pos-pick-ink: #fff;
+}
+.pos-channel-picker[data-channel='DELIVERY'] {
+  --pos-pick-bg: var(--mantine-color-grape-filled);
+  --pos-pick-ink: #fff;
+}
+.pos-channel-picker[data-channel='RAPPI'] {
+  --pos-pick-bg: var(--mantine-color-orange-filled);
+  --pos-pick-ink: #fff;
+}
+[data-mantine-color-scheme='dark'] .pos-sauce-zone {
+  background: color-mix(in srgb, var(--mantine-color-orange-filled) 16%, transparent);
+}
