@@ -1407,6 +1407,36 @@ body[data-mantine-pos] {
   }
 }
 
+/* Phones: the list header never pushes the page wider than the screen. The tools
+   shrink first (the sort select gives up its icon and width); on very narrow
+   screens they drop below the count instead of being clipped. */
+@media (max-width: 47.99em) {
+  .pos-orders-list-head {
+    flex-wrap: wrap !important;
+    row-gap: 8px;
+  }
+  .pos-orders-list-head > .mantine-Group-root {
+    flex: 1 1 236px;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+  .pos-orders-list-head .mantine-Select-root {
+    width: auto !important;
+    flex: 0 1 150px;
+    min-width: 104px;
+  }
+  .pos-orders-list-head .mantine-Select-root .mantine-Input-input {
+    padding-inline-start: 10px;
+  }
+  .pos-orders-list-head .mantine-Select-root .mantine-Input-section[data-position='left'] {
+    display: none;
+  }
+  .pos-orders-list-head .mantine-Button-root {
+    flex-shrink: 0;
+    padding-inline: 10px;
+  }
+}
+
 /* Small desktops (1024): the list header tools shrink instead of being clipped. */
 @media (min-width: 62em) and (max-width: 74.99em) {
   .pos-orders-list-head {
