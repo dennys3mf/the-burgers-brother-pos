@@ -40,6 +40,8 @@ const CATEGORY_LABELS = {
   'Bebidas y Frappes': 'Bebidas',
   'Cocteles (Barra)': 'Cócteles',
 };
+// Each order type keeps its own color so the selected one reads at a glance.
+const CHANNEL_COLOR = { MESA: 'brandGold', RECOJO: 'teal', DELIVERY: 'grape', RAPPI: 'orange' };
 const categoryLabel = c => (c === 'Todos' ? 'Todos' : CATEGORY_LABELS[c] || c);
 
 export function NewOrderView({ onOpenCollectFinish }) {
@@ -384,8 +386,8 @@ export function NewOrderView({ onOpenCollectFinish }) {
               {it.fries && (
                 // Free sauces stay one tap away instead of filling every line.
                 <Button
-                  variant={openSauces === idx ? 'subtle' : 'default'}
-                  color="gray"
+                  variant={openSauces === idx ? 'subtle' : noteSauces(it.note).length ? 'light' : 'default'}
+                  color={noteSauces(it.note).length || openSauces === idx ? 'orange' : 'gray'}
                   size="sm"
                   h={40}
                   ml="auto"
@@ -529,6 +531,9 @@ export function NewOrderView({ onOpenCollectFinish }) {
             {simple && !showOtherChannels && (channel === 'MESA' || channel === 'RECOJO') ? (
               <SegmentedControl
                 fullWidth
+                color={CHANNEL_COLOR[channel]}
+                className="pos-channel-picker"
+                data-channel={channel}
                 value={channel}
                 onChange={v => (v === 'OTROS' ? setShowOtherChannels(true) : setChannel(v))}
                 data={[
@@ -540,6 +545,9 @@ export function NewOrderView({ onOpenCollectFinish }) {
             ) : (
             <SegmentedControl
               fullWidth
+              color={CHANNEL_COLOR[channel]}
+              className="pos-channel-picker"
+                data-channel={channel}
               value={channel}
               onChange={setChannel}
               data={[
@@ -553,16 +561,35 @@ export function NewOrderView({ onOpenCollectFinish }) {
 
             {channel === 'MESA' && simple && (
               // Modo simple: the tables are big buttons, one tap instead of opening a list.
-              <Stack gap={6}>
-                <SegmentedControl
-                  fullWidth
-                  aria-label="Mesa"
-                  value={table}
-                  onChange={setTable}
-                  data={['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Mesa 5', 'Mesa 6'].map(t => ({ label: t.replace('Mesa ', 'M'), value: t }))}
-                  className="pos-table-picker"
-                />
-                <Switch size="sm" label="Empacar para llevar" checked={takeaway} onChange={e => setTakeaway(e.currentTarget.checked)} />
+              <Stack gap={8}>
+                <Box className="pos-cart-zone" data-zone="mesa">
+                  <Text className="pos-cart-zone-label">Mesa</Text>
+                  <SegmentedControl
+                    fullWidth
+                    aria-label="Mesa"
+                    color="brandGold"
+                    value={table}
+                    onChange={setTable}
+                    data={['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Mesa 5', 'Mesa 6'].map(t => ({ label: t.replace('Mesa ', 'M'), value: t }))}
+                    className="pos-table-picker"
+                  />
+                </Box>
+                <Box className="pos-cart-zone" data-zone="pack" data-on={takeaway ? 'true' : undefined}>
+                  <Group justify="space-between" wrap="nowrap" gap="xs">
+                    <Switch
+                      size="md"
+                      color="teal"
+                      label="Empacar para llevar"
+                      checked={takeaway}
+                      onChange={e => setTakeaway(e.currentTarget.checked)}
+                    />
+                    {takeaway && autoTapers > 0 && (
+                      <Badge color="teal" variant="filled" size="md" className="pos-num">
+                        +{autoTapers} {autoTapers === 1 ? 'táper' : 'táperes'}
+                      </Badge>
+                    )}
+                  </Group>
+                </Box>
               </Stack>
             )}
             {channel === 'MESA' && !simple && (
