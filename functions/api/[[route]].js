@@ -129,7 +129,7 @@ function normalizeCatalogProduct(body, existing) {
   const price = Number(body.price);
   const flavorsRequired = Number(body.flavorsRequired ?? existing?.flavorsRequired ?? 0);
   if (!name || !cat || !station || !Number.isFinite(price) || price < 0 || price > 10000 ||
-      !Number.isInteger(flavorsRequired) || flavorsRequired < 0 || flavorsRequired > 6) return null;
+      !Number.isInteger(flavorsRequired) || flavorsRequired < 0 || flavorsRequired > 99) return null;
   return {
     ...(existing || {}),
     name,

@@ -913,7 +913,7 @@ test('Light mode uses the Sillar palette with mustard brand and AA status colors
   assert.match(cajaJsx, /brandGold\.4['"]\s*:\s*['"]brandGold\.6/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /20261203-icons-1/);
+  assert.match(indexHtml, /receipt-pdf\.js\?v=20261205-alitas/);
 });
 
 test('All POS modules implement unified visual hierarchy, note callouts, sticky panels, and mobile card views', () => {
@@ -1044,8 +1044,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261205-pedidos-movil/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261205-pedidos-movil/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261206-alitas/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261206-alitas/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
@@ -1156,4 +1156,16 @@ test('side navigation: four groups, Nuevo pedido as primary action, compact rail
   assert.match(shell, /const NAV_WIDTH = 248;/);
   assert.match(shell, /const NAV_WIDTH_COMPACT = 68;/);
   assert.doesNotMatch(shell, /headerMeta\.contextText/);
+});
+
+test('wing flavors are grouped per wing on tickets and comandas', async () => {
+  const { formatWingFlavors, withWingPicks, MENU } = await import('../public/catalog.js');
+  assert.equal(
+    formatWingFlavors([...Array(6).fill('Crispy (Brothers)'), ...Array(6).fill('BBQ y Más')]),
+    'Crispy (Brothers) ×6, BBQ y Más ×6'
+  );
+  assert.equal(formatWingFlavors([]), '');
+  const combos = MENU.filter(product => product.flavorsRequired > 0);
+  assert.deepEqual(combos.map(product => product.flavorsRequired), [6, 12, 18, 24]);
+  for (const combo of combos) assert.equal(withWingPicks({ ...combo, flavorsRequired: 2 }).flavorsRequired, combo.flavorsRequired);
 });

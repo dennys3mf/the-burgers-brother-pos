@@ -25,7 +25,7 @@ import {
 import { IconAdjustmentsHorizontal, IconMinus, IconPlus, IconSearch, IconSend, IconShoppingBag, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
-import { EXTRAS, WING_FLAVORS, normalizeWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
+import { EXTRAS, WING_FLAVORS, formatWingFlavors, normalizeWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
 import { SauceChips } from '../components/SauceChips.jsx';
 import { automaticTaperCount, priceOrder } from '../../../public/order-pricing.js';
 import { money } from '../../../public/pos/views.js';
@@ -151,7 +151,7 @@ export function NewOrderView() {
   const confirmCustomItem = () => {
     if (!customProduct) return;
     if (customProduct.flavorsRequired > 0 && customFlavors.length !== customProduct.flavorsRequired) {
-      notify('Sabores requeridos', `Elige exactamente ${customProduct.flavorsRequired} sabores.`, 'orange');
+      notify('Sabores requeridos', `Reparte las ${customProduct.flavorsRequired} alitas entre los sabores.`, 'orange');
       return;
     }
     const chosenExtras = EXTRAS.filter(ex => customExtras.includes(ex.id));
@@ -294,7 +294,7 @@ export function NewOrderView() {
                 )}
                 {it.flavors?.length > 0 && (
                   <Text size="xs" c="dimmed">
-                    Sabores: {it.flavors.join(', ')}
+                    Sabores: {formatWingFlavors(it.flavors)}
                   </Text>
                 )}
               </Box>
@@ -417,7 +417,7 @@ export function NewOrderView() {
                           className="pos-product-tile-hit"
                           onClick={() => addSimpleItem(product)}
                           aria-label={`Agregar ${product.name}, ${money(product.price)}${
-                            product.flavorsRequired > 0 ? `, elige ${product.flavorsRequired} sabores` : ''
+                            product.flavorsRequired > 0 ? `, reparte ${product.flavorsRequired} alitas entre los sabores` : ''
                           }`}
                         >
                           <ProductArt product={product} height={64} />
@@ -625,8 +625,8 @@ export function NewOrderView() {
             {customProduct.flavorsRequired > 0 && (
               <Box>
                 <Text size="sm" fw={700} mb={6}>
-                  Elige {customProduct.flavorsRequired} sabores de alitas ({customFlavors.length}/
-                  {customProduct.flavorsRequired}) · puedes repetir
+                  Reparte {customProduct.flavorsRequired} alitas entre los sabores ({customFlavors.length}/
+                  {customProduct.flavorsRequired})
                 </Text>
                 <Stack gap={6}>
                   {WING_FLAVORS.map(fl => {

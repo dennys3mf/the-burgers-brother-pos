@@ -3,7 +3,7 @@
  * Covers Proveedores/Compras, Caja/Boletas/Reportes, Códigos QR, Configuración, and Roles.
  */
 
-import { escapeHtml, money } from './views.js?v=20261202-admin-clarity-1';
+import { escapeHtml, money } from './views.js?v=20261205-alitas';
 
 export function renderSuppliersDirectoryHtml(suppliers) {
   if (!suppliers?.length) {

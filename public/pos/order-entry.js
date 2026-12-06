@@ -3,7 +3,8 @@
  * Completely decoupled visually from Public Carta QR while sharing catalog, customization, and checkout services.
  */
 
-import { escapeHtml, money } from './views.js?v=20261202-admin-clarity-1';
+import { escapeHtml, money } from './views.js?v=20261205-alitas';
+import { formatWingFlavors } from '../catalog.js';
 
 export const NP_CATEGORIES = [
   { id: 'Todos', label: 'Todos' },
@@ -307,7 +308,7 @@ export function renderNuevoPedidoCartItemsHtml(cart) {
   return cart.map((item, idx) => {
     const safeName = escapeHtml(item.name);
     const mods = [
-      item.flavors?.length ? `Sabores: ${item.flavors.join(', ')}` : '',
+      item.flavors?.length ? `Sabores: ${formatWingFlavors(item.flavors)}` : '',
       item.extras?.length ? `Extras: ${item.extras.map(e => e.name).join(', ')}` : '',
       item.note || ''
     ].filter(Boolean);

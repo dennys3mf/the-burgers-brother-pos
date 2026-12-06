@@ -33,7 +33,7 @@ import { isRappiOrder, PAYMENT_METHODS, paymentMethodsFor, priceOrder } from '..
 import { cashChange, formatPen, fromCents, parseCents, QUICK_CASH_CENTS, toCents } from '../../../public/money.js';
 import { NoteCallout } from './PosUi.jsx';
 import { SauceChips } from './SauceChips.jsx';
-import { noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
+import { formatWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
 
 export function PrintOrderModal() {
   const { printOrder, setPrintOrder, bixolonConfig, notify, triggerCue } = usePos();
@@ -247,7 +247,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
                   <Group justify="space-between" wrap="nowrap" gap="xs">
                     <Text size="sm" lineClamp={2}>
                       {it.qty}× {it.name}
-                      {it.flavors?.length ? ` (${it.flavors.join(', ')})` : ''}
+                      {it.flavors?.length ? ` (${formatWingFlavors(it.flavors)})` : ''}
                       {it.extras?.length ? ` + ${it.extras.map(e => e.name || e).join(', ')}` : ''}
                     </Text>
                     <Text size="sm" className="pos-num" style={{ flexShrink: 0 }}>
@@ -493,7 +493,7 @@ export function EditOrderModal({ order, onClose }) {
                   </Text>
                   {it.flavors?.length > 0 && (
                     <Text size="xs" c="dimmed">
-                      Sabores: {it.flavors.join(', ')}
+                      Sabores: {formatWingFlavors(it.flavors)}
                     </Text>
                   )}
                   {it.extras?.length > 0 && (

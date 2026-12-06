@@ -3,7 +3,7 @@
  * Zero external CDN dependencies; uses POS Cream & Brown semantic palette.
  */
 
-import { escapeHtml, money } from './views.js?v=20261202-admin-clarity-1';
+import { escapeHtml, money } from './views.js?v=20261205-alitas';
 
 const LIMA_HOUR_FMT = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Lima',

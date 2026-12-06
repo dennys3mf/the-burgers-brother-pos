@@ -1,4 +1,4 @@
-import { MENU } from '../public/catalog.js';
+import { MENU, withWingPicks } from '../public/catalog.js';
 
 const catalogInitializationByDatabase = new WeakMap();
 
@@ -29,7 +29,7 @@ export async function ensureCatalogInitialized(db) {
 export async function loadCatalogProducts(db, { includeRetired = true } = {}) {
   const { results } = await db.prepare('SELECT product_json FROM pos_catalog_products ORDER BY rowid ASC').all();
   const products = results.map(row => {
-    try { return JSON.parse(row.product_json); } catch { return null; }
+    try { return withWingPicks(JSON.parse(row.product_json)); } catch { return null; }
   }).filter(product => product && typeof product.id === 'string');
   return includeRetired ? products : products.filter(product => !product.retired);
 }
@@ -37,5 +37,5 @@ export async function loadCatalogProducts(db, { includeRetired = true } = {}) {
 export async function findCatalogProduct(db, id) {
   const row = await db.prepare('SELECT product_json FROM pos_catalog_products WHERE id = ?').bind(id).first();
   if (!row) return null;
-  try { return JSON.parse(row.product_json); } catch { return null; }
+  try { return withWingPicks(JSON.parse(row.product_json)); } catch { return null; }
 }

@@ -270,7 +270,7 @@ test('public carta delivery order note and item notes persist verbatim into POS 
       {
         menuId: 'm13',
         qty: 1,
-        flavors: ['Crispy (Brothers)', 'Buffalo (Vuela y Pica)'],
+        flavors: [...Array(3).fill('Crispy (Brothers)'), ...Array(3).fill('Buffalo (Vuela y Pica)')],
         note: 'Cremas: Mayonesa, Aceituna',
       },
     ],
@@ -307,8 +307,8 @@ test('public carta delivery order note and item notes persist verbatim into POS 
 });
 
 
-test('a wing combo accepts a repeated flavor as long as the total matches', async t => {
-  const { call } = createFixture(t);
+test('a wing combo is split per wing: 12 alitas need 12 flavor picks', async t => {
+  const { sqlite, call } = createFixture(t);
   const order = flavors => ({
     id: crypto.randomUUID(),
     channel: 'MESA',
@@ -316,18 +316,27 @@ test('a wing combo accepts a repeated flavor as long as the total matches', asyn
     customer: 'Sabores',
     items: [{ menuId: 'm14', qty: 1, flavors }]
   });
+  const bbq = Array(6).fill('BBQ y Más');
+  const crispy = Array(6).fill('Crispy (Brothers)');
 
-  const repeated = await call('/api/orders', {
-    method: 'POST',
-    body: order(['Buffalo (Vuela y Pica)', 'Crispy (Brothers)', 'Buffalo (Vuela y Pica)', 'Honey Mustard'])
-  });
-  assert.equal(repeated.status, 201);
-  assert.deepEqual((await repeated.json()).order.items[0].flavors, [
-    'Crispy (Brothers)', 'Buffalo (Vuela y Pica)', 'Buffalo (Vuela y Pica)', 'Honey Mustard'
-  ]);
+  const split = await call('/api/orders', { method: 'POST', body: order([...bbq, ...crispy]) });
+  assert.equal(split.status, 201);
+  assert.deepEqual((await split.json()).order.items[0].flavors, [...crispy, ...bbq]);
 
-  const tooFew = await call('/api/orders', { method: 'POST', body: order(['Buffalo (Vuela y Pica)', 'Buffalo (Vuela y Pica)', 'Honey Mustard']) });
-  assert.equal(tooFew.status, 400);
-  const unknown = await call('/api/orders', { method: 'POST', body: order(['Buffalo (Vuela y Pica)', 'Buffalo (Vuela y Pica)', 'Honey Mustard', 'Chocolate']) });
+  // The old rule (4 flavors for 12 wings) is no longer accepted.
+  const oldRule = await call('/api/orders', { method: 'POST', body: order(['BBQ y Más', 'BBQ y Más', 'Crispy (Brothers)', 'Honey Mustard']) });
+  assert.equal(oldRule.status, 400);
+  const unknown = await call('/api/orders', { method: 'POST', body: order([...bbq, ...crispy.slice(1), 'Chocolate']) });
   assert.equal(unknown.status, 400);
+
+  // A catalog row saved with the old rule is read per wing too.
+  const row = sqlite.prepare('SELECT product_json FROM pos_catalog_products WHERE id = ?').get('m14');
+  const legacy = { ...JSON.parse(row.product_json), flavorsRequired: 4, desc: '12 alitas en 4 sabores + papas nativas con salchicha ahumada.' };
+  sqlite.prepare('UPDATE pos_catalog_products SET product_json = ? WHERE id = ?').run(JSON.stringify(legacy), 'm14');
+  const catalog = await (await call('/api/catalog')).json();
+  const m14 = catalog.products.find(product => product.id === 'm14');
+  assert.equal(m14.flavorsRequired, 12);
+  assert.match(m14.desc, /^12 alitas en los sabores que elijas/);
+  const again = await call('/api/orders', { method: 'POST', body: order([...bbq, ...crispy]) });
+  assert.equal(again.status, 201);
 });
