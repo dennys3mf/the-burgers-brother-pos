@@ -274,14 +274,24 @@ export function CajaView() {
     }
   };
 
-  const handleToggleDayStatus = async () => {
+  const cartaMode = businessStatus.cartaMode || 'auto';
+  const cartaOpen = Boolean(businessStatus.acceptingOrders);
+
+  const handleCartaMode = async mode => {
     setBusy(true);
     try {
-      const nextClosed = !businessStatus.closedManual;
-      await posApi.setDayStatus({ closed: nextClosed });
+      await posApi.setCartaMode(mode);
       await syncNow({ force: true });
       triggerCue('action-success');
-      notify('Carta digital', nextClosed ? 'Pedidos pausados para clientes hoy.' : 'Carta digital activada.', 'brandGold');
+      notify(
+        'Carta digital',
+        mode === 'open'
+          ? 'Carta abierta: los clientes ya pueden pedir.'
+          : mode === 'closed'
+          ? 'Carta cerrada: no entran pedidos de clientes.'
+          : 'La carta vuelve a su horario automático.',
+        'brandGold'
+      );
     } catch (err) {
       triggerCue('error');
       notify('Error', err.message, 'red');
@@ -467,6 +477,8 @@ export function CajaView() {
                       ? `Empezaste con ${money(activeShift.opening)} · Debe haber en caja: ${money(activeShift.expectedCash)} · Corte automático a las 00:00 hrs`
                       : closedToday
                       ? `Debía haber: ${money(lastClosedShift.expectedCash)}${lastClosedShift.countedCash != null ? ` · Contado: ${money(lastClosedShift.countedCash)}` : ''}`
+                      : !businessStatus.open
+                      ? 'Hoy figura como día cerrado. Si igual vas a atender, escribe el dinero inicial y pulsa Abrir caja.'
                       : 'Cuenta el efectivo para vuelto, escríbelo en la casilla y pulsa Abrir caja.'}
                   </Text>
                   {!closedToday && lastClosedShift && (
@@ -478,7 +490,7 @@ export function CajaView() {
                 </Box>
 
                 <Group align="flex-end" gap="sm" wrap="wrap" className="pos-shift-actions">
-                  {(activeShift || (businessStatus.open && !closedToday)) && (
+                  {(activeShift || !closedToday) && (
                     <Group align="flex-end" gap="xs" wrap="wrap">
                       <NumberInput
                         id="shift-opening-input"
@@ -510,29 +522,44 @@ export function CajaView() {
                     </Button>
                   )}
 
-                  {closedToday && businessStatus.open && (
+                  {closedToday && (
                     <Button id="btn-reopen-shift" color="teal" h={36} loading={busy} onClick={handleReopenShift}>
                       Reabrir Caja
                     </Button>
                   )}
 
-                  {!businessStatus.isSunday && !activeShift && (
-                    <Box className="pos-caja-divider-col">
-                      <Text size="12px" fw={700} c="dimmed" mb={4}>
-                        Pedidos QR / Delivery
+                  <Box className="pos-caja-divider-col">
+                    <Text size="12px" fw={700} c="dimmed" mb={4}>
+                      Carta para clientes (QR / Delivery):{' '}
+                      <Text span inherit c={cartaOpen ? 'teal.7' : 'red.7'}>
+                        {cartaOpen ? 'abierta' : 'cerrada'}
                       </Text>
+                      {cartaMode === 'auto' ? ' · horario automático' : ' · a mano, solo hoy'}
+                    </Text>
+                    <Group gap="xs" wrap="wrap">
                       <Button
-                        id="btn-toggle-day-status"
-                        variant={businessStatus.closedManual ? 'filled' : 'default'}
-                        color={businessStatus.closedManual ? 'teal' : 'gray'}
+                        id="btn-carta-toggle"
+                        variant="filled"
+                        color={cartaOpen ? 'red' : 'teal'}
                         size="sm"
                         loading={busy}
-                        onClick={handleToggleDayStatus}
+                        onClick={() => handleCartaMode(cartaOpen ? 'closed' : 'open')}
                       >
-                        {businessStatus.closedManual ? 'Activar carta para clientes' : 'Pausar carta hoy'}
+                        {cartaOpen ? 'Cerrar carta' : 'Abrir carta'}
                       </Button>
-                    </Box>
-                  )}
+                      {cartaMode !== 'auto' && (
+                        <Button
+                          id="btn-carta-auto"
+                          variant="default"
+                          size="sm"
+                          loading={busy}
+                          onClick={() => handleCartaMode('auto')}
+                        >
+                          Volver al horario
+                        </Button>
+                      )}
+                    </Group>
+                  </Box>
                 </Group>
               </Group>
             </Card>

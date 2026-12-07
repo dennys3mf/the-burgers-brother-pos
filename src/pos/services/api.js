@@ -69,6 +69,7 @@ export const posApi = {
   openShift: openingAmount => apiRequest('/api/shifts/open', { method: 'POST', body: { openingAmount } }),
   closeShift: ({ countedCash, notes }) => apiRequest('/api/shifts/close', { method: 'POST', body: { countedCash, notes } }),
   reopenShift: () => apiRequest('/api/shifts/reopen', { method: 'POST', body: {} }),
+  setCartaMode: mode => apiRequest('/api/business/carta', { method: 'POST', body: { mode } }),
   setDayStatus: ({ closed, reason = '' }) => apiRequest('/api/business/day-status', { method: 'POST', body: { closed, reason } }),
   addExpense: ({ desc, amount }) => apiRequest('/api/caja/expense', { method: 'POST', body: { desc, amount } }),
   getReport: ({ period = 'day', date = '' }) => {
