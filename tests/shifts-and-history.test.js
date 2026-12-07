@@ -1290,3 +1290,33 @@ test('Rappi orders skip automatic tápers, print as RAPPI and are the only ones 
   assert.equal(activeShift.expectedCash, 0);
   assert.equal(activeShift.digitalSales, orderRow(rappiId).total);
 });
+
+test('«Anular cobro» returns a mistaken charge of today to Por cobrar and removes its ticket and cash sale', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 18:00 Lima
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T23:00:00.000Z') });
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
+  const id = crypto.randomUUID();
+  assert.equal((await call('/api/orders', { method: 'POST', body: { id, channel: 'MESA', table: 'Mesa 1', customer: 'Ana', items: [{ menuId: 'm1', qty: 1 }] } })).status, 201);
+  assert.equal((await call(`/api/orders/${id}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+  assert.equal((await call(`/api/orders/${id}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Efectivo', finish: true } })).status, 200);
+  assert.equal(sqlite.prepare('SELECT status FROM pos_orders WHERE id = ?').get(id).status, 'ENTREGADO');
+
+  const res = await call(`/api/orders/${id}/unpay`, { method: 'POST', cookie: admin, body: {} });
+  assert.equal(res.status, 200);
+  const { order } = await res.json();
+  assert.equal(order.status, 'EN_COCINA');
+  assert.equal(order.paymentStatus, 'PENDIENTE');
+  assert.equal(order.boletaNum, null);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM pos_boletas WHERE order_id = ?').get(id).n, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM cash_movements WHERE order_id = ? AND type = 'VENTA'").get(id).n, 0);
+  assert.equal((await call(`/api/orders/${id}/unpay`, { method: 'POST', cookie: admin, body: {} })).status, 409, 'nothing left to undo');
+
+  // It can be charged again, and a charge from a previous day cannot be undone.
+  assert.equal((await call(`/api/orders/${id}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Yape', finish: true } })).status, 200);
+  t.mock.timers.setTime(Date.parse('2026-11-27T21:00:00.000Z'));
+  const friday = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: friday, body: { openingAmount: 50 } })).status, 200);
+  assert.equal((await call(`/api/orders/${id}/unpay`, { method: 'POST', cookie: friday, body: {} })).status, 409);
+});

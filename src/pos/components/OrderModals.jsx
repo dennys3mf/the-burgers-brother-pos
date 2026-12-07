@@ -36,7 +36,8 @@ import { SauceChips } from './SauceChips.jsx';
 import { formatWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
 
 export function PrintOrderModal() {
-  const { printOrder, setPrintOrder, bixolonConfig, notify, triggerCue, chargeForTicket } = usePos();
+  const { printOrder, setPrintOrder, bixolonConfig, notify, triggerCue, chargeForTicket, ticketNeedsCharge } = usePos();
+  // Modo simple: printing (never viewing) the ticket of an unpaid order charges it (chargeForTicket).
   const [tab, setTab] = useState('comanda');
   const [printing, setPrinting] = useState(false);
 
@@ -52,6 +53,7 @@ export function PrintOrderModal() {
   const previewBody = showLogo ? previewText.replace(/^[^\n]*\n/, '') : previewText;
 
   if (!printOrder) return null;
+  const needsCharge = tab === 'boleta' && ticketNeedsCharge(printOrder);
 
   // Modo simple: printing the ticket of an unpaid order charges it first (chargeForTicket).
   const ticketOrder = async () => {
@@ -144,11 +146,19 @@ export function PrintOrderModal() {
           <Button variant="default" leftSection={<IconDownload size={16} />} onClick={handleDownloadPdf}>
             PDF
           </Button>
-          <Button variant="default" leftSection={<IconPrinter size={16} />} onClick={handleBrowserPrint}>
+          <Button
+            variant="default"
+            leftSection={<IconPrinter size={16} />}
+            onClick={handleBrowserPrint}
+          >
             Imprimir navegador
           </Button>
-          <Button loading={printing} leftSection={<IconPrinter size={16} />} onClick={handleThermal}>
-            Imprimir BIXOLON
+          <Button
+            loading={printing}
+            leftSection={<IconPrinter size={16} />}
+            onClick={handleThermal}
+          >
+            {needsCharge ? 'Cobrar e imprimir' : 'Imprimir BIXOLON'}
           </Button>
         </Group>
       </Stack>

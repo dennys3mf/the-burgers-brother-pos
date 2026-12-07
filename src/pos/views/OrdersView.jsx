@@ -40,6 +40,7 @@ import {
   IconSearch,
   IconTrash,
   IconX,
+  IconArrowBackUp,
 } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
@@ -127,7 +128,6 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     triggerCue,
     kitchenScreen,
     autoPrint,
-    chargeForTicket,
   } = usePos();
   const today = businessStatus?.businessDate || '';
   // Another day is read from /api/orders?date=; today comes from the live state.
@@ -210,6 +210,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
   const [delay, setDelay] = useState(() => normalizeDelayThresholds(readStored(DELAY_STORAGE_KEY, DEFAULT_DELAY_THRESHOLDS)));
   const [busyAction, setBusyAction] = useState(false);
   const [cancelConfirmOrder, setCancelConfirmOrder] = useState(null);
+  const [unpayConfirmOrder, setUnpayConfirmOrder] = useState(null);
   const [cancelWasPrepared, setCancelWasPrepared] = useState('no');
   const cancelAfterApproval = Boolean(cancelConfirmOrder) && cancelConfirmOrder.status !== 'POR_APROBAR';
 
@@ -342,6 +343,23 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     } catch (err) {
       triggerCue('error');
       notify('No se pudo cancelar', err.message, 'red');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleConfirmUnpay = async () => {
+    if (!unpayConfirmOrder) return;
+    setBusyAction(true);
+    try {
+      await posApi.unpayOrder(unpayConfirmOrder.id);
+      await syncNow({ force: true });
+      triggerCue('action-success');
+      notify('Cobro anulado', `${orderTitleText(unpayConfirmOrder)} vuelve a Por cobrar.`, 'gray');
+      setUnpayConfirmOrder(null);
+    } catch (err) {
+      triggerCue('error');
+      notify('No se pudo anular el cobro', err.message, 'red');
     } finally {
       setBusyAction(false);
     }
@@ -506,21 +524,9 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
 
     // The comanda goes to Cocina/Barra (no prices); the ticket de consumo is the customer's document.
     const printComanda = () => setPrintOrder({ ...order, printKind: 'comanda' });
-    // Modo simple: printing the ticket de consumo means the customer paid, so an unpaid order is
-    // charged (Efectivo, or Rappi) and closed, then the ticket goes straight to the BIXOLON.
-    const printTicket = async () => {
-      if (kitchenScreen) return setPrintOrder({ ...order, printKind: 'boleta' });
-      try {
-        const paid = await chargeForTicket(order);
-        if (paid) {
-          triggerCue('payment-success');
-          autoPrint(paid, 'boleta');
-        } else setPrintOrder({ ...order, printKind: 'boleta' });
-      } catch (err) {
-        triggerCue('error');
-        notify('No se pudo cobrar', err.message, 'red');
-      }
-    };
+    // Viewing the ticket never charges. In modo simple only its print buttons do, after confirming
+    // (PrintOrderModal → chargeForTicket).
+    const printTicket = () => setPrintOrder({ ...order, printKind: 'boleta' });
 
     let primary = null;
     let secondary = null;
@@ -750,6 +756,14 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
                       <Menu.Divider />
                       <Menu.Item leftSection={<IconCheck size={16} />} onClick={() => handleFinish(order)}>
                         Terminar sin cobrar
+                      </Menu.Item>
+                    </>
+                  )}
+                  {!viewingHistory && pay.paid && order.boletaNum && !isDel && !voided && (
+                    <>
+                      <Menu.Divider />
+                      <Menu.Item color="red" leftSection={<IconArrowBackUp size={16} />} onClick={() => setUnpayConfirmOrder(order)}>
+                        Anular cobro
                       </Menu.Item>
                     </>
                   )}
@@ -1059,6 +1073,31 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
             </Button>
             <Button color="red" loading={busyAction} onClick={handleConfirmCancel}>
               Confirmar cancelación
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <Modal
+        opened={Boolean(unpayConfirmOrder)}
+        onClose={() => setUnpayConfirmOrder(null)}
+        title={`Anular cobro · ${unpayConfirmOrder ? orderTitleText(unpayConfirmOrder) : ''}`}
+        size="sm"
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            Se quita la venta de {money(unpayConfirmOrder?.total)} ({unpayConfirmOrder?.paymentMethod}) de la caja de hoy y su
+            ticket {unpayConfirmOrder?.boletaNum}. El pedido vuelve a <strong>Por cobrar</strong>.
+          </Text>
+          <Text size="xs" c="dimmed">
+            Úsalo solo si el cobro se registró por error. Si el cliente sí pagó, no lo anules.
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setUnpayConfirmOrder(null)} disabled={busyAction}>
+              Volver
+            </Button>
+            <Button color="red" loading={busyAction} onClick={handleConfirmUnpay}>
+              Anular cobro
             </Button>
           </Group>
         </Stack>
