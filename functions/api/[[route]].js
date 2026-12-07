@@ -8,6 +8,7 @@ import {
   ORDER_COLUMNS,
   buildOrderCancelStockStatements,
   buildOrderDeductions,
+  cartaModeStatement,
   computeShiftStats,
   dbRowToOrder,
   dbRowToShift,
@@ -774,9 +775,12 @@ export async function onRequest({ request, env }) {
         return reject('Ingresa un fondo inicial válido.', 400);
       }
       const businessStatus = await getBusinessStatus(db, now);
-      if (!businessStatus.open) {
-        return reject(businessStatus.message, 409, { closed: true });
-      }
+      // Opening the caja by hand also opens a closed day (Sunday or paused) so orders can be taken.
+      const reopenDay = businessStatus.open ? [] : [db.prepare(
+        `INSERT INTO pos_closed_days (business_date, closed, reason, updated_at)
+         VALUES (?, 0, '', ?)
+         ON CONFLICT(business_date) DO UPDATE SET closed = 0, reason = '', updated_at = excluded.updated_at`
+      ).bind(clock.businessDate, clock.iso)];
       const existing = await db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(clock.businessDate).first();
       if (existing && existing.status !== 'OPEN') {
         return reject('La jornada de hoy ya fue cerrada.', 409);
@@ -791,6 +795,7 @@ export async function onRequest({ request, env }) {
              opening_amount = excluded.opening_amount
            WHERE cash_shifts.status = 'OPEN'`
         ).bind(shiftId, clock.businessDate, openingAmount, clock.iso),
+        ...reopenDay,
         revisionBumpStatement(db, nextRev)
       ]);
       const updated = await db.prepare('SELECT * FROM cash_shifts WHERE id = ?').bind(shiftId).first();
@@ -846,9 +851,12 @@ export async function onRequest({ request, env }) {
 
     if (path === '/api/shifts/reopen' && method === 'POST') {
       const businessStatus = await getBusinessStatus(db, now);
-      if (!businessStatus.open) {
-        return reject(businessStatus.message || 'Reabre primero la operación del local.', 409, { closed: true });
-      }
+      // Opening the caja by hand also opens a closed day (Sunday or paused) so orders can be taken.
+      const reopenDay = businessStatus.open ? [] : [db.prepare(
+        `INSERT INTO pos_closed_days (business_date, closed, reason, updated_at)
+         VALUES (?, 0, '', ?)
+         ON CONFLICT(business_date) DO UPDATE SET closed = 0, reason = '', updated_at = excluded.updated_at`
+      ).bind(clock.businessDate, clock.iso)];
       const shift = await db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?')
         .bind(clock.businessDate).first();
       if (!shift || !['CLOSED', 'AUTO_CLOSED'].includes(shift.status)) {
@@ -882,6 +890,7 @@ export async function onRequest({ request, env }) {
                notes = ''
            WHERE id = ? AND status IN ('CLOSED', 'AUTO_CLOSED') AND closed_at IS NOT NULL`
         ).bind(clock.iso, shift.id),
+        ...reopenDay,
         revisionBumpStatement(db, nextRev)
       ]);
       if (!archiveResult.meta.changes || !reopenResult.meta.changes) {
@@ -889,6 +898,21 @@ export async function onRequest({ request, env }) {
       }
       const reopened = await db.prepare('SELECT * FROM cash_shifts WHERE id = ?').bind(shift.id).first();
       return json({ ok: true, revision: nextRev, shift: { ...dbRowToShift(reopened), ...(await computeShiftStats(db, reopened)) } });
+    }
+
+    // Manual carta switch for today: 'open' takes public orders now (any hour, also Sunday),
+    // 'closed' stops them, 'auto' goes back to the schedule. It does not touch the caja.
+    if (path === '/api/business/carta' && method === 'POST') {
+      const body = await input(request, 512) || {};
+      const mode = ['open', 'closed', 'auto'].includes(body.mode) ? body.mode : null;
+      if (!mode) return reject('Modo de carta no válido.', 400);
+      const nextRev = crypto.randomUUID();
+      await db.batch([
+        cartaModeStatement(db, clock.businessDate, mode),
+        revisionBumpStatement(db, nextRev)
+      ]);
+      const businessStatus = await getBusinessStatus(db, now);
+      return json({ ok: true, revision: nextRev, businessStatus });
     }
 
     if (path === '/api/business/day-status' && method === 'POST') {

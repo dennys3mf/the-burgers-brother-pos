@@ -8183,7 +8183,7 @@
           const link = document.createElement('link');
           link.id = 'mantine-pos-stylesheet';
           link.rel = 'stylesheet';
-          link.href = './pos-app/pos-app.css?v=20261206-colores-comanda';
+          link.href = './pos-app/pos-app.css?v=20261207-caja-carta-manual';
           link.onload = () => resolve();
           link.onerror = () => resolve();
           document.head.appendChild(link);
@@ -8200,7 +8200,7 @@
         try {
           mantinePosLoading ||= Promise.all([
             ensureMantinePosCss(),
-            import('./pos-app/pos-app.js?v=20261206-colores-comanda')
+            import('./pos-app/pos-app.js?v=20261207-caja-carta-manual')
           ]).then(([, mod]) => {
             mantinePosModule = mod;
             return mod;

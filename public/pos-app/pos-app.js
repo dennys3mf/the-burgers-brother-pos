@@ -25925,6 +25925,10 @@ var oy = {
 		method: "POST",
 		body: {}
 	}),
+	setCartaMode: (e) => ay("/api/business/carta", {
+		method: "POST",
+		body: { mode: e }
+	}),
 	setDayStatus: ({ closed: e, reason: t = "" }) => ay("/api/business/day-status", {
 		method: "POST",
 		body: {
@@ -59100,17 +59104,16 @@ function Fde() {
 		} finally {
 			I(!1);
 		}
-	}, le = async () => {
+	}, le = r.cartaMode || "auto", ue = !!r.acceptingOrders, de = async (e) => {
 		I(!0);
 		try {
-			let e = !r.closedManual;
-			await oy.setDayStatus({ closed: e }), await i({ force: !0 }), s("action-success"), o("Carta digital", e ? "Pedidos pausados para clientes hoy." : "Carta digital activada.", "brandGold");
+			await oy.setCartaMode(e), await i({ force: !0 }), s("action-success"), o("Carta digital", e === "open" ? "Carta abierta: los clientes ya pueden pedir." : e === "closed" ? "Carta cerrada: no entran pedidos de clientes." : "La carta vuelve a su horario automático.", "brandGold");
 		} catch (e) {
 			s("error"), o("Error", e.message, "red");
 		} finally {
 			I(!1);
 		}
-	}, ue = async (e) => {
+	}, z = async (e) => {
 		e.preventDefault(), I(!0);
 		try {
 			await oy.addExpense({
@@ -59122,7 +59125,7 @@ function Fde() {
 		} finally {
 			I(!1);
 		}
-	}, de = async (e) => {
+	}, fe = async (e) => {
 		e.preventDefault(), I(!0);
 		try {
 			await oy.closeShift({
@@ -59134,7 +59137,7 @@ function Fde() {
 		} finally {
 			I(!1);
 		}
-	}, z = (0, v.useMemo)(() => {
+	}, pe = (0, v.useMemo)(() => {
 		let t = E.trim().toLocaleLowerCase("es");
 		return (e.boletas || []).filter((e) => !t || [
 			e.boletaNum,
@@ -59142,7 +59145,7 @@ function Fde() {
 			e.customer,
 			e.paymentMethod
 		].some((e) => String(e || "").toLocaleLowerCase("es").includes(t)));
-	}, [e.boletas, E]), fe = (t) => {
+	}, [e.boletas, E]), B = (t) => {
 		let n = (e.orders || []).find((e) => e.id === t.orderId) || M?.orders?.find((e) => e.id === t.orderId) || {
 			id: t.orderId,
 			code: t.code,
@@ -59157,7 +59160,7 @@ function Fde() {
 			items: []
 		};
 		a(n);
-	}, pe = () => {
+	}, me = () => {
 		if (!M) return;
 		let { range: e, shifts: t = [], months: n = [] } = M, r = (e.period === "year" ? [[
 			"Mes",
@@ -59189,22 +59192,22 @@ function Fde() {
 			(e.cashSales || 0) + (e.digitalSales || 0)
 		])]).map((e) => e.map((e) => `"${String(e ?? "").replaceAll("\"", "\"\"")}"`).join(",")).join("\n"), i = document.createElement("a");
 		i.href = URL.createObjectURL(new Blob([r], { type: "text/csv;charset=utf-8;" })), i.download = `reporte-${e.period}-${e.startDate}.csv`, i.click();
-	}, B = (0, v.useMemo)(() => M ? Nde(M) : null, [M]), me = (0, v.useMemo)(() => (B?.methodSlices || []).map((e) => ({
+	}, he = (0, v.useMemo)(() => M ? Nde(M) : null, [M]), ge = (0, v.useMemo)(() => (he?.methodSlices || []).map((e) => ({
 		name: e.label,
 		value: e.amount,
 		color: e.key === "Efectivo" ? "teal.6" : e.key === "Yape" ? "grape.6" : e.key === "Plin" ? "cyan.6" : e.key === "Rappi" ? "pink.6" : "orange.6"
-	})), [B]), he = (0, v.useMemo)(() => (B?.channelSlices || []).map((e) => ({
+	})), [he]), _e = (0, v.useMemo)(() => (he?.channelSlices || []).map((e) => ({
 		name: `${e.label} (${e.count})`,
 		value: e.amount,
 		color: e.key === "MESA" ? c ? "brandGold.4" : "brandGold.6" : e.key === "DELIVERY" ? "teal.6" : e.key === "RAPPI" ? "pink.6" : "orange.6"
-	})), [B, c]), ge = (0, v.useMemo)(() => B ? O === "day" ? B.hourlyBars.map((e) => ({
+	})), [he, c]), ve = (0, v.useMemo)(() => he ? O === "day" ? he.hourlyBars.map((e) => ({
 		Hora: e.label,
 		Ventas: e.total
-	})) : B.timelineBars.map((e) => ({
+	})) : he.timelineBars.map((e) => ({
 		Periodo: e.label,
 		Ventas: e.sales,
 		Gastos: e.expenses
-	})) : [], [B, O]);
+	})) : [], [he, O]);
 	return /* @__PURE__ */ (0, V.jsxs)(r0, {
 		gap: "md",
 		children: [
@@ -59243,7 +59246,7 @@ function Fde() {
 								leftSection: /* @__PURE__ */ (0, V.jsx)(b4, { size: 16 }),
 								children: [
 									"Tickets de consumo (",
-									z.length,
+									pe.length,
 									")"
 								]
 							}),
@@ -59290,7 +59293,7 @@ function Fde() {
 													size: "xs",
 													c: "dimmed",
 													mt: 4,
-													children: t ? `Empezaste con ${r3(t.opening)} · Debe haber en caja: ${r3(t.expectedCash)} · Corte automático a las 00:00 hrs` : R ? `Debía haber: ${r3(n.expectedCash)}${n.countedCash == null ? "" : ` · Contado: ${r3(n.countedCash)}`}` : "Cuenta el efectivo para vuelto, escríbelo en la casilla y pulsa Abrir caja."
+													children: t ? `Empezaste con ${r3(t.opening)} · Debe haber en caja: ${r3(t.expectedCash)} · Corte automático a las 00:00 hrs` : R ? `Debía haber: ${r3(n.expectedCash)}${n.countedCash == null ? "" : ` · Contado: ${r3(n.countedCash)}`}` : r.open ? "Cuenta el efectivo para vuelto, escríbelo en la casilla y pulsa Abrir caja." : "Hoy figura como día cerrado. Si igual vas a atender, escribe el dinero inicial y pulsa Abrir caja."
 												}),
 												!R && n && /* @__PURE__ */ (0, V.jsxs)(K, {
 													size: "12px",
@@ -59311,7 +59314,7 @@ function Fde() {
 											wrap: "wrap",
 											className: "pos-shift-actions",
 											children: [
-												(t || r.open && !R) && /* @__PURE__ */ (0, V.jsxs)(G, {
+												(t || !R) && /* @__PURE__ */ (0, V.jsxs)(G, {
 													align: "flex-end",
 													gap: "xs",
 													wrap: "wrap",
@@ -59344,7 +59347,7 @@ function Fde() {
 													onClick: () => x(!0),
 													children: "Cerrar caja y contar dinero"
 												}),
-												R && r.open && /* @__PURE__ */ (0, V.jsx)(q, {
+												R && /* @__PURE__ */ (0, V.jsx)(q, {
 													id: "btn-reopen-shift",
 													color: "teal",
 													h: 36,
@@ -59352,22 +59355,43 @@ function Fde() {
 													onClick: ce,
 													children: "Reabrir Caja"
 												}),
-												!r.isSunday && !t && /* @__PURE__ */ (0, V.jsxs)(W, {
+												/* @__PURE__ */ (0, V.jsxs)(W, {
 													className: "pos-caja-divider-col",
-													children: [/* @__PURE__ */ (0, V.jsx)(K, {
+													children: [/* @__PURE__ */ (0, V.jsxs)(K, {
 														size: "12px",
 														fw: 700,
 														c: "dimmed",
 														mb: 4,
-														children: "Pedidos QR / Delivery"
-													}), /* @__PURE__ */ (0, V.jsx)(q, {
-														id: "btn-toggle-day-status",
-														variant: r.closedManual ? "filled" : "default",
-														color: r.closedManual ? "teal" : "gray",
-														size: "sm",
-														loading: ee,
-														onClick: le,
-														children: r.closedManual ? "Activar carta para clientes" : "Pausar carta hoy"
+														children: [
+															"Carta para clientes (QR / Delivery):",
+															" ",
+															/* @__PURE__ */ (0, V.jsx)(K, {
+																span: !0,
+																inherit: !0,
+																c: ue ? "teal.7" : "red.7",
+																children: ue ? "abierta" : "cerrada"
+															}),
+															le === "auto" ? " · horario automático" : " · a mano, solo hoy"
+														]
+													}), /* @__PURE__ */ (0, V.jsxs)(G, {
+														gap: "xs",
+														wrap: "wrap",
+														children: [/* @__PURE__ */ (0, V.jsx)(q, {
+															id: "btn-carta-toggle",
+															variant: "filled",
+															color: ue ? "red" : "teal",
+															size: "sm",
+															loading: ee,
+															onClick: () => de(ue ? "closed" : "open"),
+															children: ue ? "Cerrar carta" : "Abrir carta"
+														}), le !== "auto" && /* @__PURE__ */ (0, V.jsx)(q, {
+															id: "btn-carta-auto",
+															variant: "default",
+															size: "sm",
+															loading: ee,
+															onClick: () => de("auto"),
+															children: "Volver al horario"
+														})]
 													})]
 												})
 											]
@@ -59605,14 +59629,14 @@ function Fde() {
 										sm: 260
 									}
 								})]
-							}), z.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, {
+							}), pe.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, {
 								icon: b4,
 								title: "Sin tickets de consumo",
 								description: "Aún no se emitieron tickets en este turno o no coinciden con la búsqueda."
 							}) : /* @__PURE__ */ (0, V.jsx)(r0, {
 								gap: "xs",
 								className: "pos-well",
-								children: z.map((e) => /* @__PURE__ */ (0, V.jsx)(Gc, {
+								children: pe.map((e) => /* @__PURE__ */ (0, V.jsx)(Gc, {
 									p: "sm",
 									withBorder: !0,
 									className: "pos-order-item-card",
@@ -59669,7 +59693,7 @@ function Fde() {
 												size: "sm",
 												variant: "default",
 												leftSection: /* @__PURE__ */ (0, V.jsx)(_4, { size: 15 }),
-												onClick: () => fe(e),
+												onClick: () => B(e),
 												children: "Imprimir"
 											})]
 										})]
@@ -59734,7 +59758,7 @@ function Fde() {
 										/* @__PURE__ */ (0, V.jsx)(q, {
 											variant: "default",
 											leftSection: /* @__PURE__ */ (0, V.jsx)(e4, { size: 16 }),
-											onClick: pe,
+											onClick: me,
 											disabled: !M,
 											children: "Exportar CSV"
 										})
@@ -59803,23 +59827,23 @@ function Fde() {
 													mb: "md",
 													children: "Distribución entre Efectivo, Yape, Plin, Tarjeta y Rappi"
 												}),
-												me.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, { title: "Sin cobros en este periodo" }) : /* @__PURE__ */ (0, V.jsxs)(G, {
+												ge.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, { title: "Sin cobros en este periodo" }) : /* @__PURE__ */ (0, V.jsxs)(G, {
 													align: "center",
 													gap: "lg",
 													wrap: "wrap",
 													children: [/* @__PURE__ */ (0, V.jsx)(J$, {
-														data: me,
+														data: ge,
 														size: 160,
 														thickness: 24,
 														withTooltip: !0,
-														chartLabel: r3(B.methodTotal)
+														chartLabel: r3(he.methodTotal)
 													}), /* @__PURE__ */ (0, V.jsx)(r0, {
 														gap: 6,
 														style: {
 															flex: 1,
 															minWidth: 160
 														},
-														children: B.methodSlices.map((e) => /* @__PURE__ */ (0, V.jsxs)(G, {
+														children: he.methodSlices.map((e) => /* @__PURE__ */ (0, V.jsxs)(G, {
 															justify: "space-between",
 															children: [/* @__PURE__ */ (0, V.jsx)(K, {
 																size: "sm",
@@ -59856,23 +59880,23 @@ function Fde() {
 													mb: "md",
 													children: "Canales: En mesa, Delivery y Para llevar"
 												}),
-												he.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, { title: "Sin pedidos válidos en este periodo" }) : /* @__PURE__ */ (0, V.jsxs)(G, {
+												_e.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, { title: "Sin pedidos válidos en este periodo" }) : /* @__PURE__ */ (0, V.jsxs)(G, {
 													align: "center",
 													gap: "lg",
 													wrap: "wrap",
 													children: [/* @__PURE__ */ (0, V.jsx)(J$, {
-														data: he,
+														data: _e,
 														size: 160,
 														thickness: 24,
 														withTooltip: !0,
-														chartLabel: r3(B.channelTotal)
+														chartLabel: r3(he.channelTotal)
 													}), /* @__PURE__ */ (0, V.jsx)(r0, {
 														gap: 6,
 														style: {
 															flex: 1,
 															minWidth: 160
 														},
-														children: B.channelSlices.map((e) => /* @__PURE__ */ (0, V.jsxs)(G, {
+														children: he.channelSlices.map((e) => /* @__PURE__ */ (0, V.jsxs)(G, {
 															justify: "space-between",
 															children: [/* @__PURE__ */ (0, V.jsxs)(K, {
 																size: "sm",
@@ -59914,9 +59938,9 @@ function Fde() {
 													mb: "md",
 													children: O === "day" ? "Horas con mayor volumen de pedidos" : "Comparación entre ingresos por ventas y salidas de caja"
 												}),
-												ge.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, { title: "Sin movimientos para graficar" }) : /* @__PURE__ */ (0, V.jsx)(G$, {
+												ve.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, { title: "Sin movimientos para graficar" }) : /* @__PURE__ */ (0, V.jsx)(G$, {
 													h: 220,
-													data: ge,
+													data: ve,
 													dataKey: O === "day" ? "Hora" : "Periodo",
 													series: O === "day" ? [{
 														name: "Ventas",
@@ -59947,10 +59971,10 @@ function Fde() {
 													mb: "md",
 													children: "Platos y bebidas con mayor demanda en el periodo"
 												}),
-												B.topProducts.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, { title: "Sin productos vendidos aún" }) : /* @__PURE__ */ (0, V.jsx)(r0, {
+												he.topProducts.length === 0 ? /* @__PURE__ */ (0, V.jsx)(C6, { title: "Sin productos vendidos aún" }) : /* @__PURE__ */ (0, V.jsx)(r0, {
 													gap: "sm",
-													children: B.topProducts.map((e, t) => {
-														let n = Math.max(1, ...B.topProducts.map((e) => e.qty));
+													children: he.topProducts.map((e, t) => {
+														let n = Math.max(1, ...he.topProducts.map((e) => e.qty));
 														return /* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsxs)(G, {
 															justify: "space-between",
 															mb: 4,
@@ -60124,7 +60148,7 @@ function Fde() {
 															}), /* @__PURE__ */ (0, V.jsx)(q, {
 																size: "xs",
 																variant: "default",
-																onClick: () => fe(e),
+																onClick: () => B(e),
 																children: "Ver"
 															})]
 														})]
@@ -60145,7 +60169,7 @@ function Fde() {
 				title: "Registrar gasto o salida de caja",
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
-					onSubmit: ue,
+					onSubmit: z,
 					children: /* @__PURE__ */ (0, V.jsxs)(r0, {
 						gap: "sm",
 						children: [
@@ -60189,7 +60213,7 @@ function Fde() {
 				title: "Cerrar caja y contar dinero",
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
-					onSubmit: de,
+					onSubmit: fe,
 					children: /* @__PURE__ */ (0, V.jsxs)(r0, {
 						gap: "sm",
 						children: [

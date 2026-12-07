@@ -124,6 +124,60 @@ test('Sundays and closed days block QR order submission without creating ghost s
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM cash_shifts').get().cnt, 0);
 });
 
+test('caja and carta open and close by hand, also on a Sunday and after hours', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Sunday 2026-12-06 23:00 Lima (after hours) = 2026-12-07T04:00Z
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-07T04:00:00.000Z') });
+  const admin = await signInAdmin();
+  const status = async () => (await (await call('/api/status')).json()).businessStatus;
+  const qrOrder = () => call('/api/orders', {
+    method: 'POST',
+    body: { id: crypto.randomUUID(), channel: 'MESA', table: 'Mesa 2', customer: 'Lucia', items: [{ menuId: 'm1', qty: 1 }] },
+  });
+
+  let bs = await status();
+  assert.equal(bs.open, false);
+  assert.equal(bs.cartaMode, 'auto');
+
+  // Caja opens by hand on a Sunday; the day opens for staff but the carta stays closed (after hours).
+  const openRes = await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } });
+  assert.equal(openRes.status, 200);
+  bs = await status();
+  assert.equal(bs.open, true);
+  assert.equal(bs.acceptingOrders, false);
+  assert.equal((await qrOrder()).status, 403);
+
+  // Carta opens by hand: QR orders go in on Sunday after hours.
+  const cartaOpen = await call('/api/business/carta', { method: 'POST', cookie: admin, body: { mode: 'open' } });
+  assert.equal(cartaOpen.status, 200);
+  assert.equal((await cartaOpen.json()).businessStatus.acceptingOrders, true);
+  assert.equal((await qrOrder()).status, 201);
+
+  // Carta closes by hand without touching the caja.
+  assert.equal((await call('/api/business/carta', { method: 'POST', cookie: admin, body: { mode: 'closed' } })).status, 200);
+  bs = await status();
+  assert.equal(bs.acceptingOrders, false);
+  assert.equal(bs.cartaMode, 'closed');
+  assert.equal((await qrOrder()).status, 403);
+  assert.equal(sqlite.prepare("SELECT status FROM cash_shifts WHERE business_date = '2026-12-06'").get().status, 'OPEN');
+
+  // Caja closes and reopens by hand.
+  assert.equal((await call('/api/shifts/close', { method: 'POST', cookie: admin, body: { countedCash: 50 } })).status, 200);
+  assert.equal((await call('/api/shifts/reopen', { method: 'POST', cookie: admin, body: {} })).status, 200);
+
+  // Bad mode and chef/public calls are refused.
+  assert.equal((await call('/api/business/carta', { method: 'POST', cookie: admin, body: { mode: 'x' } })).status, 400);
+  assert.equal((await call('/api/business/carta', { method: 'POST', body: { mode: 'open' } })).status, 401);
+
+  // The manual switch lasts only that day: Monday 10:00 Lima (before hours) is back to the schedule.
+  t.mock.timers.setTime(Date.parse('2026-12-07T15:00:00.000Z'));
+  bs = await status();
+  assert.equal(bs.cartaMode, 'auto');
+  assert.equal(bs.acceptingOrders, false);
+  await call('/api/business/carta', { method: 'POST', cookie: await signInAdmin(), body: { mode: 'open' } });
+  assert.equal((await status()).acceptingOrders, true);
+});
+
 test('midnight 00:00 Lima auto-closes active shift and preserves historical day/week/month/year reports', async t => {
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
   // Thursday 2026-11-26 17:00 Lima (UTC-5) = 22:00Z

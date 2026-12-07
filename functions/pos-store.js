@@ -17,6 +17,7 @@ import {
 const extrasById = new Map(EXTRAS.map(extra => [extra.id, extra]));
 const DEFAULT_AUTO_CLOSE_NOTE = 'Cierre automático a medianoche (00:00 Lima)';
 const CLOSED_SUNDAY_MESSAGE = 'Hoy domingo el local permanece cerrado. Puedes ver nuestra carta, pero el envío de pedidos está deshabilitado.';
+const CARTA_CLOSED_MESSAGE = 'Por ahora no estamos recibiendo pedidos por la carta. Puedes revisarla y volver a intentarlo más tarde.';
 const CLOSED_MANUAL_MESSAGE = 'Hoy el local se encuentra cerrado. Puedes revisar la carta, pero no recibimos pedidos por hoy.';
 
 export const roundMoney = value => Math.round((Number(value) || 0) * 100) / 100;
@@ -360,15 +361,45 @@ export async function ensureInitialized(db, now = new Date()) {
  * `open` is the business day (staff can still work after hours); `acceptingOrders` adds the hours.
  */
 export async function getBusinessStatus(db, now = new Date()) {
-  const status = await getBusinessDayStatus(db, now);
+  const day = await getBusinessDayStatus(db, now);
   const withinHours = isWithinBusinessHours(now);
-  const acceptingOrders = status.open && withinHours;
+  const cartaMode = await readCartaMode(db, day.businessDate);
+  // Opening the carta by hand also opens a closed day (e.g. a Sunday) so the staff can work.
+  const status = cartaMode === 'open' && !day.open
+    ? { ...day, open: true, closedManual: false, reason: 'MANUAL_OPEN', message: '' }
+    : day;
+  const acceptingOrders = cartaMode === 'open' ? true : cartaMode === 'closed' ? false : status.open && withinHours;
   return {
     ...status,
     withinHours,
+    cartaMode,
     acceptingOrders,
-    orderingMessage: acceptingOrders ? '' : (status.open ? OUTSIDE_HOURS_MESSAGE : status.message)
+    orderingMessage: acceptingOrders
+      ? ''
+      : cartaMode === 'closed'
+      ? CARTA_CLOSED_MESSAGE
+      : (status.open ? OUTSIDE_HOURS_MESSAGE : status.message)
   };
+}
+
+const CARTA_MODES = { 1: 'open', 2: 'closed' };
+
+/**
+ * Manual carta switch for one business day, kept in pos_counters.carta_manual as YYYYMMDD * 10 + mode
+ * (1 open, 2 closed). Any other day reads as 'auto' (schedule rules).
+ */
+export async function readCartaMode(db, businessDate) {
+  const row = await db.prepare("SELECT val FROM pos_counters WHERE name = 'carta_manual'").first();
+  const val = Number(row?.val) || 0;
+  const day = Number(String(businessDate || '').replace(/-/g, '')) || -1;
+  if (Math.floor(val / 10) !== day) return 'auto';
+  return CARTA_MODES[val % 10] || 'auto';
+}
+
+export function cartaModeStatement(db, businessDate, mode) {
+  const code = mode === 'open' ? 1 : mode === 'closed' ? 2 : 0;
+  const val = code ? Number(String(businessDate).replace(/-/g, '')) * 10 + code : 0;
+  return db.prepare('INSERT OR REPLACE INTO pos_counters (name, val) VALUES (?, ?)').bind('carta_manual', val);
 }
 
 async function getBusinessDayStatus(db, now) {
