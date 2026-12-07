@@ -347,12 +347,12 @@ export function SuppliersView() {
       <Modal opened={supModal} onClose={() => setSupModal(false)} title={supForm.id ? 'Editar proveedor' : 'Nuevo proveedor'}>
         <form onSubmit={handleSaveSupplier}>
           <Stack gap="sm">
-            <TextInput label="Nombre o razón social" required value={supForm.name} onChange={e => setSupForm(f => ({ ...f, name: e.currentTarget.value }))} />
+            <TextInput label="Nombre o razón social" required value={supForm.name} onChange={e => { const next = e.currentTarget.value; setSupForm(f => ({ ...f, name: next })); }} />
             <Group grow>
-              <TextInput label="RUC" placeholder="Ej. 20123456789" value={supForm.ruc} onChange={e => setSupForm(f => ({ ...f, ruc: e.currentTarget.value }))} />
-              <TextInput label="Rubro" placeholder="Ej. Carnes, Bebidas" value={supForm.category} onChange={e => setSupForm(f => ({ ...f, category: e.currentTarget.value }))} />
+              <TextInput label="RUC" placeholder="Ej. 20123456789" value={supForm.ruc} onChange={e => { const next = e.currentTarget.value; setSupForm(f => ({ ...f, ruc: next })); }} />
+              <TextInput label="Rubro" placeholder="Ej. Carnes, Bebidas" value={supForm.category} onChange={e => { const next = e.currentTarget.value; setSupForm(f => ({ ...f, category: next })); }} />
             </Group>
-            <TextInput label="Teléfono / contacto" value={supForm.contact} onChange={e => setSupForm(f => ({ ...f, contact: e.currentTarget.value }))} />
+            <TextInput label="Teléfono / contacto" value={supForm.contact} onChange={e => { const next = e.currentTarget.value; setSupForm(f => ({ ...f, contact: next })); }} />
             <Group justify="flex-end" mt="xs">
               <Button variant="default" onClick={() => setSupModal(false)}>
                 Cancelar
@@ -383,10 +383,10 @@ export function SuppliersView() {
               searchable
               allowDeselect={false}
             />
-            <TextInput label="N° factura o boleta" required placeholder="Ej. F001-123" value={purForm.doc} onChange={e => setPurForm(f => ({ ...f, doc: e.currentTarget.value }))} />
+            <TextInput label="N° factura o boleta" required placeholder="Ej. F001-123" value={purForm.doc} onChange={e => { const next = e.currentTarget.value; setPurForm(f => ({ ...f, doc: next })); }} />
             <Group grow>
-              <NumberInput label="Cantidad ingresada" min={0.1} decimalScale={2} value={purForm.quantity} onChange={v => setPurForm(f => ({ ...f, quantity: Number(v) || 0 }))} />
-              <NumberInput label="Total pagado (S/)" min={0} decimalScale={2} value={purForm.total} onChange={v => setPurForm(f => ({ ...f, total: Number(v) || 0 }))} />
+              <NumberInput label="Cantidad ingresada" min={0.1} decimalScale={2} value={purForm.quantity} onChange={v => setPurForm(f => ({ ...f, quantity: v }))} />
+              <NumberInput label="Total pagado (S/)" min={0} decimalScale={2} value={purForm.total} onChange={v => setPurForm(f => ({ ...f, total: v }))} />
             </Group>
             <Group justify="flex-end" mt="xs">
               <Button variant="default" onClick={() => setPurModal(false)}>

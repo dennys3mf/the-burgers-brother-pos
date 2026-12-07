@@ -452,7 +452,7 @@ export function InventoryView() {
       <Modal opened={ingModal} onClose={() => setIngModal(false)} title={ingForm.id ? 'Editar insumo' : 'Nuevo insumo'}>
         <form onSubmit={handleSaveIng}>
           <Stack gap="sm">
-            <TextInput label="Nombre del insumo" required value={ingForm.name} onChange={e => setIngForm(f => ({ ...f, name: e.currentTarget.value }))} />
+            <TextInput label="Nombre del insumo" required value={ingForm.name} onChange={e => { const next = e.currentTarget.value; setIngForm(f => ({ ...f, name: next })); }} />
             <Group grow>
               <SegmentedControl
                 value={ingForm.station}
@@ -465,8 +465,8 @@ export function InventoryView() {
               <Select label="Unidad" data={UNITS} value={ingForm.unit} onChange={v => v && setIngForm(f => ({ ...f, unit: v }))} allowDeselect={false} />
             </Group>
             <Group grow>
-              <NumberInput label="Stock mínimo" min={0} decimalScale={2} value={ingForm.minStock} onChange={v => setIngForm(f => ({ ...f, minStock: Number(v) || 0 }))} />
-              <NumberInput label="Costo unitario (S/)" min={0} decimalScale={2} value={ingForm.cost} onChange={v => setIngForm(f => ({ ...f, cost: Number(v) || 0 }))} />
+              <NumberInput label="Stock mínimo" min={0} decimalScale={2} value={ingForm.minStock} onChange={v => setIngForm(f => ({ ...f, minStock: v }))} />
+              <NumberInput label="Costo unitario (S/)" min={0} decimalScale={2} value={ingForm.cost} onChange={v => setIngForm(f => ({ ...f, cost: v }))} />
             </Group>
             <Group justify="flex-end" mt="xs">
               <Button variant="default" onClick={() => setIngModal(false)}>
@@ -503,8 +503,8 @@ export function InventoryView() {
               onChange={v => v && setAdjForm(f => ({ ...f, type: v }))}
               allowDeselect={false}
             />
-            <NumberInput label="Cantidad" min={0} decimalScale={3} value={adjForm.quantity} onChange={v => setAdjForm(f => ({ ...f, quantity: Number(v) || 0 }))} />
-            <TextInput label="Motivo" required placeholder="Ej. Inventario semanal" value={adjForm.reason} onChange={e => setAdjForm(f => ({ ...f, reason: e.currentTarget.value }))} />
+            <NumberInput label="Cantidad" min={0} decimalScale={3} value={adjForm.quantity} onChange={v => setAdjForm(f => ({ ...f, quantity: v }))} />
+            <TextInput label="Motivo" required placeholder="Ej. Inventario semanal" value={adjForm.reason} onChange={e => { const next = e.currentTarget.value; setAdjForm(f => ({ ...f, reason: next })); }} />
             <Group justify="flex-end" mt="xs">
               <Button variant="default" onClick={() => setAdjModal(false)}>
                 Cancelar
@@ -552,7 +552,7 @@ export function InventoryView() {
               searchable
               allowDeselect={false}
             />
-            <NumberInput label="Cantidad por plato (0 para quitar)" min={0} decimalScale={3} value={recipeQty} onChange={v => setRecipeQty(Number(v) || 0)} />
+            <NumberInput label="Cantidad por plato (0 para quitar)" min={0} decimalScale={3} value={recipeQty} onChange={v => setRecipeQty(v)} />
             <Group justify="flex-end" mt="xs">
               <Button variant="default" onClick={() => setRecipeModal(false)}>
                 Cerrar
