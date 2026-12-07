@@ -86,7 +86,8 @@ test('modo simple: open orders read Por cobrar or Cobrado · por entregar, never
   assert.equal(orderSimpleStatus({ status: 'EN_COCINA', paymentStatus: 'PENDIENTE' }).label, 'Por cobrar');
   assert.equal(orderSimpleStatus({ status: 'LISTO_CHEF', paymentStatus: 'PENDIENTE' }).label, 'Por cobrar');
   assert.equal(orderSimpleStatus({ status: 'EN_COCINA', paymentStatus: 'PAGADO' }).label, 'Cobrado · por entregar');
-  assert.equal(orderSimpleStatus({ status: 'ENTREGADO', paymentStatus: 'PAGADO' }).label, 'Terminado');
-  assert.equal(orderSimpleStatus({ status: 'POR_APROBAR', channel: 'MESA' }).label, 'Por aprobar');
+  assert.equal(orderSimpleStatus({ status: 'ENTREGADO', paymentStatus: 'PAGADO' }).label, 'Cobrado');
+  assert.equal(orderSimpleStatus({ status: 'POR_APROBAR', channel: 'MESA' }).label, 'Del QR');
   assert.equal(orderSimpleStatus({ status: 'CANCELADO' }).label, 'Cancelado');
+  assert.equal(orderSimpleStatus({ status: 'CANCELADO', reviewStatus: 'PENDIENTE' }).label, 'No cobrado');
 });

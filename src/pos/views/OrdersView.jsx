@@ -126,6 +126,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     notify,
     triggerCue,
     kitchenScreen,
+    autoPrint,
   } = usePos();
   const today = businessStatus?.businessDate || '';
   // Another day is read from /api/orders?date=; today comes from the live state.
@@ -266,6 +267,26 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     }
   };
 
+  // Modo simple: a QR order is handled like one taken at the counter. «Cobrar» approves, prints the
+  // comanda and opens the cobro; «Cobrar después» approves and prints the comanda only.
+  const handleSimpleApprove = async (order, { collect }) => {
+    setBusyAction(true);
+    try {
+      const res = await posApi.approveOrder(order.id, { verifiedPayment: false });
+      await syncNow({ force: true });
+      triggerCue('action-success');
+      const approved = res?.order || order;
+      autoPrint(approved, 'comanda');
+      if (collect) onOpenCollectFinish(approved);
+      else notify('Comanda enviada', `${orderTitleText(approved)} queda por cobrar.`, 'teal');
+    } catch (err) {
+      triggerCue('error');
+      notify('Error al aprobar', err.message, 'red');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
   // Without the kitchen screen the counter closes the order: paid → Entregado, unpaid → Listo (cobrar después).
   const handleFinish = async order => {
     setBusyAction(true);
@@ -325,12 +346,12 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     }
   };
 
-  // Modo simple: no kitchen states to filter by; «Por aprobar» only appears while a QR order waits.
+  // Modo simple: no kitchen states to filter by; «Del QR» only appears while a QR order waits.
   const statusOptions = !kitchenScreen
     ? [
-        { label: `Pendientes (${activeCount})`, value: 'ACTIVE' },
-        ...(pendingCount > 0 ? [{ label: `Por aprobar (${pendingCount})`, value: 'POR_APROBAR' }] : []),
-        { label: 'Terminados', value: 'ENTREGADO' },
+        { label: `Por cobrar (${activeCount})`, value: 'ACTIVE' },
+        ...(pendingCount > 0 ? [{ label: `Del QR (${pendingCount})`, value: 'POR_APROBAR' }] : []),
+        { label: 'Cobrados', value: 'ENTREGADO' },
         { label: 'Cancelados', value: 'CANCELADO' },
         { label: `Todos (${sourceOrders.length})`, value: 'ALL' },
       ]
@@ -345,7 +366,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     { label: `Todos (${sourceOrders.length})`, value: 'ALL' },
   ];
 
-  // A filter that the simple list no longer offers (e.g. «En preparación» saved before) falls back to Pendientes.
+  // A filter that the simple list no longer offers (e.g. «En preparación» saved before) falls back to Por cobrar.
   useEffect(() => {
     if (!statusOptions.some(o => o.value === statusFilter)) setStatusFilter('ACTIVE');
   }, [kitchenScreen, pendingCount, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -484,7 +505,12 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
 
     // The comanda goes to Cocina/Barra (no prices); the ticket de consumo is the customer's document.
     const printComanda = () => setPrintOrder({ ...order, printKind: 'comanda' });
-    const printTicket = () => setPrintOrder({ ...order, printKind: 'boleta' });
+    // Modo simple: the ticket de consumo means the customer paid, so on an unpaid order it opens the
+    // cobro first and prints after the payment is registered (PaymentConfirmModal → autoPrint boleta).
+    const printTicket = () =>
+      !kitchenScreen && canCollect && order.status !== 'POR_APROBAR'
+        ? onOpenCollectFinish(order)
+        : setPrintOrder({ ...order, printKind: 'boleta' });
 
     let primary = null;
     let secondary = null;
@@ -513,6 +539,17 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
       primary = (
         <Button color="teal" h={44} leftSection={<IconCheck size={18} />} onClick={() => onOpenDeliveryVerify(order)}>
           Confirmar pago
+        </Button>
+      );
+    } else if (order.status === 'POR_APROBAR' && !kitchenScreen) {
+      primary = (
+        <Button color="teal" h={44} loading={busyAction} leftSection={<IconCash size={18} />} onClick={() => handleSimpleApprove(order, { collect: true })}>
+          Cobrar {money(order.total)}
+        </Button>
+      );
+      secondary = (
+        <Button variant="default" h={44} className="pos-od-secondary" loading={busyAction} leftSection={<IconClock size={18} />} onClick={() => handleSimpleApprove(order, { collect: false })}>
+          Cobrar después
         </Button>
       );
     } else if (order.status === 'POR_APROBAR') {
@@ -741,7 +778,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
               </Button>
             )}
             {secondary}
-            {canCollect && order.status === 'POR_APROBAR' && (
+            {kitchenScreen && canCollect && order.status === 'POR_APROBAR' && (
               <Button variant="default" h={44} leftSection={<IconCash size={18} />} onClick={() => onOpenCollect(order)}>
                 Cobrar en caja
               </Button>

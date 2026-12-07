@@ -343,6 +343,12 @@ export function thermalBlocksToText(blocks) {
   }).join('\n');
 }
 
+// Daily number first (#1, #2… restarts each day); the internal code stays for lookups.
+export function orderRef(order) {
+  if (!order?.dayNumber) return order?.code || '';
+  return order.code ? `#${order.dayNumber} · ${order.code}` : `#${order.dayNumber}`;
+}
+
 export function thermalReceiptBlocks(order, issuedAt) {
   const paid = order.paymentStatus === 'PAGADO';
   const received = Number(order.cashReceived);
@@ -357,7 +363,7 @@ export function thermalReceiptBlocks(order, issuedAt) {
     ...lines(order.boletaNum || order.code, { ...center, bold: true }),
     ...(issuedAt ? lines(issuedAt, center) : []),
     ruleLine('='),
-    ...pairLine('Pedido', order.code),
+    ...pairLine('Pedido', orderRef(order)),
     ...pairLine('Tipo', receiptOrigin(order)),
     ...(order.customer ? pairLine('Cliente', order.customer) : []),
     ...(order.channel === 'DELIVERY' && order.address ? lines('Dirección: ' + order.address) : []),
@@ -413,7 +419,8 @@ export function thermalComandaBlocks(order) {
 
   return [
     ...lines('COMANDA', { ...center, bold: true, size: 'big' }),
-    ...lines(order.code, { ...center, bold: true, size: 'big' }),
+    ...lines(order.dayNumber ? `PEDIDO #${order.dayNumber}` : order.code, { ...center, bold: true, size: 'big' }),
+    ...(order.dayNumber && order.code ? lines(order.code, center) : []),
     ...lines(comandaOrigin(order), { ...center, bold: true, size: 'tall', invert: true }),
     ...(order.takeaway && order.channel === 'MESA' ? lines('PARA LLEVAR', { ...center, bold: true }) : []),
     ruleLine(),

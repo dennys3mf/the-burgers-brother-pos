@@ -1044,8 +1044,8 @@ test('POS modules apply Minimalist Flat UI with soft 1px borders and reserve gol
   assert.match(posUi, /<ThemeIcon[^>]*color="gray"/);
 
   const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /pos-app\.css\?v=20261207-caja-carta-manual/);
-  assert.match(indexHtml, /pos-app\.js\?v=20261207-caja-carta-manual/);
+  assert.match(indexHtml, /pos-app\.css\?v=20261207-dia-limpio/);
+  assert.match(indexHtml, /pos-app\.js\?v=20261207-dia-limpio/);
 });
 
 test('public storefront implements Dark Fast Casual Minimalist redesign with Explorar first, responsive breakpoints, and custom SVGs', () => {
@@ -1200,4 +1200,9 @@ test('dashboard leaves out active orders from a previous turno (created 12 h or 
   assert.equal(model.cookingCount, 1);
   assert.equal(model.cocinaPending, 1);
   assert.equal(model.barraPending, 0);
+});
+
+test('orderTitleText antepone el número del día', async () => {
+  const { orderTitleText } = await import('../public/pos/views.js');
+  assert.match(orderTitleText({ dayNumber: 7, customer: 'Mesa 2', code: 'ABC' }), /^#7 · /);
 });
