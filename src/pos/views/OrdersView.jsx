@@ -127,6 +127,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     triggerCue,
     kitchenScreen,
     autoPrint,
+    chargeForTicket,
   } = usePos();
   const today = businessStatus?.businessDate || '';
   // Another day is read from /api/orders?date=; today comes from the live state.
@@ -505,12 +506,21 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
 
     // The comanda goes to Cocina/Barra (no prices); the ticket de consumo is the customer's document.
     const printComanda = () => setPrintOrder({ ...order, printKind: 'comanda' });
-    // Modo simple: the ticket de consumo means the customer paid, so on an unpaid order it opens the
-    // cobro first and prints after the payment is registered (PaymentConfirmModal → autoPrint boleta).
-    const printTicket = () =>
-      !kitchenScreen && canCollect && order.status !== 'POR_APROBAR'
-        ? onOpenCollectFinish(order)
-        : setPrintOrder({ ...order, printKind: 'boleta' });
+    // Modo simple: printing the ticket de consumo means the customer paid, so an unpaid order is
+    // charged (Efectivo, or Rappi) and closed, then the ticket goes straight to the BIXOLON.
+    const printTicket = async () => {
+      if (kitchenScreen) return setPrintOrder({ ...order, printKind: 'boleta' });
+      try {
+        const paid = await chargeForTicket(order);
+        if (paid) {
+          triggerCue('payment-success');
+          autoPrint(paid, 'boleta');
+        } else setPrintOrder({ ...order, printKind: 'boleta' });
+      } catch (err) {
+        triggerCue('error');
+        notify('No se pudo cobrar', err.message, 'red');
+      }
+    };
 
     let primary = null;
     let secondary = null;
