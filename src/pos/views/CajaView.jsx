@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   Card,
+  Collapse,
   Grid,
   Group,
   Modal,
@@ -26,6 +27,7 @@ import {
   IconAlertTriangle,
   IconCash,
   IconChartBar,
+  IconChevronDown,
   IconCoins,
   IconDeviceMobile,
   IconDownload,
@@ -49,8 +51,11 @@ function PendingReviewCard({ orders, shiftOpen }) {
   const [voidOrder, setVoidOrder] = useState(null);
   const [method, setMethod] = useState('Efectivo');
   const [busy, setBusy] = useState(false);
+  // Previous days start folded so today's register stays first (pedido del usuario 2026-12-07).
+  const [expanded, setExpanded] = useState(false);
 
   if (!orders.length) return null;
+  const pendingTotal = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
 
   const resolve = async (order, payload, successTitle) => {
     setBusy(true);
@@ -70,14 +75,48 @@ function PendingReviewCard({ orders, shiftOpen }) {
   };
 
   return (
-    <Card p="md" className="pos-kpi-card" data-tone="warning">
-      <Group gap="xs" mb={4}>
-        <ThemeIcon color="orange" variant="light" size={28}>
-          <IconAlertTriangle size={16} />
-        </ThemeIcon>
-        <Title order={4}>Pedidos sin cobrar de días anteriores ({orders.length})</Title>
+    <Card p="md" className="pos-kpi-card pos-past-days-card" data-tone="warning">
+      <Group
+        justify="space-between"
+        wrap="nowrap"
+        gap="sm"
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        style={{ cursor: 'pointer' }}
+        onClick={() => setExpanded(v => !v)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setExpanded(v => !v);
+          }
+        }}
+      >
+        <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+          <ThemeIcon color="orange" variant="light" size={28}>
+            <IconAlertTriangle size={16} />
+          </ThemeIcon>
+          <Box style={{ minWidth: 0 }}>
+            <Title order={5}>Días anteriores · sin cobrar ({orders.length})</Title>
+            <Text size="xs" c="dimmed">
+              {money(pendingTotal)} · no suman en la caja de hoy
+            </Text>
+          </Box>
+        </Group>
+        <Button
+          variant="subtle"
+          color="gray"
+          size="xs"
+          rightSection={
+            <IconChevronDown size={14} style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }} />
+          }
+          tabIndex={-1}
+        >
+          {expanded ? 'Ocultar' : 'Ver'}
+        </Button>
       </Group>
-      <Text size="sm" c="dimmed" mb="sm">
+      <Collapse in={expanded}>
+      <Text size="sm" c="dimmed" mb="sm" mt="sm">
         Quedaron sin cobro registrado al cierre de medianoche. Si el cliente pagó, regístralo en la caja de hoy; si no,
         confirma la anulación.
       </Text>
@@ -135,6 +174,7 @@ function PendingReviewCard({ orders, shiftOpen }) {
           Abre la caja de hoy para registrar cobros tardíos.
         </Text>
       )}
+      </Collapse>
 
       <Modal opened={Boolean(payOrder)} onClose={() => setPayOrder(null)} title={`Cobro tardío · ${payOrder?.code || ''}`} size="sm">
         <Stack gap="md">
@@ -442,7 +482,6 @@ export function CajaView() {
 
         <Tabs.Panel value="actual" pt="md">
           <Stack gap="md">
-            <PendingReviewCard orders={state?.pendingReview || []} shiftOpen={Boolean(activeShift)} />
             <Card
               p="md"
               className="pos-kpi-card"
@@ -608,7 +647,12 @@ export function CajaView() {
 
             <Card p="md">
               <Group justify="space-between" align="center" mb="md" wrap="wrap" gap="xs">
-                <Title order={4}>Movimientos de caja ({movements.length})</Title>
+                <Group gap="xs" wrap="nowrap">
+                  <Badge color="teal" variant="filled" size="lg">
+                    Hoy{businessStatus.businessDate ? ` · ${businessStatus.businessDate.split('-').reverse().join('/')}` : ''}
+                  </Badge>
+                  <Title order={4}>Ventas y movimientos ({movements.length})</Title>
+                </Group>
                 <Button color="red" variant="light" leftSection={<IconMinus size={16} />} onClick={() => setExpModal(true)}>
                   Registrar gasto / salida
                 </Button>
@@ -698,6 +742,7 @@ export function CajaView() {
                 </>
               )}
             </Card>
+            <PendingReviewCard orders={state?.pendingReview || []} shiftOpen={Boolean(activeShift)} />
           </Stack>
         </Tabs.Panel>
 
