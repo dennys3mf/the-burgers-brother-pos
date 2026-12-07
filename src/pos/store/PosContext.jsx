@@ -349,24 +349,35 @@ export function PosProvider({ children }) {
   // Modo simple, regla del usuario (2026-12-07): imprimir el ticket de consumo de un pedido sin cobrar
   // lo deja cobrado. Se registra en Efectivo (Rappi si es de Rappi) y se cierra como Entregado.
   // Returns the paid order to print, or null when nothing had to be charged.
+  const ticketNeedsCharge = useCallback(
+    order =>
+      Boolean(order) &&
+      !kitchenScreen &&
+      order.paymentStatus !== 'PAGADO' &&
+      !order.boletaNum &&
+      !order.paymentRef &&
+      order.channel !== 'DELIVERY' &&
+      ['EN_COCINA', 'LISTO_CHEF'].includes(order.status),
+    [kitchenScreen]
+  );
+
   const chargeForTicket = useCallback(
     async order => {
-      if (kitchenScreen || !order) return null;
-      const unpaid = order.paymentStatus !== 'PAGADO' && !order.boletaNum && !order.paymentRef;
-      if (!unpaid || order.channel === 'DELIVERY' || !['EN_COCINA', 'LISTO_CHEF'].includes(order.status)) return null;
+      if (!ticketNeedsCharge(order)) return null;
       const method = isRappiOrder(order) ? 'Rappi' : 'Efectivo';
       const res = await posApi.payOrder(order.id, { paymentMethod: method, finish: true });
       await syncNow({ force: true });
       notify('Pedido cobrado', `Se imprimió el ticket: ${order.code} quedó cobrado con ${method}.`, 'teal');
       return res?.order || null;
     },
-    [kitchenScreen, syncNow, notify]
+    [ticketNeedsCharge, syncNow, notify]
   );
 
   const value = {
     kitchenScreen,
     autoPrint,
     chargeForTicket,
+    ticketNeedsCharge,
     routeState,
     setRouteState,
     activeNavId,

@@ -1019,7 +1019,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ---- INCREMENTAL ORDER LIFECYCLE ENDPOINTS ----
-    const orderActionMatch = path.match(/^\/api\/orders\/([a-f0-9-]{36})\/(approve|pay|deliver|finish|cancel|edit|review)$/);
+    const orderActionMatch = path.match(/^\/api\/orders\/([a-f0-9-]{36})\/(approve|pay|unpay|deliver|finish|cancel|edit|review)$/);
     if (orderActionMatch && method === 'POST') {
       const [, orderId, action] = orderActionMatch;
       if (!uuid.test(orderId)) return reject('Pedido inválido.', 400);
@@ -1184,6 +1184,44 @@ export async function onRequest({ request, env }) {
             boletaNum,
             ...(cash ? { cashReceived: fromCents(cash.received), cashChange: fromCents(cash.change) } : {})
           });
+        }
+
+        if (action === 'unpay') {
+          // «Anular cobro» (2026-12-07): undoes a charge registered by mistake, only while today's
+          // register is open and the sale is in it. The ticket and its cash sale are removed and the
+          // order goes back to «Por cobrar». Delivery payments verified with the customer are not undone here.
+          if (order.paymentStatus !== 'PAGADO' || !order.boletaNum) return reject('Este pedido no tiene un cobro registrado.', 409);
+          if (order.channel === 'DELIVERY') return reject('El cobro de un delivery no se anula desde aquí.', 409);
+          if (!activeShift || activeShift.status !== 'OPEN') return reject('Solo se puede anular un cobro con la caja de hoy abierta.', 409);
+          const boleta = await db.prepare('SELECT shift_id FROM pos_boletas WHERE boleta_num = ?').bind(order.boletaNum).first();
+          if (!boleta || boleta.shift_id !== activeShift.id) return reject('Solo se pueden anular cobros de la caja de hoy.', 409);
+          const kitchenRow = await db.prepare("SELECT val FROM pos_counters WHERE name = 'sin_cocina'").first();
+          const kitchenScreen = kitchenRow ? Number(kitchenRow.val) === 0 : false;
+          const nextStatus = order.status === 'ENTREGADO' ? (kitchenScreen ? 'LISTO_CHEF' : 'EN_COCINA') : order.status;
+          const orderIndex = statements.length;
+          statements.push(
+            db.prepare(
+              `UPDATE pos_orders
+               SET status = ?, payment_status = 'PENDIENTE', payment_method = '', boleta_num = NULL
+               WHERE id = ? AND payment_status = 'PAGADO' AND boleta_num = ?
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(nextStatus, order.id, order.boletaNum, nextRev),
+            db.prepare(
+              `DELETE FROM cash_movements WHERE order_id = ? AND boleta_num = ? AND type = 'VENTA'
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(order.id, order.boletaNum, nextRev),
+            db.prepare(
+              `DELETE FROM pos_boletas WHERE boleta_num = ? AND order_id = ?
+                 AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`
+            ).bind(order.boletaNum, order.id, nextRev)
+          );
+          const results = await db.batch(statements);
+          if (!results[0].meta.changes || !results[orderIndex].meta.changes) {
+            conflictMessage = 'El pedido cambió en otro equipo.';
+            continue;
+          }
+          const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
+          return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
         }
 
         if (action === 'deliver') {

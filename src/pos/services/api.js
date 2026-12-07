@@ -58,6 +58,7 @@ export const posApi = {
   payOrder: (id, payload) => apiRequest(`/api/orders/${encodeURIComponent(id)}/pay`, { method: 'POST', body: payload }),
   deliverOrder: id => apiRequest(`/api/orders/${encodeURIComponent(id)}/deliver`, { method: 'POST', body: {} }),
   finishOrder: id => apiRequest(`/api/orders/${encodeURIComponent(id)}/finish`, { method: 'POST', body: {} }),
+  unpayOrder: id => apiRequest(`/api/orders/${encodeURIComponent(id)}/unpay`, { method: 'POST', body: {} }),
   updateSettings: payload => apiRequest('/api/settings', { method: 'PUT', body: payload }),
   cancelOrder: (id, payload = {}) => apiRequest(`/api/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: payload }),
   getOrders: date => apiRequest(`/api/orders?date=${encodeURIComponent(date)}`),
