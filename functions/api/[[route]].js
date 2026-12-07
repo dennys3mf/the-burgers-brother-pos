@@ -22,6 +22,7 @@ import {
   orderToDbValues,
   padNum,
   reconcileOpenShifts,
+  repairCarriedOrders,
   revisionBumpStatement,
   roundMoney,
   stockQty,
@@ -472,6 +473,7 @@ export async function onRequest({ request, env }) {
     await ensureInitialized(db, now);
     await ensureCatalogInitialized(db);
     await reconcileOpenShifts(db, now);
+    await repairCarriedOrders(db);
 
     if (path === '/api/catalog' && method === 'GET' && !url.searchParams.has('all')) {
       const products = await loadCatalogProducts(db, { includeRetired: false });

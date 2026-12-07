@@ -843,6 +843,42 @@ test('every day starts clean: at 00:00 Lima nothing carries over, unpaid orders 
   assert.deepEqual(history.orders.map(o => o.dayNumber).sort(), [1, 2]);
 });
 
+test('orders carried to the next day by the old 00:00 rule go back to their own day, with their sales in that day\'s Caja', async t => {
+  const { sqlite, call, signInAdmin } = createSqliteFixture(t);
+  // Thursday 2026-11-26 21:30 Lima
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T02:30:00.000Z') });
+  let admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
+  const lateId = crypto.randomUUID();
+  assert.equal((await call('/api/orders', { method: 'POST', body: { id: lateId, channel: 'MESA', table: 'Mesa 1', customer: 'Carlos', items: [{ menuId: 'm1', qty: 1 }] } })).status, 201);
+  assert.equal((await call(`/api/orders/${lateId}/approve`, { method: 'POST', cookie: admin, body: {} })).status, 200);
+
+  // Friday 2026-11-27 16:00 Lima: the old rule had moved it to Friday, where it was charged.
+  t.mock.timers.setTime(Date.parse('2026-11-27T21:00:00.000Z'));
+  sqlite.prepare("UPDATE pos_orders SET business_date = '2026-11-27', shift_id = NULL, status = 'EN_COCINA' WHERE id = ?").run(lateId);
+  admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
+  const todayId = crypto.randomUUID();
+  assert.equal((await call('/api/orders', { method: 'POST', body: { id: todayId, channel: 'MESA', table: 'Mesa 2', customer: 'Diego', items: [{ menuId: 'm1', qty: 1 }] } })).status, 201);
+  assert.equal((await call(`/api/orders/${lateId}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Efectivo', finish: true } })).status, 200);
+  assert.equal(sqlite.prepare('SELECT business_date FROM pos_boletas WHERE order_id = ?').get(lateId).business_date, '2026-11-27');
+
+  // The repair runs once (its flag is cleared here because the fixture already ran it).
+  sqlite.prepare("DELETE FROM pos_counters WHERE name = 'carry_repair_v1'").run();
+  const state = await (await call('/api/state', { cookie: admin })).json();
+  assert.deepEqual(state.state.orders.map(o => [o.id, o.dayNumber]), [[todayId, 1]], 'only today\'s orders, numbered from 1');
+  assert.equal(sqlite.prepare('SELECT business_date FROM pos_orders WHERE id = ?').get(lateId).business_date, '2026-11-26');
+  assert.equal(sqlite.prepare('SELECT business_date FROM pos_boletas WHERE order_id = ?').get(lateId).business_date, '2026-11-26');
+  const movement = sqlite.prepare("SELECT business_date, shift_id FROM cash_movements WHERE order_id = ? AND type = 'VENTA'").get(lateId);
+  const thursday = sqlite.prepare("SELECT id, status, cash_sales FROM cash_shifts WHERE business_date = '2026-11-26'").get();
+  assert.equal(movement.business_date, '2026-11-26');
+  assert.equal(movement.shift_id, thursday.id);
+  assert.equal(thursday.status, 'AUTO_CLOSED');
+  assert.ok(thursday.cash_sales > 0, 'the closed Thursday register now counts that sale');
+  const fridayCash = sqlite.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM cash_movements WHERE business_date = '2026-11-27' AND type = 'VENTA'").get().s;
+  assert.equal(fridayCash, 0, 'Friday no longer holds Thursday\'s sale');
+});
+
 test('delivery checkout saves before WhatsApp with sequential TBB- code, no payment ref required, and Confirmar pago transitions to EN_COCINA', async t => {
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T20:00:00.000Z') });

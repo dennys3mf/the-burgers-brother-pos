@@ -500,10 +500,6 @@ export function revisionBumpStatement(db, nextRevision) {
   ).bind(nextRevision);
 }
 
-/** Only orders created this close to closing time (or later) can still be cooking at 00:00. */
-export const LATE_ORDER_GRACE_MINUTES = 60;
-/** After this many hours past midnight nobody is still cooking yesterday's order. */
-export const CARRY_OVER_WINDOW_HOURS = 3;
 
 /**
  * Decides what happens at 00:00 Lima to an order of a previous business day that is still active.
@@ -518,6 +514,63 @@ export function midnightOrderOutcome(ord, now = new Date()) {
   // unpaid orders stay on their own date as «No cobrado» (CANCELADO + review PENDIENTE).
   if (ord.payment_status === 'PAGADO') return 'DELIVER';
   return 'REVIEW';
+}
+
+const CARRY_REPAIR_COUNTER = 'carry_repair_v1';
+
+/**
+ * One-time repair (2026-12-07). Before «día limpio» the 00:00 close moved late orders to the next
+ * day (CARRY). Those orders, with their tickets and cash sales, go back to the day they were created
+ * so each day's Pedidos and Caja only hold that day's sales. Closed registers get their stored totals
+ * recomputed. Runs once (pos_counters flag); nothing carries over any more, so it never has more to do.
+ */
+export async function repairCarriedOrders(db) {
+  const flag = await db.prepare('SELECT val FROM pos_counters WHERE name = ?').bind(CARRY_REPAIR_COUNTER).first();
+  if (Number(flag?.val) >= 1) return [];
+  const { results: candidates } = await db.prepare(
+    `SELECT id, business_date, created_iso FROM pos_orders
+     WHERE created_iso IS NOT NULL AND business_date IS NOT NULL AND business_date > date(created_iso, '-5 hours')`
+  ).all();
+  const moved = [];
+  const touchedDates = new Set();
+  const statements = [];
+  for (const row of candidates || []) {
+    const created = new Date(row.created_iso);
+    if (Number.isNaN(created.getTime())) continue;
+    const origDate = limaClock(created).businessDate;
+    if (!(origDate < row.business_date)) continue;
+    const shift = await db.prepare('SELECT id FROM cash_shifts WHERE business_date = ?').bind(origDate).first();
+    const shiftId = shift?.id || null;
+    statements.push(
+      db.prepare('UPDATE pos_orders SET business_date = ?, shift_id = ? WHERE id = ?').bind(origDate, shiftId, row.id),
+      db.prepare('UPDATE pos_boletas SET business_date = ?, shift_id = ? WHERE order_id = ?').bind(origDate, shiftId, row.id),
+      db.prepare('UPDATE cash_movements SET business_date = ?, shift_id = ? WHERE order_id = ?').bind(origDate, shiftId, row.id)
+    );
+    touchedDates.add(origDate);
+    touchedDates.add(row.business_date);
+    moved.push({ id: row.id, from: row.business_date, to: origDate });
+  }
+  statements.push(
+    db.prepare(
+      `INSERT INTO pos_counters (name, val) VALUES (?, 1)
+       ON CONFLICT(name) DO UPDATE SET val = 1`
+    ).bind(CARRY_REPAIR_COUNTER)
+  );
+  if (moved.length) statements.push(revisionBumpStatement(db, crypto.randomUUID()));
+  await db.batch(statements);
+
+  // Closed registers keep stored totals: recompute them with the sales in their right day.
+  for (const date of touchedDates) {
+    const shift = await db.prepare("SELECT * FROM cash_shifts WHERE business_date = ? AND status IN ('CLOSED', 'AUTO_CLOSED')").bind(date).first();
+    if (!shift) continue;
+    const stats = await computeShiftStats(db, shift);
+    await db.prepare(
+      `UPDATE cash_shifts
+       SET cash_sales = ?, digital_sales = ?, expenses_total = ?, expected_cash = ?, orders_count = ?, boletas_count = ?
+       WHERE id = ?`
+    ).bind(stats.cashSales, stats.digitalSales, stats.expensesTotal, stats.expectedCash, stats.ordersCount, stats.boletasCount, shift.id).run();
+  }
+  return moved;
 }
 
 /**
@@ -536,14 +589,6 @@ export async function reconcileOpenShifts(db, now = new Date()) {
   if (expiredOrders.length) {
     const orderStatements = expiredOrders.map(ord => {
       const outcome = midnightOrderOutcome(ord, now);
-      if (outcome === 'CARRY') {
-        return db.prepare(
-          `UPDATE pos_orders
-           SET business_date = ?,
-               shift_id = NULL
-           WHERE id = ? AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')`
-        ).bind(clock.businessDate, ord.id);
-      }
       const closedAt = ord.business_date ? limaMidnightAfterIso(ord.business_date) : clock.iso;
       const nextStatus = outcome === 'DELIVER' ? 'ENTREGADO' : 'CANCELADO';
       const reviewStatus = outcome === 'REVIEW' ? 'PENDIENTE' : null;
