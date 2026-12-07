@@ -56,8 +56,9 @@ export function orderOriginText(order) {
 export function orderTitleText(order) {
   const origin = orderOriginText(order);
   const customer = String(order?.customer || '').trim();
-  if (!customer || customer === order?.table || customer === 'Para llevar') return origin;
-  return `${origin} · ${customer}`;
+  const number = order?.dayNumber ? `#${order.dayNumber} · ` : '';
+  if (!customer || customer === order?.table || customer === 'Para llevar') return `${number}${origin}`;
+  return `${number}${origin} · ${customer}`;
 }
 
 export function extractMapsUrl(address) {

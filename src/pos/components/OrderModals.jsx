@@ -36,7 +36,7 @@ import { SauceChips } from './SauceChips.jsx';
 import { formatWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
 
 export function PrintOrderModal() {
-  const { printOrder, setPrintOrder, bixolonConfig, notify, triggerCue } = usePos();
+  const { printOrder, setPrintOrder, bixolonConfig, notify, triggerCue, chargeForTicket } = usePos();
   const [tab, setTab] = useState('comanda');
   const [printing, setPrinting] = useState(false);
 
@@ -53,10 +53,21 @@ export function PrintOrderModal() {
 
   if (!printOrder) return null;
 
+  // Modo simple: printing the ticket of an unpaid order charges it first (chargeForTicket).
+  const ticketOrder = async () => {
+    if (tab !== 'boleta') return printOrder;
+    const paid = await chargeForTicket(printOrder);
+    if (!paid) return printOrder;
+    const next = { ...paid, printKind: 'boleta' };
+    setPrintOrder(next);
+    return next;
+  };
+
   const handleThermal = async () => {
     setPrinting(true);
     try {
-      await printOrderWithBixolon(printOrder, tab, bixolonConfig);
+      const target = await ticketOrder();
+      await printOrderWithBixolon(target, tab, bixolonConfig);
       triggerCue('action-success');
       notify('Impresora BIXOLON', `Se envió ${tab} de ${printOrder.code}.`, 'teal');
     } catch (err) {
@@ -67,11 +78,27 @@ export function PrintOrderModal() {
     }
   };
 
-  const handleBrowserPrint = () => {
+  const handleBrowserPrint = async () => {
+    try {
+      const target = await ticketOrder();
+      if (target !== printOrder) {
+        // The paid ticket (with its number) prints once the preview shows it.
+        setTimeout(() => printBrowserHtml(buildBrowserHtml(buildThermalPreviewText(target, tab))), 0);
+        return;
+      }
+    } catch (err) {
+      notify('No se pudo cobrar', err.message, 'red');
+      return;
+    }
+    printBrowserHtml(buildBrowserHtml(previewText));
+  };
+
+  const buildBrowserHtml = text => {
+    const body = showLogo ? text.replace(/^[^\n]*\n/, '') : text;
     const logo = showLogo
       ? `<img src="${receiptLogo}" alt="The Burgers Brother" style="display:block;width:60mm;max-width:100%;margin:0 auto 4px;">`
       : '';
-    printBrowserHtml(`${logo}<pre style="white-space:pre-wrap;font-size:12px;margin:0;">${escapeHtml(previewBody)}</pre>`);
+    return `${logo}<pre style="white-space:pre-wrap;font-size:12px;margin:0;">${escapeHtml(body)}</pre>`;
   };
 
   const handleDownloadPdf = async () => {

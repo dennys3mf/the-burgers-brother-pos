@@ -99,7 +99,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
         },
         // Only while a QR or delivery order waits, so the phone keeps two readable cards.
         model.pendingCount > 0 && {
-          label: 'Por aprobar',
+          label: 'Del QR',
           value: model.pendingCount,
           hint: model.pendingCount > 0 ? 'Pedidos por QR o delivery' : 'Sin pendientes',
           tone: model.pendingCount > 0 ? 'error' : undefined,
@@ -108,7 +108,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
           onClick: () => navigate('pedidos'),
         },
         {
-          label: 'Terminados hoy',
+          label: 'Cobrados hoy',
           value: finishedToday,
           hint: 'Cobrados y entregados',
           color: finishedToday > 0 ? 'teal' : 'gray',
@@ -216,7 +216,8 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
         }
       />
 
-      {pendingReview.length > 0 && (
+      {/* Modo simple: Inicio shows only today; yesterday's unpaid orders are reviewed in Caja. */}
+      {pendingReview.length > 0 && !simple && (
         <Alert
           color="orange"
           variant="light"
@@ -326,7 +327,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
                                 {order.code}
                               </Text>
                               <Text size="xs" c="dimmed">
-                                · {dateInfo.time || dateInfo.date}
+                                · {[dateInfo.date, dateInfo.time].filter(Boolean).join(' ')}
                               </Text>
                             </Group>
                           </Box>
@@ -398,7 +399,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
                                   : navigate(orderStations(order)[0] === 'BARRA' ? 'barra' : 'cocina')
                               }
                             >
-                              {isAdmin ? (order.status === 'POR_APROBAR' ? 'Revisar' : 'Ver') : 'Preparar'}
+                              {isAdmin ? (order.status === 'POR_APROBAR' ? (simple ? 'Atender' : 'Revisar') : 'Ver') : 'Preparar'}
                             </Button>
                           )}
                         </Group>
@@ -436,6 +437,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
                             <Table.Tr key={order.id}>
                               <Table.Td style={{ maxWidth: 230 }}>
                                 <Text size="sm" fw={700} truncate>
+                                  {order.dayNumber ? `#${order.dayNumber} · ` : ''}
                                   {order.customer || 'Cliente'}
                                 </Text>
                                 <Text size="xs" c="dimmed" className="pos-mono" truncate>
@@ -477,9 +479,9 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
                                 <Badge variant="outline" color="gray" size="sm" className="pos-num">
                                   {elapsed}
                                 </Badge>
-                                {dateInfo.time && (
+                                {(dateInfo.date || dateInfo.time) && (
                                   <Text size="xs" c="dimmed" mt={2} className="pos-num">
-                                    {dateInfo.time}
+                                    {[dateInfo.date, dateInfo.time].filter(Boolean).join(' ')}
                                   </Text>
                                 )}
                               </Table.Td>
@@ -512,7 +514,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
                                         : navigate(orderStations(order)[0] === 'BARRA' ? 'barra' : 'cocina')
                                     }
                                   >
-                                    {isAdmin ? (order.status === 'POR_APROBAR' ? 'Revisar' : 'Ver') : 'Preparar'}
+                                    {isAdmin ? (order.status === 'POR_APROBAR' ? (simple ? 'Atender' : 'Revisar') : 'Ver') : 'Preparar'}
                                   </Button>
                                 )}
                               </Table.Td>

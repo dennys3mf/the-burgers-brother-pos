@@ -810,7 +810,7 @@ test('previous-day orders reset to 0 in POS and kitchen at 00:00 Lima while pres
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS cnt FROM pos_orders').get().cnt, 5);
 });
 
-test('orders still active right after 00:00 Lima move to the new day instead of being cancelled, and paid ones are never cancelled', async t => {
+test('every day starts clean: at 00:00 Lima nothing carries over, unpaid orders stay on their date for review and paid ones are never cancelled', async t => {
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
   // Thursday 2026-11-26 21:40 Lima: last orders before the 22:00 closing
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T02:40:00.000Z') });
@@ -833,18 +833,14 @@ test('orders still active right after 00:00 Lima move to the new day instead of 
   t.mock.timers.setTime(Date.parse('2026-11-27T05:05:00.000Z'));
   const state = await (await call('/api/state', { cookie: admin })).json();
   assert.equal(state.businessStatus.businessDate, '2026-11-27');
-  assert.deepEqual(state.state.orders.map(order => order.id), [cookingId]);
-  assert.equal(state.state.orders[0].status, 'EN_COCINA');
+  assert.deepEqual(state.state.orders, [], 'the new day starts with an empty order list');
   assert.equal((await (await call(`/api/orders/${paidPendingId}`)).json()).status, 'ENTREGADO');
+  const row = sqlite.prepare('SELECT status, review_status, business_date FROM pos_orders WHERE id = ?').get(cookingId);
+  assert.deepEqual({ ...row }, { status: 'CANCELADO', review_status: 'PENDIENTE', business_date: '2026-11-26' });
 
-  // The carried-over order can still be finished and charged once the new day's cash register opens
-  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 50 } })).status, 200);
-  assert.equal((await call('/api/kitchen/complete', { method: 'POST', cookie: admin, body: { id: cookingId, station: 'COCINA' } })).status, 200);
-  const pay = await call(`/api/orders/${cookingId}/pay`, { method: 'POST', cookie: admin, body: { paymentMethod: 'Efectivo' } });
-  assert.equal(pay.status, 200);
-  const row = sqlite.prepare('SELECT status, payment_status, business_date FROM pos_orders WHERE id = ?').get(cookingId);
-  assert.equal(row.payment_status, 'PAGADO');
-  assert.equal(row.business_date, '2026-11-27');
+  // Yesterday's orders are still there when looking that date up, with their daily numbers
+  const history = await (await call('/api/orders?date=2026-11-26', { cookie: admin })).json();
+  assert.deepEqual(history.orders.map(o => o.dayNumber).sort(), [1, 2]);
 });
 
 test('delivery checkout saves before WhatsApp with sequential TBB- code, no payment ref required, and Confirmar pago transitions to EN_COCINA', async t => {
@@ -933,7 +929,7 @@ test('delivery checkout saves before WhatsApp with sequential TBB- code, no paym
 });
 
 
-test('at 00:00 only late orders still cooking carry over; paid ready ones are delivered and prepared unpaid ones wait for review', async t => {
+test('at 00:00 nothing carries over; paid ready ones are delivered and unpaid ones (late ones too) wait for review', async t => {
   const { sqlite, call, signInAdmin } = createSqliteFixture(t);
   // Thursday 2026-11-26 19:00 Lima, during business hours (15:00-22:00)
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-27T00:00:00.000Z') });
@@ -973,7 +969,8 @@ test('at 00:00 only late orders still cooking carry over; paid ready ones are de
   const state = await (await call('/api/state', { cookie: admin })).json();
   assert.equal(state.businessStatus.businessDate, '2026-11-27');
   assert.deepEqual(state.businessStatus.hours, { open: '15:00', close: '22:00', label: 'Lunes a sábado de 15:00 a 22:00' });
-  assert.deepEqual(state.state.orders.map(order => order.id), [lateId]);
+  assert.deepEqual(state.state.orders.map(order => order.id), []);
+  assert.deepEqual({ ...sqlite.prepare('SELECT status, review_status FROM pos_orders WHERE id = ?').get(lateId) }, { status: 'CANCELADO', review_status: 'PENDIENTE' });
 
   const statusOf = id => sqlite.prepare('SELECT status, review_status FROM pos_orders WHERE id = ?').get(id);
   assert.deepEqual({ ...statusOf(paidReadyId) }, { status: 'ENTREGADO', review_status: null });
@@ -981,7 +978,7 @@ test('at 00:00 only late orders still cooking carry over; paid ready ones are de
   assert.deepEqual({ ...statusOf(earlyEveningId) }, { status: 'CANCELADO', review_status: 'PENDIENTE' });
   // Never approved but possibly served at the table: also waits for review instead of vanishing
   assert.deepEqual({ ...statusOf(unapprovedId) }, { status: 'CANCELADO', review_status: 'PENDIENTE' });
-  assert.deepEqual(state.state.pendingReview.map(order => order.id).sort(), [cookingUnpaidId, earlyEveningId, unapprovedId].sort());
+  assert.deepEqual(state.state.pendingReview.map(order => order.id).sort(), [cookingUnpaidId, earlyEveningId, unapprovedId, lateId].sort());
 
   // Friday 15:00 Lima: Admin charges one late and confirms the other was not paid
   t.mock.timers.setTime(Date.parse('2026-11-27T20:00:00.000Z'));
@@ -1004,7 +1001,7 @@ test('at 00:00 only late orders still cooking carry over; paid ready ones are de
   assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM kardex_movements WHERE order_id = ? AND doc LIKE 'Cobro tardío%'").get(unapprovedId).n > 0);
 
   const after = await (await call('/api/state', { cookie: admin })).json();
-  assert.equal(after.state.pendingReview.length, 0);
+  assert.deepEqual(after.state.pendingReview.map(order => order.id), [lateId]);
   assert.equal(after.activeShift.cashSales, paid.total);
   assert.equal(after.activeShift.digitalSales, (await (await call(`/api/orders/${unapprovedId}`)).json()).total);
   const movement = sqlite.prepare("SELECT business_date, desc FROM cash_movements WHERE order_id = ?").get(cookingUnpaidId);

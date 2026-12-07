@@ -6,6 +6,7 @@ import { cashChange, fromCents, parseCents, toCents } from '../../public/money.j
 import { ensureCatalogInitialized, findCatalogProduct, loadCatalogProducts } from '../catalog-store.js';
 import {
   ORDER_COLUMNS,
+  ORDER_DAY_NUMBER_SQL,
   buildOrderCancelStockStatements,
   buildOrderDeductions,
   cartaModeStatement,
@@ -511,7 +512,7 @@ export async function onRequest({ request, env }) {
       for (let attempt = 0; attempt < 3; attempt++) {
         const [{ revision }, row] = await Promise.all([
           currentRevision(db),
-          db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(id).first()
+          db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(id).first()
         ]);
         if (!row) return reject('Pedido no encontrado.', 404);
         const order = dbRowToOrder(row);
@@ -762,7 +763,7 @@ export async function onRequest({ request, env }) {
     if (path === '/api/orders' && method === 'GET') {
       const requestedDate = url.searchParams.get('date');
       const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : clock.businessDate;
-      const { results } = await db.prepare('SELECT * FROM pos_orders WHERE business_date = ? ORDER BY sort_order DESC, rowid DESC LIMIT 500')
+      const { results } = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE business_date = ? ORDER BY sort_order DESC, rowid DESC LIMIT 500`)
         .bind(targetDate).all();
       return json({ ok: true, businessDate: targetDate, orders: results.map(dbRowToOrder) });
     }
@@ -956,7 +957,7 @@ export async function onRequest({ request, env }) {
         let done = false;
         for (let attempt = 0; attempt < 3 && !done; attempt++) {
           const { revision } = await currentRevision(db);
-          const row = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(id).first();
+          const row = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(id).first();
           if (!row) {
             done = true;
             break;
@@ -1029,7 +1030,7 @@ export async function onRequest({ request, env }) {
       for (let attempt = 0; attempt < attempts; attempt++) {
         // Read the revision before the order: any later write bumps it and fails the CAS below.
         const { revision } = await currentRevision(db);
-        const row = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(orderId).first();
+        const row = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(orderId).first();
         if (!row) return reject('Pedido no encontrado.', 404);
         const order = dbRowToOrder(row);
         if (expected && revision && expected !== revision) {
@@ -1107,7 +1108,7 @@ export async function onRequest({ request, env }) {
             conflictMessage = 'El pedido cambió en otro equipo. Actualiza el panel.';
             continue;
           }
-          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
           return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
         }
 
@@ -1173,7 +1174,7 @@ export async function onRequest({ request, env }) {
             conflictMessage = 'El pedido cambió en otro equipo.';
             continue;
           }
-          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
           return json({
             ok: true,
             revision: nextRev,
@@ -1198,7 +1199,7 @@ export async function onRequest({ request, env }) {
             conflictMessage = 'El pedido cambió.';
             continue;
           }
-          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
           return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
         }
 
@@ -1227,7 +1228,7 @@ export async function onRequest({ request, env }) {
             conflictMessage = 'El pedido cambió.';
             continue;
           }
-          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
           return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
         }
 
@@ -1260,7 +1261,7 @@ export async function onRequest({ request, env }) {
             conflictMessage = 'El pedido cambió.';
             continue;
           }
-          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
           return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
         }
 
@@ -1282,7 +1283,7 @@ export async function onRequest({ request, env }) {
               conflictMessage = 'El pedido cambió.';
               continue;
             }
-            const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+            const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
             return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
           }
           if (body.resolution !== 'pay') return reject('Elige cobrar o confirmar la anulación.', 400);
@@ -1333,7 +1334,7 @@ export async function onRequest({ request, env }) {
             conflictMessage = 'El pedido cambió en otro equipo.';
             continue;
           }
-          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
           return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow), boletaNum });
         }
 
@@ -1428,7 +1429,7 @@ export async function onRequest({ request, env }) {
             conflictMessage = 'La comanda cambió en otro equipo.';
             continue;
           }
-          const savedRow = await db.prepare('SELECT * FROM pos_orders WHERE id = ?').bind(order.id).first();
+          const savedRow = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(order.id).first();
           return json({ ok: true, revision: nextRev, order: dbRowToOrder(savedRow) });
         }
         return reject('Acción de pedido no válida.', 400);

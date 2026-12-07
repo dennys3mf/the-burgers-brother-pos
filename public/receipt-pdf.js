@@ -22,7 +22,7 @@ export function receiptPdf(Pdf, order, issuedAt) {
   add(order.boletaNum || order.code, { bold: true, center: true });
   if (issuedAt) add(issuedAt, { center: true, size: 8 });
   rule();
-  add('Pedido', { right: order.code });
+  add('Pedido', { right: order.dayNumber ? `#${order.dayNumber} · ${order.code || ''}`.replace(/ · $/, '') : order.code });
   add('Tipo', { right: receiptOrigin(order) });
   if (order.customer) add('Cliente: ' + order.customer);
   if (order.channel === 'DELIVERY' && order.address) add('Dirección: ' + order.address);

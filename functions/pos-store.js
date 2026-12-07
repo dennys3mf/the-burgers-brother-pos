@@ -64,6 +64,15 @@ export function orderToDbValues(order, { businessDate, shiftId = null, createdIs
   ];
 }
 
+/**
+ * Daily order number (#1, #2…): position of the order among the orders of its business day, by
+ * creation time. Computed when reading, so no migration is needed. Select it with SELECT *, … AS day_number.
+ */
+export const ORDER_DAY_NUMBER_SQL = `(SELECT COUNT(*) FROM pos_orders day_o
+    WHERE day_o.business_date = pos_orders.business_date
+      AND (day_o.created_iso < pos_orders.created_iso
+        OR (day_o.created_iso = pos_orders.created_iso AND day_o.id <= pos_orders.id))) AS day_number`;
+
 export function dbRowToOrder(row) {
   let items = [];
   let stationCompletedAt;
@@ -96,7 +105,8 @@ export function dbRowToOrder(row) {
     completedAt: row.completed_at || null,
     businessDate: row.business_date || null,
     shiftId: row.shift_id || null,
-    reviewStatus: row.review_status || null
+    reviewStatus: row.review_status || null,
+    dayNumber: Number(row.day_number) || null
   };
   if (stationCompletedAt) order.stationCompletedAt = stationCompletedAt;
   return order;
@@ -497,22 +507,15 @@ export const CARRY_OVER_WINDOW_HOURS = 3;
 
 /**
  * Decides what happens at 00:00 Lima to an order of a previous business day that is still active.
- * - CARRY: still being prepared (POR_APROBAR/EN_COCINA), created from one hour before closing on,
- *   and the day has just changed. It moves to today so staff can finish and charge it.
  * - DELIVER: paid (LISTO_CHEF paid included). It becomes ENTREGADO; a paid order is never cancelled.
  * - REVIEW: unpaid, approved or not. It becomes CANCELADO and waits for Admin in Caja: staff sometimes
  *   serve table orders without approving or charging them in the POS, so the customer may have eaten
  *   and paid without the sale being registered.
  */
+// eslint-disable-next-line no-unused-vars
 export function midnightOrderOutcome(ord, now = new Date()) {
-  const nowMs = now.getTime();
-  const createdMs = Date.parse(ord.created_iso || '');
-  const inProgress = ord.status === 'POR_APROBAR' || ord.status === 'EN_COCINA';
-  if (inProgress && ord.business_date && Number.isFinite(createdMs)) {
-    const lateCutoffMs = Date.parse(limaTimeOnDateIso(ord.business_date, BUSINESS_HOURS.close)) - LATE_ORDER_GRACE_MINUTES * 60 * 1000;
-    const windowEndMs = Date.parse(limaMidnightAfterIso(ord.business_date)) + CARRY_OVER_WINDOW_HOURS * 3600 * 1000;
-    if (createdMs >= lateCutoffMs && nowMs < windowEndMs) return 'CARRY';
-  }
+  // Decision 2026-12-06: every day starts clean. Nothing carries over to the next day any more;
+  // unpaid orders stay on their own date as «No cobrado» (CANCELADO + review PENDIENTE).
   if (ord.payment_status === 'PAGADO') return 'DELIVER';
   return 'REVIEW';
 }
@@ -779,7 +782,7 @@ export async function buildOrderCancelStockStatements(db, order, { wasPrepared, 
 export async function loadKitchenOrders(db, now = new Date()) {
   const clock = limaClock(now);
   const { results } = await db.prepare(
-    `SELECT * FROM pos_orders
+    `SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders
      WHERE business_date = ?
        AND status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF', 'ENTREGADO')
      ORDER BY sort_order DESC, rowid DESC
@@ -837,7 +840,7 @@ export async function loadStateSnapshot(db, now = new Date()) {
     { results: reviewRows }
   ] = await Promise.all([
     db.prepare(
-      `SELECT * FROM pos_orders
+      `SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders
        WHERE business_date = ?
        ORDER BY sort_order DESC, rowid DESC
        LIMIT 500`
@@ -868,7 +871,7 @@ export async function loadStateSnapshot(db, now = new Date()) {
     db.prepare("SELECT * FROM cash_shifts WHERE status IN ('CLOSED', 'AUTO_CLOSED') ORDER BY business_date DESC LIMIT 1").first(),
     getActiveRecipeOverrides(db),
     db.prepare(
-      `SELECT * FROM pos_orders
+      `SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders
        WHERE review_status = 'PENDIENTE'
        ORDER BY business_date DESC, sort_order DESC
        LIMIT 50`
@@ -1018,7 +1021,7 @@ export async function buildPeriodReport(db, { period = 'day', anchorDate, now = 
        WHERE business_date BETWEEN ? AND ?`
     ).bind(range.startDate, range.endDate).first(),
     db.prepare(
-      `SELECT * FROM pos_orders
+      `SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders
        WHERE business_date BETWEEN ? AND ?
        ORDER BY sort_order DESC, rowid DESC
        LIMIT 100`

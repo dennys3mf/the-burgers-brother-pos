@@ -70,7 +70,11 @@ export function orderSimpleStatus(order) {
   if (['EN_COCINA', 'LISTO_CHEF'].includes(order?.status)) {
     return isOrderPaid(order) ? { label: 'Cobrado · por entregar', tone: 'success' } : { label: 'Por cobrar', tone: 'warning' };
   }
-  if (order?.status === 'ENTREGADO') return { label: 'Terminado', tone: 'neutral' };
+  if (order?.status === 'ENTREGADO') return { label: 'Cobrado', tone: 'success' };
+  // Left unpaid when its day closed at 00:00: it stays on that date and waits for review in Caja.
+  if (order?.status === 'CANCELADO' && order.reviewStatus === 'PENDIENTE') return { label: 'No cobrado', tone: 'error' };
+  // A QR order waiting at the counter (delivery keeps «Por confirmar» its payment).
+  if (order?.status === 'POR_APROBAR' && order.channel !== 'DELIVERY') return { label: 'Del QR', tone: 'error' };
   return orderPrepStatus(order);
 }
 
