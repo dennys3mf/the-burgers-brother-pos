@@ -307,7 +307,7 @@ export function CajaView() {
       await posApi.addExpense({ desc: expDesc.trim(), amount: Number(expAmount) || 0 });
       await syncNow({ force: true });
       triggerCue('action-success');
-      notify('Gasto registrado', `Se descontó ${money(expAmount)} de caja.`, 'teal');
+      notify('Gasto registrado', `Se descontó ${money(Number(expAmount) || 0)} de caja.`, 'teal');
       setExpModal(false);
       setExpDesc('');
       setExpAmount(0);
@@ -501,7 +501,7 @@ export function CajaView() {
                         decimalScale={2}
                         w={{ base: '100%', xs: 175 }}
                         value={openingInput}
-                        onChange={v => setOpeningInput(Number(v) || 0)}
+                        onChange={v => setOpeningInput(v)}
                       />
                       <Button
                         id="btn-open-shift"
@@ -1066,7 +1066,7 @@ export function CajaView() {
               max={100000}
               decimalScale={2}
               value={expAmount}
-              onChange={v => setExpAmount(Number(v) || 0)}
+              onChange={v => setExpAmount(v)}
             />
             <Group justify="flex-end" mt="xs">
               <Button variant="default" onClick={() => setExpModal(false)}>

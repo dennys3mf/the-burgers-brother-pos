@@ -214,7 +214,7 @@ export function CatalogView() {
               label="Nombre del producto"
               required
               value={form.name}
-              onChange={e => setForm(f => ({ ...f, name: e.currentTarget.value }))}
+              onChange={e => { const next = e.currentTarget.value; setForm(f => ({ ...f, name: next })); }}
             />
             <Group grow>
               <Select
@@ -240,19 +240,19 @@ export function CatalogView() {
               max={1000}
               decimalScale={2}
               value={form.price}
-              onChange={v => setForm(f => ({ ...f, price: Number(v) || 0 }))}
+              onChange={v => setForm(f => ({ ...f, price: v }))}
             />
             <Textarea
               label="Descripción / Ingredientes"
               rows={3}
               value={form.desc}
-              onChange={e => setForm(f => ({ ...f, desc: e.currentTarget.value }))}
+              onChange={e => { const next = e.currentTarget.value; setForm(f => ({ ...f, desc: next })); }}
             />
             {form.id && (
               <Switch
                 label="Ocultar producto de la carta pública"
                 checked={form.retired}
-                onChange={e => setForm(f => ({ ...f, retired: e.currentTarget.checked }))}
+                onChange={e => { const next = e.currentTarget.checked; setForm(f => ({ ...f, retired: next })); }}
               />
             )}
             <Group justify="flex-end" mt="xs">

@@ -37100,10 +37100,13 @@ function v8() {
 								label: "Nombre del producto",
 								required: !0,
 								value: m.name,
-								onChange: (e) => h((t) => ({
-									...t,
-									name: e.currentTarget.value
-								}))
+								onChange: (e) => {
+									let t = e.currentTarget.value;
+									h((e) => ({
+										...e,
+										name: t
+									}));
+								}
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								grow: !0,
@@ -37140,25 +37143,31 @@ function v8() {
 								value: m.price,
 								onChange: (e) => h((t) => ({
 									...t,
-									price: Number(e) || 0
+									price: e
 								}))
 							}),
 							/* @__PURE__ */ (0, V.jsx)(Qh, {
 								label: "Descripción / Ingredientes",
 								rows: 3,
 								value: m.desc,
-								onChange: (e) => h((t) => ({
-									...t,
-									desc: e.currentTarget.value
-								}))
+								onChange: (e) => {
+									let t = e.currentTarget.value;
+									h((e) => ({
+										...e,
+										desc: t
+									}));
+								}
 							}),
 							m.id && /* @__PURE__ */ (0, V.jsx)(l0, {
 								label: "Ocultar producto de la carta pública",
 								checked: m.retired,
-								onChange: (e) => h((t) => ({
-									...t,
-									retired: e.currentTarget.checked
-								}))
+								onChange: (e) => {
+									let t = e.currentTarget.checked;
+									h((e) => ({
+										...e,
+										retired: t
+									}));
+								}
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
@@ -59264,7 +59273,7 @@ function Lde() {
 			await Kv.addExpense({
 				desc: h.trim(),
 				amount: Number(_) || 0
-			}), await i({ force: !0 }), s("action-success"), o("Gasto registrado", `Se descontó ${R4(_)} de caja.`, "teal"), m(!1), g(""), y(0);
+			}), await i({ force: !0 }), s("action-success"), o("Gasto registrado", `Se descontó ${R4(Number(_) || 0)} de caja.`, "teal"), m(!1), g(""), y(0);
 		} catch (e) {
 			s("error"), o("No se pudo registrar", e.message, "red");
 		} finally {
@@ -59475,7 +59484,7 @@ function Lde() {
 															xs: 175
 														},
 														value: d,
-														onChange: (e) => f(Number(e) || 0)
+														onChange: (e) => f(e)
 													}), /* @__PURE__ */ (0, V.jsx)(q, {
 														id: "btn-open-shift",
 														color: t ? "gray" : "teal",
@@ -60332,7 +60341,7 @@ function Lde() {
 								max: 1e5,
 								decimalScale: 2,
 								value: _,
-								onChange: (e) => y(Number(e) || 0)
+								onChange: (e) => y(e)
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
@@ -60952,10 +60961,13 @@ function zde() {
 								label: "Nombre del insumo",
 								required: !0,
 								value: _.name,
-								onChange: (e) => y((t) => ({
-									...t,
-									name: e.currentTarget.value
-								}))
+								onChange: (e) => {
+									let t = e.currentTarget.value;
+									y((e) => ({
+										...e,
+										name: t
+									}));
+								}
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								grow: !0,
@@ -60992,7 +61004,7 @@ function zde() {
 									value: _.minStock,
 									onChange: (e) => y((t) => ({
 										...t,
-										minStock: Number(e) || 0
+										minStock: e
 									}))
 								}), /* @__PURE__ */ (0, V.jsx)(c1, {
 									label: "Costo unitario (S/)",
@@ -61001,7 +61013,7 @@ function zde() {
 									value: _.cost,
 									onChange: (e) => y((t) => ({
 										...t,
-										cost: Number(e) || 0
+										cost: e
 									}))
 								})]
 							}),
@@ -61079,7 +61091,7 @@ function zde() {
 								value: S.quantity,
 								onChange: (e) => C((t) => ({
 									...t,
-									quantity: Number(e) || 0
+									quantity: e
 								}))
 							}),
 							/* @__PURE__ */ (0, V.jsx)(F0, {
@@ -61087,10 +61099,13 @@ function zde() {
 								required: !0,
 								placeholder: "Ej. Inventario semanal",
 								value: S.reason,
-								onChange: (e) => C((t) => ({
-									...t,
-									reason: e.currentTarget.value
-								}))
+								onChange: (e) => {
+									let t = e.currentTarget.value;
+									C((e) => ({
+										...e,
+										reason: t
+									}));
+								}
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
@@ -61173,7 +61188,7 @@ function zde() {
 								min: 0,
 								decimalScale: 3,
 								value: A,
-								onChange: (e) => j(Number(e) || 0)
+								onChange: (e) => j(e)
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
@@ -61954,10 +61969,13 @@ function Vde() {
 								label: "Nombre o razón social",
 								required: !0,
 								value: f.name,
-								onChange: (e) => p((t) => ({
-									...t,
-									name: e.currentTarget.value
-								}))
+								onChange: (e) => {
+									let t = e.currentTarget.value;
+									p((e) => ({
+										...e,
+										name: t
+									}));
+								}
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								grow: !0,
@@ -61965,27 +61983,36 @@ function Vde() {
 									label: "RUC",
 									placeholder: "Ej. 20123456789",
 									value: f.ruc,
-									onChange: (e) => p((t) => ({
-										...t,
-										ruc: e.currentTarget.value
-									}))
+									onChange: (e) => {
+										let t = e.currentTarget.value;
+										p((e) => ({
+											...e,
+											ruc: t
+										}));
+									}
 								}), /* @__PURE__ */ (0, V.jsx)(F0, {
 									label: "Rubro",
 									placeholder: "Ej. Carnes, Bebidas",
 									value: f.category,
-									onChange: (e) => p((t) => ({
-										...t,
-										category: e.currentTarget.value
-									}))
+									onChange: (e) => {
+										let t = e.currentTarget.value;
+										p((e) => ({
+											...e,
+											category: t
+										}));
+									}
 								})]
 							}),
 							/* @__PURE__ */ (0, V.jsx)(F0, {
 								label: "Teléfono / contacto",
 								value: f.contact,
-								onChange: (e) => p((t) => ({
-									...t,
-									contact: e.currentTarget.value
-								}))
+								onChange: (e) => {
+									let t = e.currentTarget.value;
+									p((e) => ({
+										...e,
+										contact: t
+									}));
+								}
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
@@ -62057,10 +62084,13 @@ function Vde() {
 								required: !0,
 								placeholder: "Ej. F001-123",
 								value: g.doc,
-								onChange: (e) => _((t) => ({
-									...t,
-									doc: e.currentTarget.value
-								}))
+								onChange: (e) => {
+									let t = e.currentTarget.value;
+									_((e) => ({
+										...e,
+										doc: t
+									}));
+								}
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								grow: !0,
@@ -62071,7 +62101,7 @@ function Vde() {
 									value: g.quantity,
 									onChange: (e) => _((t) => ({
 										...t,
-										quantity: Number(e) || 0
+										quantity: e
 									}))
 								}), /* @__PURE__ */ (0, V.jsx)(c1, {
 									label: "Total pagado (S/)",
@@ -62080,7 +62110,7 @@ function Vde() {
 									value: g.total,
 									onChange: (e) => _((t) => ({
 										...t,
-										total: Number(e) || 0
+										total: e
 									}))
 								})]
 							}),
