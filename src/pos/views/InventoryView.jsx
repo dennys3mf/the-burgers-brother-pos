@@ -35,7 +35,7 @@ import { EmptyState, KpiStatCard, ModuleHeader, stationBadgeColor, ToolbarCard }
 const UNITS = ['und', 'bot', 'g', 'ml', 'porc', 'oz', 'kg', 'lt'];
 
 export function InventoryView() {
-  const { state, catalog, syncNow, notify, triggerCue } = usePos();
+  const { state, catalog, syncNow, refreshAfterWrite, notify, triggerCue } = usePos();
   const [search, setSearch] = useState('');
   const [station, setStation] = useState('ALL');
   const [status, setStatus] = useState('ALL');
@@ -90,7 +90,7 @@ export function InventoryView() {
         minStock: Number(ingForm.minStock) || 0,
         cost: Number(ingForm.cost) || 0,
       });
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Inventario', ingForm.id ? 'Insumo actualizado.' : 'Insumo registrado.', 'teal');
       setIngModal(false);
@@ -112,7 +112,7 @@ export function InventoryView() {
         quantity: Number(adjForm.quantity),
         reason: adjForm.reason.trim(),
       });
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Stock ajustado', 'Movimiento guardado en Kardex.', 'teal');
       setAdjModal(false);
@@ -138,7 +138,7 @@ export function InventoryView() {
     setBusy(true);
     try {
       await posApi.saveRecipeRow({ productId: recipeProdId, ingredientId: recipeIngId, quantity: Number(recipeQty) });
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Receta guardada', 'El descuento de ingrediente se actualizó.', 'teal');
     } catch (err) {
@@ -321,7 +321,7 @@ export function InventoryView() {
                             variant="default"
                             onClick={async () => {
                               await posApi.restoreIngredient(item.id);
-                              await syncNow({ force: true });
+                              refreshAfterWrite();
                             }}
                           >
                             Restaurar
@@ -338,7 +338,7 @@ export function InventoryView() {
                               onClick={async () => {
                                 try {
                                   await posApi.archiveIngredient(item.id);
-                                  await syncNow({ force: true });
+                                  refreshAfterWrite();
                                 } catch (err) {
                                   notify('No se puede archivar', err.message, 'red');
                                 }
@@ -409,7 +409,7 @@ export function InventoryView() {
                                   variant="default"
                                   onClick={async () => {
                                     await posApi.restoreIngredient(item.id);
-                                    await syncNow({ force: true });
+                                    refreshAfterWrite();
                                   }}
                                 >
                                   Restaurar
@@ -426,7 +426,7 @@ export function InventoryView() {
                                     onClick={async () => {
                                       try {
                                         await posApi.archiveIngredient(item.id);
-                                        await syncNow({ force: true });
+                                        refreshAfterWrite();
                                       } catch (err) {
                                         notify('No se puede archivar', err.message, 'red');
                                       }

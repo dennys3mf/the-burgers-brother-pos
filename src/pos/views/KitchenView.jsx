@@ -23,7 +23,7 @@ import { formatElapsedFromOrder, isPrepLate, orderElapsedRefMs, orderOriginText,
 import { EmptyState, ModuleHeader, NoteCallout, ToolbarCard } from '../components/PosUi.jsx';
 
 export function KitchenView() {
-  const { state, routeState, setRouteState, nowMs, syncNow, notify, triggerCue } = usePos();
+  const { state, routeState, setRouteState, nowMs, syncNow, refreshAfterWrite, notify, triggerCue } = usePos();
   const [quickCode, setQuickCode] = useState('');
   const [busyId, setBusyId] = useState('');
 
@@ -50,7 +50,7 @@ export function KitchenView() {
     setBusyId(order.id);
     try {
       await posApi.completeStation(order.id, targetStation);
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('order-ready');
       notify('Comanda lista', `${order.code} completada en ${targetStation === 'BARRA' ? 'Barra' : 'Cocina'}.`, 'teal');
     } catch (err) {

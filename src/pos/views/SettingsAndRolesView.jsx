@@ -23,7 +23,7 @@ import { runBixolon } from '../../../public/bixolon.js';
 import { ModuleHeader } from '../components/PosUi.jsx';
 
 export function SettingsView() {
-  const { staffArea, soundEnabled, toggleSound, bixolonConfig, updateBixolon, notify, triggerCue, kitchenScreen, syncNow } =
+  const { staffArea, soundEnabled, toggleSound, bixolonConfig, updateBixolon, notify, triggerCue, kitchenScreen, syncNow, refreshAfterWrite } =
     usePos();
   const isAdmin = staffArea === 'admin';
   const [savingKitchen, setSavingKitchen] = useState(false);
@@ -32,7 +32,7 @@ export function SettingsView() {
     setSavingKitchen(true);
     try {
       await posApi.updateSettings({ kitchenScreen: useKitchen });
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify(
         useKitchen ? 'Pantalla de cocina activa' : 'Modo simple activo',

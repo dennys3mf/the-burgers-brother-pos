@@ -162,7 +162,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		console.error(e);
 	};
-	function te(e) {
+	function L(e) {
 		var t = T.T, n = {};
 		n.types = t === null ? null : t.types, T.T = n;
 		try {
@@ -174,14 +174,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			t !== null && n.types !== null && (t.types = n.types), T.T = t;
 		}
 	}
-	function ne(e) {
+	function te(e) {
 		var t = T.T;
 		if (t !== null) {
 			var n = t.types;
 			n === null ? t.types = [e] : n.indexOf(e) === -1 && n.push(e);
-		} else te(ne.bind(null, e));
+		} else L(te.bind(null, e));
 	}
-	var re = {
+	var ne = {
 		map: F,
 		forEach: function(e, t, n) {
 			F(e, function() {
@@ -204,12 +204,12 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			return e;
 		}
 	};
-	e.Activity = f, e.Children = re, e.Component = y, e.Fragment = r, e.Profiler = a, e.PureComponent = x, e.StrictMode = i, e.Suspense = l, e.ViewTransition = p, e.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = T, e.__COMPILER_RUNTIME = {
+	e.Activity = f, e.Children = ne, e.Component = y, e.Fragment = r, e.Profiler = a, e.PureComponent = x, e.StrictMode = i, e.Suspense = l, e.ViewTransition = p, e.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = T, e.__COMPILER_RUNTIME = {
 		__proto__: null,
 		c: function(e) {
 			return T.H.useMemoCache(e);
 		}
-	}, e.addTransitionType = ne, e.cache = function(e) {
+	}, e.addTransitionType = te, e.cache = function(e) {
 		return function() {
 			return e.apply(null, arguments);
 		};
@@ -271,7 +271,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			type: e,
 			compare: t === void 0 ? null : t
 		};
-	}, e.startTransition = te, e.unstable_useCacheRefresh = function() {
+	}, e.startTransition = L, e.unstable_useCacheRefresh = function() {
 		return T.H.useCacheRefresh();
 	}, e.use = function(e) {
 		return T.H.use(e);
@@ -820,7 +820,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		return null;
 	}
-	var D = Object.assign, O = Symbol.for("react.element"), k = Symbol.for("react.transitional.element"), A = Symbol.for("react.portal"), j = Symbol.for("react.fragment"), M = Symbol.for("react.strict_mode"), N = Symbol.for("react.profiler"), P = Symbol.for("react.consumer"), F = Symbol.for("react.context"), ee = Symbol.for("react.forward_ref"), I = Symbol.for("react.suspense"), te = Symbol.for("react.suspense_list"), ne = Symbol.for("react.memo"), re = Symbol.for("react.lazy"), L = Symbol.for("react.activity"), ie = Symbol.for("react.legacy_hidden"), ae = Symbol.for("react.memo_cache_sentinel"), oe = Symbol.for("react.view_transition"), R = Symbol.for("react.recoverable"), se = Symbol.iterator;
+	var D = Object.assign, O = Symbol.for("react.element"), k = Symbol.for("react.transitional.element"), A = Symbol.for("react.portal"), j = Symbol.for("react.fragment"), M = Symbol.for("react.strict_mode"), N = Symbol.for("react.profiler"), P = Symbol.for("react.consumer"), F = Symbol.for("react.context"), ee = Symbol.for("react.forward_ref"), I = Symbol.for("react.suspense"), L = Symbol.for("react.suspense_list"), te = Symbol.for("react.memo"), ne = Symbol.for("react.lazy"), re = Symbol.for("react.activity"), ie = Symbol.for("react.legacy_hidden"), ae = Symbol.for("react.memo_cache_sentinel"), oe = Symbol.for("react.view_transition"), R = Symbol.for("react.recoverable"), se = Symbol.iterator;
 	function ce(e) {
 		return typeof e != "object" || !e ? null : (e = se && e[se] || e["@@iterator"], typeof e == "function" ? e : null);
 	}
@@ -834,8 +834,8 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			case N: return "Profiler";
 			case M: return "StrictMode";
 			case I: return "Suspense";
-			case te: return "SuspenseList";
-			case L: return "Activity";
+			case L: return "SuspenseList";
+			case re: return "Activity";
 			case oe: return "ViewTransition";
 		}
 		if (typeof e == "object") switch (e.$$typeof) {
@@ -845,8 +845,8 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			case ee:
 				var t = e.render;
 				return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")"), e;
-			case ne: return t = e.displayName || null, t === null ? ue(e.type) || "Memo" : t;
-			case re:
+			case te: return t = e.displayName || null, t === null ? ue(e.type) || "Memo" : t;
+			case ne:
 				t = e._payload, e = e._init;
 				try {
 					return ue(e(t));
@@ -2161,14 +2161,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		if (r = e, typeof r == "function") Oi(r) && (s = 1);
 		else if (typeof r == "string") s = $m(e, n, ve.current) ? 26 : e === "html" || e === "head" || e === "body" ? 27 : 5;
 		else e: switch (r) {
-			case L: return e = Di(31, n, t, a), e.elementType = L, e.lanes = o, e;
+			case re: return e = Di(31, n, t, a), e.elementType = re, e.lanes = o, e;
 			case j: return Mi(n.children, a, o, t);
 			case M:
 				s = 8, a |= 24;
 				break;
 			case N: return e = Di(12, n, t, a | 2), e.elementType = N, e.lanes = o, e;
 			case I: return e = Di(13, n, t, a), e.elementType = I, e.lanes = o, e;
-			case te: return e = Di(19, n, t, a), e.elementType = te, e.lanes = o, e;
+			case L: return e = Di(19, n, t, a), e.elementType = L, e.lanes = o, e;
 			case ie:
 			case oe: return e = a | 32, e = Di(30, n, t, e), e.elementType = oe, e.lanes = o, e.stateNode = {
 				autoName: null,
@@ -2187,10 +2187,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					case ee:
 						s = 11;
 						break e;
-					case ne:
+					case te:
 						s = 14;
 						break e;
-					case re:
+					case ne:
 						s = 16, r = null;
 						break e;
 				}
@@ -2638,7 +2638,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		function l(e, t, n, r) {
 			var i = n.type;
-			return i === j ? (e = d(e, t, n.props.children, r, n.key), io(e, n), e) : t !== null && (t.elementType === i || typeof i == "object" && i && i.$$typeof === re && Za(i) === t.type) ? (t = a(t, n.props), io(t, n), t.return = e, t) : (t = ji(n.type, n.key, n.props, null, e.mode, r), io(t, n), t.return = e, t);
+			return i === j ? (e = d(e, t, n.props.children, r, n.key), io(e, n), e) : t !== null && (t.elementType === i || typeof i == "object" && i && i.$$typeof === ne && Za(i) === t.type) ? (t = a(t, n.props), io(t, n), t.return = e, t) : (t = ji(n.type, n.key, n.props, null, e.mode, r), io(t, n), t.return = e, t);
 		}
 		function u(e, t, n, r) {
 			return t === null || t.tag !== 4 || t.stateNode.containerInfo !== n.containerInfo || t.stateNode.implementation !== n.implementation ? (t = Fi(n, e.mode, r), t.return = e, t) : (t = a(t, n.children || []), t.return = e, t);
@@ -2652,7 +2652,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				switch (t.$$typeof) {
 					case k: return n = ji(t.type, t.key, t.props, null, e.mode, n), io(n, t), n.return = e, n;
 					case A: return t = Fi(t, e.mode, n), t.return = e, t;
-					case re: return t = Za(t), f(e, t, n);
+					case ne: return t = Za(t), f(e, t, n);
 				}
 				if (de(t) || ce(t)) return t = Mi(t, e.mode, n, null), t.return = e, t;
 				if (typeof t.then == "function") return f(e, ro(t), n);
@@ -2668,7 +2668,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				switch (n.$$typeof) {
 					case k: return n.key === i ? l(e, t, n, r) : null;
 					case A: return n.key === i ? u(e, t, n, r) : null;
-					case re: return n = Za(n), p(e, t, n, r);
+					case ne: return n = Za(n), p(e, t, n, r);
 				}
 				if (de(n) || ce(n)) return i === null ? d(e, t, n, r, null) : null;
 				if (typeof n.then == "function") return p(e, t, ro(n), r);
@@ -2683,7 +2683,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				switch (r.$$typeof) {
 					case k: return e = e.get(r.key === null ? n : r.key) || null, l(t, e, r, i);
 					case A: return e = e.get(r.key === null ? n : r.key) || null, u(t, e, r, i);
-					case re: return r = Za(r), m(e, t, n, r, i);
+					case ne: return r = Za(r), m(e, t, n, r, i);
 				}
 				if (de(r) || ce(r)) return e = e.get(n) || null, d(t, e, r, i, null);
 				if (typeof r.then == "function") return m(e, t, n, ro(r), i);
@@ -2745,7 +2745,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 											n(e, r.sibling), c = a(r, o.props.children), io(c, o), c.return = e, e = c;
 											break e;
 										}
-									} else if (r.elementType === l || typeof l == "object" && l && l.$$typeof === re && Za(l) === r.type) {
+									} else if (r.elementType === l || typeof l == "object" && l && l.$$typeof === ne && Za(l) === r.type) {
 										n(e, r.sibling), c = a(r, o.props), io(c, o), c.return = e, e = c;
 										break e;
 									}
@@ -2773,7 +2773,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 							c = Fi(o, e.mode, c), c.return = e, e = c;
 						}
 						return s(e);
-					case re: return o = Za(o), _(e, r, o, c);
+					case ne: return o = Za(o), _(e, r, o, c);
 				}
 				if (de(o)) return h(e, r, o, c);
 				if (ce(o)) {
@@ -4388,7 +4388,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 								t.tag = 11, t = Pc(null, t, e, r, n);
 								break e;
 							}
-							if (a === ne) {
+							if (a === te) {
 								t.tag = 14, t = Fc(null, t, e, r, n);
 								break e;
 							}
@@ -9104,20 +9104,20 @@ function I(e, t, n) {
 	}
 	return e;
 }
-function te(e, t, n) {
+function L(e, t, n) {
 	for (let n = e + 1; n < t.length; n += 1) if (!t[n].disabled) return n;
 	if (n) {
 		for (let e = 0; e < t.length; e += 1) if (!t[e].disabled) return e;
 	}
 	return e;
 }
-function ne(e, t, n) {
+function te(e, t, n) {
 	return ee(e, n) === ee(t, n);
 }
-function re({ parentSelector: e, siblingSelector: t, onKeyDown: n, loop: r = !0, activateOnFocus: i = !1, dir: a = "rtl", orientation: o }) {
+function ne({ parentSelector: e, siblingSelector: t, onKeyDown: n, loop: r = !0, activateOnFocus: i = !1, dir: a = "rtl", orientation: o }) {
 	return (s) => {
 		n?.(s);
-		let c = Array.from(ee(s.currentTarget, e)?.querySelectorAll(t) || []).filter((t) => ne(s.currentTarget, t, e)), l = c.findIndex((e) => s.currentTarget === e), u = te(l, c, r), d = I(l, c, r), f = a === "rtl" ? d : u, p = a === "rtl" ? u : d;
+		let c = Array.from(ee(s.currentTarget, e)?.querySelectorAll(t) || []).filter((t) => te(s.currentTarget, t, e)), l = c.findIndex((e) => s.currentTarget === e), u = L(l, c, r), d = I(l, c, r), f = a === "rtl" ? d : u, p = a === "rtl" ? u : d;
 		switch (s.key) {
 			case "ArrowRight":
 				o === "horizontal" && (s.stopPropagation(), s.preventDefault(), c[f].focus(), i && c[f].click());
@@ -9133,7 +9133,7 @@ function re({ parentSelector: e, siblingSelector: t, onKeyDown: n, loop: r = !0,
 				break;
 			case "Home": {
 				s.stopPropagation(), s.preventDefault();
-				let e = c[te(-1, c, !1)];
+				let e = c[L(-1, c, !1)];
 				e?.focus(), i && e?.getAttribute("aria-selected") !== "true" && e?.click();
 				break;
 			}
@@ -9147,7 +9147,7 @@ function re({ parentSelector: e, siblingSelector: t, onKeyDown: n, loop: r = !0,
 	};
 }
 // node_modules/@mantine/core/esm/core/utils/get-default-z-index/get-default-z-index.mjs
-var L = {
+var re = {
 	app: 100,
 	modal: 200,
 	popover: 300,
@@ -9155,7 +9155,7 @@ var L = {
 	max: 9999
 };
 function ie(e) {
-	return L[e];
+	return re[e];
 }
 // node_modules/@mantine/core/esm/core/utils/noop/noop.mjs
 var ae = () => {};
@@ -11538,7 +11538,7 @@ function Nr(e, t) {
 }
 // node_modules/@mantine/core/esm/core/Box/style-props/extract-style-props/extract-style-props.mjs
 function Pr(e) {
-	let { m: t, mx: n, my: r, mt: i, mb: a, ml: o, mr: s, me: c, ms: l, mis: u, mie: d, p: f, px: p, py: m, pt: h, pb: g, pl: _, pr: v, pe: y, ps: b, pis: x, pie: S, bd: C, bdrs: w, bg: T, c: E, opacity: D, ff: O, fz: k, fw: A, lts: M, ta: N, lh: P, fs: F, tt: ee, td: I, w: te, miw: ne, maw: re, h: L, mih: ie, mah: ae, bgsz: oe, bgp: R, bgr: se, bga: ce, pos: le, top: ue, left: de, bottom: z, right: fe, inset: pe, display: B, flex: me, hiddenFrom: he, visibleFrom: ge, lightHidden: _e, darkHidden: ve, sx: ye, ...be } = e;
+	let { m: t, mx: n, my: r, mt: i, mb: a, ml: o, mr: s, me: c, ms: l, mis: u, mie: d, p: f, px: p, py: m, pt: h, pb: g, pl: _, pr: v, pe: y, ps: b, pis: x, pie: S, bd: C, bdrs: w, bg: T, c: E, opacity: D, ff: O, fz: k, fw: A, lts: M, ta: N, lh: P, fs: F, tt: ee, td: I, w: L, miw: te, maw: ne, h: re, mih: ie, mah: ae, bgsz: oe, bgp: R, bgr: se, bga: ce, pos: le, top: ue, left: de, bottom: z, right: fe, inset: pe, display: B, flex: me, hiddenFrom: he, visibleFrom: ge, lightHidden: _e, darkHidden: ve, sx: ye, ...be } = e;
 	return {
 		styleProps: j({
 			m: t,
@@ -11576,10 +11576,10 @@ function Pr(e) {
 			fs: F,
 			tt: ee,
 			td: I,
-			w: te,
-			miw: ne,
-			maw: re,
-			h: L,
+			w: L,
+			miw: te,
+			maw: ne,
+			h: re,
 			mih: ie,
 			mah: ae,
 			bgsz: oe,
@@ -14763,18 +14763,18 @@ var Pc = {
 		attributes: T,
 		vars: c,
 		varsResolver: Fc
-	}), te = (0, v.useRef)(null), [ne, re] = (0, v.useState)(null), L = Rs([
+	}), L = (0, v.useRef)(null), [te, ne] = (0, v.useState)(null), re = Rs([
 		f,
-		te,
+		L,
 		(0, v.useCallback)((e) => {
-			re((t) => t === e ? t : e);
+			ne((t) => t === e ? t : e);
 		}, [])
 	]);
-	return Si(h === "present" ? ne : null, () => {
-		let e = te.current;
+	return Si(h === "present" ? te : null, () => {
+		let e = L.current;
 		e && (A(e.scrollHeight > e.clientHeight), M(e.scrollWidth > e.clientWidth));
 	}), Te(() => {
-		C && te.current && te.current.scrollTo({
+		C && L.current && L.current.scrollTo({
 			left: C.x ?? 0,
 			top: C.y ?? 0
 		});
@@ -14789,7 +14789,7 @@ var Pc = {
 			/* @__PURE__ */ (0, V.jsx)(Yi, {
 				...d,
 				...I("viewport", { style: d?.style }),
-				ref: L,
+				ref: re,
 				"data-offset-scrollbars": h === !0 ? "xy" : h || void 0,
 				"data-scrollbars": g || void 0,
 				"data-vertical-scrollbar-position": w || void 0,
@@ -15876,7 +15876,7 @@ var Ml = {
 	"--popover-shadow": de(n)
 } }));
 function Pl(e) {
-	let t = H("Popover", Ml, e), { children: n, position: r, offset: i, onPositionChange: a, opened: o, transitionProps: s, onExitTransitionEnd: c, onEnterTransitionEnd: l, width: u, middlewares: d, withArrow: f, arrowSize: p, arrowOffset: m, arrowRadius: h, arrowPosition: g, unstyled: _, classNames: y, styles: b, closeOnClickOutside: x, withinPortal: S, portalProps: C, closeOnEscape: w, clickOutsideEvents: T, clickOutsideCapture: E, trapFocus: D, onClose: O, onDismiss: k, onOpen: A, onChange: j, zIndex: M, radius: N, shadow: P, id: F, defaultOpened: ee, __staticSelector: I, withRoles: te, disabled: ne, returnFocus: re, variant: L, keepMounted: ie, keepMountedMode: ae, vars: oe, floatingStrategy: R, withOverlay: se, overlayProps: ce, hideDetached: le, attributes: ue, preventPositionChangeWhenVisible: de, ...z } = t, fe = Er({
+	let t = H("Popover", Ml, e), { children: n, position: r, offset: i, onPositionChange: a, opened: o, transitionProps: s, onExitTransitionEnd: c, onEnterTransitionEnd: l, width: u, middlewares: d, withArrow: f, arrowSize: p, arrowOffset: m, arrowRadius: h, arrowPosition: g, unstyled: _, classNames: y, styles: b, closeOnClickOutside: x, withinPortal: S, portalProps: C, closeOnEscape: w, clickOutsideEvents: T, clickOutsideCapture: E, trapFocus: D, onClose: O, onDismiss: k, onOpen: A, onChange: j, zIndex: M, radius: N, shadow: P, id: F, defaultOpened: ee, __staticSelector: I, withRoles: L, disabled: te, returnFocus: ne, variant: re, keepMounted: ie, keepMountedMode: ae, vars: oe, floatingStrategy: R, withOverlay: se, overlayProps: ce, hideDetached: le, attributes: ue, preventPositionChangeWhenVisible: de, ...z } = t, fe = Er({
 		name: I,
 		props: t,
 		classes: Tl,
@@ -15906,7 +15906,7 @@ function Pl(e) {
 		onClose: O,
 		onDismiss: k,
 		strategy: R,
-		disabled: ne,
+		disabled: te,
 		preventPositionChangeWhenVisible: de,
 		keepMounted: ie
 	});
@@ -15928,8 +15928,8 @@ function Pl(e) {
 	}, [s?.onEntered, l]);
 	return /* @__PURE__ */ (0, V.jsxs)(yl, {
 		value: {
-			returnFocus: re,
-			disabled: ne,
+			returnFocus: ne,
+			disabled: te,
 			controlled: Se.controlled,
 			reference: Ce,
 			floating: we,
@@ -15963,13 +15963,13 @@ function Pl(e) {
 			onToggle: Se.onToggle,
 			getTargetId: () => be,
 			getDropdownId: () => `${be}-dropdown`,
-			withRoles: te,
+			withRoles: L,
 			targetProps: z,
 			__staticSelector: I,
 			classNames: y,
 			styles: b,
 			unstyled: _,
-			variant: L,
+			variant: re,
 			keepMounted: ie,
 			keepMountedMode: ae,
 			getStyles: fe,
@@ -17268,27 +17268,27 @@ var Jd = {
 		size: c,
 		variant: l,
 		__staticSelector: u
-	}, N = tt(T), P = typeof w == "boolean" ? w : E, F = b?.id || `${N}-error`, ee = x?.id || `${N}-success`, I = y?.id || `${N}-description`, te = N, ne = !!m && typeof m != "boolean", re = !!h && typeof h != "boolean" && !m, L = !!g, ie = ne && f.includes("error"), ae = re && f.includes("error"), oe = L && f.includes("description"), R = `${ie ? F : ""} ${ae ? ee : ""} ${oe ? I : ""}`, se = R.trim().length > 0 ? R.trim() : void 0, ce = _?.id || `${N}-label`, le = p && /* @__PURE__ */ (0, V.jsx)(Ud, {
+	}, N = tt(T), P = typeof w == "boolean" ? w : E, F = b?.id || `${N}-error`, ee = x?.id || `${N}-success`, I = y?.id || `${N}-description`, L = N, te = !!m && typeof m != "boolean", ne = !!h && typeof h != "boolean" && !m, re = !!g, ie = te && f.includes("error"), ae = ne && f.includes("error"), oe = re && f.includes("description"), R = `${ie ? F : ""} ${ae ? ee : ""} ${oe ? I : ""}`, se = R.trim().length > 0 ? R.trim() : void 0, ce = _?.id || `${N}-label`, le = p && /* @__PURE__ */ (0, V.jsx)(Ud, {
 		labelElement: S,
 		id: ce,
-		htmlFor: te,
+		htmlFor: L,
 		required: P,
 		...M,
 		..._,
 		children: p
-	}, "label"), ue = L && /* @__PURE__ */ (0, V.jsx)(Rd, {
+	}, "label"), ue = re && /* @__PURE__ */ (0, V.jsx)(Rd, {
 		...y,
 		...M,
 		size: y?.size || M.size,
 		id: y?.id || I,
 		children: g
-	}, "description"), de = /* @__PURE__ */ (0, V.jsx)(v.Fragment, { children: d(C) }, "input"), z = ne && /* @__PURE__ */ (0, v.createElement)(Bd, {
+	}, "description"), de = /* @__PURE__ */ (0, V.jsx)(v.Fragment, { children: d(C) }, "input"), z = te && /* @__PURE__ */ (0, v.createElement)(Bd, {
 		...b,
 		...M,
 		size: b?.size || M.size,
 		key: "error",
 		id: b?.id || F
-	}, m), fe = re && /* @__PURE__ */ (0, v.createElement)(Kd, {
+	}, m), fe = ne && /* @__PURE__ */ (0, v.createElement)(Kd, {
 		...x,
 		...M,
 		size: x?.size || M.size,
@@ -17307,11 +17307,11 @@ var Jd = {
 		value: {
 			getStyles: j,
 			describedBy: se,
-			inputId: te,
+			inputId: L,
 			labelId: le && f.includes("label") ? ce : void 0,
 			...qd(f, {
-				hasDescription: L,
-				hasError: ne || re
+				hasDescription: re,
+				hasError: te || ne
 			})
 		},
 		children: /* @__PURE__ */ (0, V.jsx)(W, {
@@ -17352,7 +17352,7 @@ var Zd = {
 	"--input-left-section-pointer-events": t.leftSectionPointerEvents,
 	"--input-right-section-pointer-events": t.rightSectionPointerEvents
 } })), $d = li((e) => {
-	let t = H("Input", Zd, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, required: s, __staticSelector: c, __stylesApiProps: l, size: u, wrapperProps: d, error: f, success: p, disabled: m, leftSection: h, leftSectionProps: g, leftSectionWidth: _, rightSection: y, rightSectionProps: b, rightSectionWidth: x, rightSectionPointerEvents: S, leftSectionPointerEvents: C, variant: w, vars: T, pointer: E, multiline: D, radius: O, id: k, withAria: A, withErrorStyles: j, withSuccessStyles: M, mod: N, inputSize: P, attributes: F, __clearSection: ee, __clearable: I, __clearSectionMode: te, __defaultRightSection: ne, loading: re, loadingPosition: L, loaderProps: ie, __bottomSection: ae, __bottomSectionProps: oe, rootRef: R, dir: se, ...ce } = t, { styleProps: le, rest: ue } = Pr(ce), de = (0, v.use)(Fd), z = {
+	let t = H("Input", Zd, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, required: s, __staticSelector: c, __stylesApiProps: l, size: u, wrapperProps: d, error: f, success: p, disabled: m, leftSection: h, leftSectionProps: g, leftSectionWidth: _, rightSection: y, rightSectionProps: b, rightSectionWidth: x, rightSectionPointerEvents: S, leftSectionPointerEvents: C, variant: w, vars: T, pointer: E, multiline: D, radius: O, id: k, withAria: A, withErrorStyles: j, withSuccessStyles: M, mod: N, inputSize: P, attributes: F, __clearSection: ee, __clearable: I, __clearSectionMode: L, __defaultRightSection: te, loading: ne, loadingPosition: re, loaderProps: ie, __bottomSection: ae, __bottomSectionProps: oe, rootRef: R, dir: se, ...ce } = t, { styleProps: le, rest: ue } = Pr(ce), de = (0, v.use)(Fd), z = {
 		offsetBottom: de?.offsetBottom,
 		offsetTop: de?.offsetTop
 	}, fe = Er({
@@ -17375,16 +17375,16 @@ var Zd = {
 		"aria-invalid": f ? !0 : void 0,
 		"aria-describedby": de?.describedBy,
 		id: de?.inputId || k
-	} : {}, B = re ? /* @__PURE__ */ (0, V.jsx)(Hl, {
-		size: L === "left" ? "calc(var(--input-left-section-size) / 2)" : "calc(var(--input-right-section-size) / 2)",
+	} : {}, B = ne ? /* @__PURE__ */ (0, V.jsx)(Hl, {
+		size: re === "left" ? "calc(var(--input-left-section-size) / 2)" : "calc(var(--input-right-section-size) / 2)",
 		...ie
-	}) : null, me = re && L === "left" ? B : h, he = Pd({
+	}) : null, me = ne && re === "left" ? B : h, he = Pd({
 		__clearable: I,
 		__clearSection: ee,
-		rightSection: re && L === "right" ? B : y,
-		__defaultRightSection: ne,
+		rightSection: ne && re === "right" ? B : y,
+		__defaultRightSection: te,
 		size: u,
-		__clearSectionMode: te
+		__clearSectionMode: L
 	});
 	return /* @__PURE__ */ (0, V.jsx)(jd, {
 		value: { size: u || "sm" },
@@ -17984,7 +17984,7 @@ function Nf({ section: e, sectionId: t }) {
 		let e = s.current !== null;
 		C(), S(), e && w();
 	}, []), !r?.[e].enabled) return null;
-	let F = m / u.scale, ee = Math.min(f.max ?? F, F), I = r[e].size, te = I !== void 0 && m > 0 ? Math.min(I, F) : I ?? g;
+	let F = m / u.scale, ee = Math.min(f.max ?? F, F), I = r[e].size, L = I !== void 0 && m > 0 ? Math.min(I, F) : I ?? g;
 	return /* @__PURE__ */ (0, V.jsx)(W, {
 		ref: i,
 		role: "separator",
@@ -17994,7 +17994,7 @@ function Nf({ section: e, sectionId: t }) {
 		"aria-orientation": d.orientation,
 		"aria-valuemin": f.min ?? 0,
 		"aria-valuemax": Math.round(ee),
-		"aria-valuenow": te === void 0 ? void 0 : Math.round(te),
+		"aria-valuenow": L === void 0 ? void 0 : Math.round(L),
 		onPointerDown: P,
 		onKeyDown: M,
 		onDoubleClick: N,
@@ -19385,23 +19385,23 @@ var im = {
 		attributes: O,
 		vars: s,
 		varsResolver: om
-	}), { styleProps: te, rest: ne } = Pr(N), re = tt(u), L = [
-		g ? `${re}-description` : void 0,
-		_ && typeof _ != "boolean" ? `${re}-error` : void 0,
-		ne["aria-describedby"]
+	}), { styleProps: L, rest: te } = Pr(N), ne = tt(u), re = [
+		g ? `${ne}-description` : void 0,
+		_ && typeof _ != "boolean" ? `${ne}-error` : void 0,
+		te["aria-describedby"]
 	].filter(Boolean).join(" ") || void 0, ie = {
-		checked: F?.value.includes(ne.value) ?? m,
+		checked: F?.value.includes(te.value) ?? m,
 		onChange: (e) => {
 			k || (F?.onChange(e), T?.(e));
 		}
-	}, ae = F?.isDisabled?.(ne.value) ?? !1, oe = y || ae;
+	}, ae = F?.isDisabled?.(te.value) ?? !1, oe = y || ae;
 	return (0, v.useEffect)(() => {
 		P.current && (P.current.indeterminate = x || !1, x ? P.current.setAttribute("data-indeterminate", "true") : P.current.removeAttribute("data-indeterminate"));
 	}, [x]), /* @__PURE__ */ (0, V.jsx)(rm, {
 		...I("root"),
 		__staticSelector: "Checkbox",
 		__stylesApiProps: t,
-		id: re,
+		id: ne,
 		size: ee,
 		labelPosition: h,
 		label: l,
@@ -19416,15 +19416,15 @@ var im = {
 		ref: C,
 		mod: D,
 		attributes: O,
-		inert: ne.inert,
-		...te,
+		inert: te.inert,
+		...L,
 		...p,
 		children: /* @__PURE__ */ (0, V.jsxs)(W, {
 			...I("inner"),
 			mod: { labelPosition: h },
 			children: [/* @__PURE__ */ (0, V.jsx)(W, {
 				component: "input",
-				id: re,
+				id: ne,
 				ref: ct(P, M),
 				mod: {
 					error: !!_,
@@ -19434,11 +19434,11 @@ var im = {
 					focusable: !0,
 					variant: b
 				}),
-				...ne,
+				...te,
 				...ie,
-				"aria-describedby": L,
+				"aria-describedby": re,
 				disabled: oe,
-				inert: ne.inert,
+				inert: te.inert,
 				type: "checkbox",
 				readOnly: k,
 				onClick: (e) => {
@@ -20871,7 +20871,7 @@ function dg({ role: e, checked: t, indicator: n, onSelect: r, color: i, closeMen
 		"data-mantine-stop-propagation": !0,
 		onClick: C,
 		onMouseMove: w,
-		onKeyDown: re({
+		onKeyDown: ne({
 			siblingSelector: "[data-menu-item]:not([data-disabled])",
 			parentSelector: "[data-menu-dropdown]",
 			activateOnFocus: !1,
@@ -21106,7 +21106,7 @@ var xg = li((e) => {
 		"data-mantine-stop-propagation": !0,
 		onClick: C,
 		onMouseMove: w,
-		onKeyDown: re({
+		onKeyDown: ne({
 			siblingSelector: "[data-menu-item]:not([data-disabled])",
 			parentSelector: "[data-menu-dropdown]",
 			activateOnFocus: !1,
@@ -21382,7 +21382,7 @@ var Mg = li((e) => {
 		"data-mantine-stop-propagation": !0,
 		onClick: D,
 		onMouseMove: O,
-		onKeyDown: re({
+		onKeyDown: ne({
 			siblingSelector: "[data-menu-item]:not([data-disabled])",
 			parentSelector: "[data-menu-dropdown]",
 			activateOnFocus: !1,
@@ -21576,18 +21576,18 @@ var Rg = {
 		j(!0), !A && r?.();
 	}, ee = () => {
 		A ? P() : F();
-	}, { openDropdown: I, closeDropdown: te } = el({
+	}, { openDropdown: I, closeDropdown: L } = el({
 		open: F,
 		close: P,
 		closeDelay: m,
 		openDelay: p
-	}), ne = (0, v.useRef)(null), re = (0, v.useCallback)((e) => {
-		let t = ne.current;
-		return t && t !== e && t(), ne.current = e, () => {
-			ne.current === e && (ne.current = null);
+	}), te = (0, v.useRef)(null), ne = (0, v.useCallback)((e) => {
+		let t = te.current;
+		return t && t !== e && t(), te.current = e, () => {
+			te.current === e && (te.current = null);
 		};
-	}, []), L = (0, v.useRef)(0), [ie, ae] = (0, v.useState)(!1), oe = (0, v.useCallback)(() => (L.current += 1, L.current === 1 && ae(!0), () => {
-		--L.current, L.current === 0 && ae(!1);
+	}, []), re = (0, v.useRef)(0), [ie, ae] = (0, v.useState)(!1), oe = (0, v.useCallback)(() => (re.current += 1, re.current === 1 && ae(!0), () => {
+		--re.current, re.current === 0 && ae(!1);
 	}), []), R = (0, v.useRef)(null), se = () => {
 		R.current?.(), T?.();
 	}, ce = (e) => me("[data-menu-item]", "[data-menu-dropdown]", e), { resolvedClassNames: le, resolvedStyles: ue } = dr({
@@ -21604,7 +21604,7 @@ var Rg = {
 			openedViaClick: M,
 			setOpenedViaClick: N,
 			closeOnItemClick: l,
-			closeDropdown: f === "click" ? P : te,
+			closeDropdown: f === "click" ? P : L,
 			openDropdown: f === "click" ? F : I,
 			closeDropdownImmediately: P,
 			loop: u,
@@ -21612,7 +21612,7 @@ var Rg = {
 			unstyled: _,
 			menuItemTabIndex: x,
 			withInitialFocusPlaceholder: C,
-			registerOpenSub: re,
+			registerOpenSub: ne,
 			hasSearch: ie,
 			registerSearch: oe,
 			searchExitClearRef: R,
@@ -22247,22 +22247,22 @@ function dee(e) {
 			value: t,
 			floatValue: isNaN(n) ? void 0 : n
 		};
-	}, te = function(e, t, n) {
+	}, L = function(e, t, n) {
 		(e.selectionStart !== 0 || e.selectionEnd !== e.value.length) && (x_(e, t), F.current.setCaretTimeout = setTimeout(function() {
 			e.value === n && e.selectionStart !== t && x_(e, t);
 		}, 0));
-	}, ne = function(e, t, n) {
+	}, te = function(e, t, n) {
 		return A_(e, t, y(e), n);
-	}, re = function(e, t, n) {
+	}, ne = function(e, t, n) {
 		var r = y(t), i = k_(t, T, e, n, r, b, x);
 		return i = A_(t, i, r), i;
-	}, L = function(e) {
+	}, re = function(e) {
 		var t = e.formattedValue;
 		t === void 0 && (t = "");
 		var n = e.input, r = e.source, i = e.event, a = e.numAsString, o;
 		if (n) {
 			var s = e.inputValue || n.value, c = T_(n);
-			n.value = t, o = re(s, t, c), o !== void 0 && te(n, o, t);
+			n.value = t, o = ne(s, t, c), o !== void 0 && L(n, o, t);
 		}
 		t !== T && A(I(t, a), {
 			event: i,
@@ -22280,17 +22280,17 @@ function dee(e) {
 	(typeof window < "u" ? v.useLayoutEffect : v.useEffect)(function() {
 		var e = P.current;
 		if (T !== k.current.formattedValue && e) {
-			var t = re(k.current.formattedValue, T, ie);
-			e.value = T, te(e, t, T);
+			var t = ne(k.current.formattedValue, T, ie);
+			e.value = T, L(e, t, T);
 		}
 	}, [T]);
 	var ae = function(e, t, n) {
 		var r = t.target, i = O.current ? C_(O.current, r.selectionEnd) : S_(T, e), a = Object.assign(Object.assign({}, i), { lastValue: T }), o = s(e, a), c = ee(o);
 		if (o = s(c, void 0), d && !d(I(c, o))) {
-			var l = t.target, u = re(e, T, T_(l));
-			return l.value = T, te(l, u, T), !1;
+			var l = t.target, u = ne(e, T, T_(l));
+			return l.value = T, L(l, u, T), !1;
 		}
-		return L({
+		return re({
 			formattedValue: c,
 			numAsString: o,
 			inputValue: e,
@@ -22316,14 +22316,14 @@ function dee(e) {
 		if (o === void 0 || r !== i && !c) p(e), oe(t, s);
 		else {
 			var l = o;
-			c ? (l = ne(a, o, n === "ArrowLeft" ? "left" : "right"), l !== o && e.preventDefault()) : n === "Delete" && !b(a[o]) ? l = ne(a, o, "right") : n === "Backspace" && !b(a[o]) && (l = ne(a, o, "left")), l !== o && te(t, l, a), p(e), oe(t, s);
+			c ? (l = te(a, o, n === "ArrowLeft" ? "left" : "right"), l !== o && e.preventDefault()) : n === "Delete" && !b(a[o]) ? l = te(a, o, "right") : n === "Backspace" && !b(a[o]) && (l = te(a, o, "left")), l !== o && L(t, l, a), p(e), oe(t, s);
 		}
 	}, ce = function(e) {
 		var t = e.target, n = function() {
 			var e = t.selectionStart, n = t.selectionEnd, r = t.value;
 			if (r === void 0 && (r = ""), e === n) {
-				var i = ne(r, e);
-				i !== e && te(t, i, r);
+				var i = te(r, e);
+				i !== e && L(t, i, r);
 			}
 		};
 		n(), requestAnimationFrame(function() {
@@ -22335,8 +22335,8 @@ function dee(e) {
 		P.current = t, F.current.focusTimeout = setTimeout(function() {
 			var r = t.selectionStart, i = t.selectionEnd, a = t.value;
 			a === void 0 && (a = "");
-			var o = ne(a, r);
-			o !== r && (r !== 0 || i !== a.length) && te(t, o, a), h(Object.assign(Object.assign({}, e), { currentTarget: n }));
+			var o = te(a, r);
+			o !== r && (r !== 0 || i !== a.length) && L(t, o, a), h(Object.assign(Object.assign({}, e), { currentTarget: n }));
 		}, 0);
 	}, ue = function(e) {
 		P.current = null, clearTimeout(F.current.focusTimeout), clearTimeout(F.current.setCaretTimeout), g(e);
@@ -22644,7 +22644,7 @@ var c1 = ci((e) => {
 		"Input",
 		"InputWrapper",
 		"NumberInput"
-	], r1, e), { className: n, classNames: r, styles: i, unstyled: a, vars: o, onChange: s, onValueChange: c, value: l, defaultValue: u, max: d, min: f, step: p, hideControls: m, rightSection: h, isAllowed: g, clampBehavior: _, onBlur: y, allowDecimal: b, decimalScale: x, onKeyDown: S, onKeyDownCapture: C, handlersRef: w, startValue: T, disabled: E, rightSectionPointerEvents: D, allowNegative: O, readOnly: k, size: A, inputMode: j, rightSectionWidth: M, stepHoldInterval: N, stepHoldDelay: P, allowLeadingZeros: F, withKeyboardEvents: ee, trimLeadingZeroesOnBlur: I, allowedDecimalSeparators: te, selectAllOnFocus: ne, onMinReached: re, onMaxReached: L, onFocus: ie, attributes: oe, ref: R, ...se } = t, ce = O ?? !0, le = F ?? !0, ue = Er({
+	], r1, e), { className: n, classNames: r, styles: i, unstyled: a, vars: o, onChange: s, onValueChange: c, value: l, defaultValue: u, max: d, min: f, step: p, hideControls: m, rightSection: h, isAllowed: g, clampBehavior: _, onBlur: y, allowDecimal: b, decimalScale: x, onKeyDown: S, onKeyDownCapture: C, handlersRef: w, startValue: T, disabled: E, rightSectionPointerEvents: D, allowNegative: O, readOnly: k, size: A, inputMode: j, rightSectionWidth: M, stepHoldInterval: N, stepHoldDelay: P, allowLeadingZeros: F, withKeyboardEvents: ee, trimLeadingZeroesOnBlur: I, allowedDecimalSeparators: L, selectAllOnFocus: te, onMinReached: ne, onMaxReached: re, onFocus: ie, attributes: oe, ref: R, ...se } = t, ce = O ?? !0, le = F ?? !0, ue = Er({
 		name: "NumberInput",
 		classes: V_,
 		props: t,
@@ -22682,12 +22682,12 @@ var c1 = ci((e) => {
 			let e, t = B;
 			if (typeof t == "bigint") {
 				let n = t + Ee;
-				Te !== void 0 && n > Te && L?.(), e = Te !== void 0 && n > Te ? Te : n;
+				Te !== void 0 && n > Te && re?.(), e = Te !== void 0 && n > Te ? Te : n;
 			} else if (typeof t == "string" && t !== "") {
 				let n = Z_(t);
 				if (n === null) return;
 				let r = n + Ee;
-				Te !== void 0 && r > Te && L?.(), e = Te !== void 0 && r > Te ? Te : r;
+				Te !== void 0 && r > Te && re?.(), e = Te !== void 0 && r > Te ? Te : r;
 			} else e = $_(De, we, Te);
 			let n = e.toString();
 			me(e), c?.({
@@ -22702,7 +22702,7 @@ var c1 = ci((e) => {
 		if (!K_(B) && (typeof B != "number" || Number.isNaN(B))) e = he(Ce, be, xe);
 		else if (xe !== void 0) {
 			let t = (Math.round(Number(B) * i) + Math.round(Se * i)) / i;
-			t > xe && L?.(), e = t <= xe ? t : xe;
+			t > xe && re?.(), e = t <= xe ? t : xe;
 		} else e = (Math.round(Number(B) * i) + Math.round(Se * i)) / i;
 		let a = e.toFixed(r);
 		me(parseFloat(a)), c?.({
@@ -22718,12 +22718,12 @@ var c1 = ci((e) => {
 			let e, t = we === void 0 ? ce ? void 0 : BigInt(0) : we, n = B;
 			if (typeof n == "bigint") {
 				let r = n - Ee;
-				t !== void 0 && r < t && re?.(), e = t !== void 0 && r < t ? t : r;
+				t !== void 0 && r < t && ne?.(), e = t !== void 0 && r < t ? t : r;
 			} else if (typeof n == "string" && n !== "") {
 				let r = Z_(n);
 				if (r === null) return;
 				let i = r - Ee;
-				t !== void 0 && i < t && re?.(), e = t !== void 0 && i < t ? t : i;
+				t !== void 0 && i < t && ne?.(), e = t !== void 0 && i < t ? t : i;
 			} else e = $_(De, t, Te);
 			let r = e.toString();
 			me(e), c?.({
@@ -22738,7 +22738,7 @@ var c1 = ci((e) => {
 		if (!K_(B) && typeof B != "number" || Number.isNaN(B)) e = he(Ce, t, xe);
 		else {
 			let n = (Math.round(Number(B) * a) - Math.round(Se * a)) / a;
-			t !== void 0 && n < t && re?.(), e = t !== void 0 && n < t ? t : n;
+			t !== void 0 && n < t && ne?.(), e = t !== void 0 && n < t ? t : n;
 		}
 		let o = e.toFixed(i);
 		me(parseFloat(o)), c?.({
@@ -22751,7 +22751,7 @@ var c1 = ci((e) => {
 		let t = e.clipboardData.getData("text"), n = se.decimalSeparator || ".", r = z_(t, {
 			decimalSeparator: n,
 			thousandSeparator: se.thousandSeparator === !0 ? "," : se.thousandSeparator === !1 ? void 0 : se.thousandSeparator,
-			allowedDecimalSeparators: te || [".", ","],
+			allowedDecimalSeparators: L || [".", ","],
 			thousandsGroupStyle: se.thousandsGroupStyle
 		});
 		if (r !== t) {
@@ -22773,7 +22773,7 @@ var c1 = ci((e) => {
 			t && t.selectionStart === 0 && t.selectionStart === t.selectionEnd && (e.preventDefault(), window.setTimeout(() => Me(0), 0));
 		}
 	}, Re = (e) => {
-		ne && window.setTimeout(() => _e.current?.select(), 0), ie?.(e);
+		te && window.setTimeout(() => _e.current?.select(), 0), ie?.(e);
 	}, ze = (e) => {
 		let t = B;
 		pe ? (_ === "blur" && typeof t == "bigint" && (t = $_(t, we, Te)), I && typeof t == "string" && (t = s1(t, {
@@ -22857,7 +22857,7 @@ var c1 = ci((e) => {
 		rightSectionPointerEvents: D ?? (E ? "none" : void 0),
 		rightSectionWidth: M ?? `var(--ni-right-section-width-${A || "sm"})`,
 		allowLeadingZeros: F,
-		allowedDecimalSeparators: te,
+		allowedDecimalSeparators: L,
 		onBlur: ze,
 		attributes: oe,
 		isAllowed: (e) => {
@@ -22956,7 +22956,7 @@ var m1 = U((e) => {
 		"Input",
 		"InputWrapper",
 		"PasswordInput"
-	], d1, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, required: c, error: l, success: u, leftSection: d, disabled: f, id: p, variant: m, inputContainer: h, description: g, label: _, size: v, errorProps: y, successProps: b, descriptionProps: x, labelProps: S, withAsterisk: C, inputWrapperOrder: w, wrapperProps: T, radius: E, rightSection: D, rightSectionWidth: O, rightSectionPointerEvents: k, leftSectionWidth: A, visible: j, defaultVisible: M, onVisibilityChange: N, visibilityToggleIcon: P, visibilityToggleButtonProps: F, visibilityToggleFocusable: ee, rightSectionProps: I, leftSectionProps: te, leftSectionPointerEvents: ne, withErrorStyles: re, withSuccessStyles: L, loading: ie, loadingPosition: ae, loaderProps: oe, mod: R, attributes: se, dir: ce, ...le } = t, ue = tt(p), [de, z] = lt({
+	], d1, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, required: c, error: l, success: u, leftSection: d, disabled: f, id: p, variant: m, inputContainer: h, description: g, label: _, size: v, errorProps: y, successProps: b, descriptionProps: x, labelProps: S, withAsterisk: C, inputWrapperOrder: w, wrapperProps: T, radius: E, rightSection: D, rightSectionWidth: O, rightSectionPointerEvents: k, leftSectionWidth: A, visible: j, defaultVisible: M, onVisibilityChange: N, visibilityToggleIcon: P, visibilityToggleButtonProps: F, visibilityToggleFocusable: ee, rightSectionProps: I, leftSectionProps: L, leftSectionPointerEvents: te, withErrorStyles: ne, withSuccessStyles: re, loading: ie, loadingPosition: ae, loaderProps: oe, mod: R, attributes: se, dir: ce, ...le } = t, ue = tt(p), [de, z] = lt({
 		value: j,
 		defaultValue: M,
 		finalValue: !1,
@@ -23060,14 +23060,14 @@ var m1 = U((e) => {
 			leftSectionWidth: A,
 			rightSectionPointerEvents: k || "all",
 			rightSectionProps: I,
-			leftSectionProps: te,
-			leftSectionPointerEvents: ne,
+			leftSectionProps: L,
+			leftSectionPointerEvents: te,
 			loading: ie,
 			loadingPosition: ae,
 			loaderProps: oe,
 			withAria: !1,
-			withErrorStyles: re,
-			withSuccessStyles: L,
+			withErrorStyles: ne,
+			withSuccessStyles: re,
 			attributes: se,
 			children: /* @__PURE__ */ (0, V.jsx)(p1, {
 				required: c,
@@ -23282,9 +23282,9 @@ var T1 = {
 		defaultOpened: y
 	}), F = Ht(n);
 	if (!F) throw Error("[@mantine/core] Tooltip.Floating component children should be an element or a component that accepts ref, fragments, strings, numbers and other primitive values are not supported");
-	let ee = ct(M, Lt(F), w), I = F.props, te = (e) => {
+	let ee = ct(M, Lt(F), w), I = F.props, L = (e) => {
 		I.onMouseEnter?.(e), O(e), P(!0);
-	}, ne = (e) => {
+	}, te = (e) => {
 		I.onMouseLeave?.(e), P(!1);
 	};
 	return /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(ul, {
@@ -23307,8 +23307,8 @@ var T1 = {
 	}), (0, v.cloneElement)(F, {
 		...I,
 		[r]: ee,
-		onMouseEnter: te,
-		onMouseLeave: ne
+		onMouseEnter: L,
+		onMouseLeave: te
 	})] });
 });
 O1.classes = T1, O1.varsResolver = D1, O1.displayName = "@mantine/core/TooltipFloating";
@@ -23439,7 +23439,7 @@ var F1 = {
 		"--tooltip-color": n ? a.color : void 0
 	} };
 }), L1 = U((e) => {
-	let t = H("Tooltip", F1, e), { children: n, position: r, refProp: i, label: a, openDelay: o, closeDelay: s, onPositionChange: c, opened: l, defaultOpened: u, withinPortal: d, radius: f, color: p, classNames: m, styles: h, unstyled: g, style: _, className: y, withArrow: b, arrowSize: x, arrowOffset: S, arrowRadius: C, arrowPosition: w, offset: T, transitionProps: E, multiline: D, events: O, interactive: k, zIndex: A, disabled: j, onClick: M, onMouseEnter: N, onMouseLeave: P, inline: F, variant: ee, keepMounted: I, vars: te, portalProps: ne, mod: re, floatingStrategy: L, middlewares: ie, autoContrast: ae, attributes: oe, target: R, hideDetached: se, ref: ce, ...le } = t, { dir: ue } = _i(), de = (0, v.useRef)(null), z = P1({
+	let t = H("Tooltip", F1, e), { children: n, position: r, refProp: i, label: a, openDelay: o, closeDelay: s, onPositionChange: c, opened: l, defaultOpened: u, withinPortal: d, radius: f, color: p, classNames: m, styles: h, unstyled: g, style: _, className: y, withArrow: b, arrowSize: x, arrowOffset: S, arrowRadius: C, arrowPosition: w, offset: T, transitionProps: E, multiline: D, events: O, interactive: k, zIndex: A, disabled: j, onClick: M, onMouseEnter: N, onMouseLeave: P, inline: F, variant: ee, keepMounted: I, vars: L, portalProps: te, mod: ne, floatingStrategy: re, middlewares: ie, autoContrast: ae, attributes: oe, target: R, hideDetached: se, ref: ce, ...le } = t, { dir: ue } = _i(), de = (0, v.useRef)(null), z = P1({
 		position: $c(ue, r),
 		closeDelay: s,
 		openDelay: o,
@@ -23453,7 +23453,7 @@ var F1 = {
 		arrowOffset: S,
 		offset: typeof T == "number" ? T + (b ? x / 2 : 0) : T,
 		inline: F,
-		strategy: L,
+		strategy: re,
 		middlewares: ie,
 		hideDetached: se
 	});
@@ -23472,7 +23472,7 @@ var F1 = {
 		unstyled: g,
 		attributes: oe,
 		rootSelector: "tooltip",
-		vars: te,
+		vars: L,
 		varsResolver: I1
 	}), pe = Ht(n);
 	if (!R && !pe) throw Error("[@mantine/core] Tooltip component children should be an element or a component that accepts ref, fragments, strings, numbers and other primitive values are not supported");
@@ -23486,7 +23486,7 @@ var F1 = {
 			transition: "fade"
 		});
 		return /* @__PURE__ */ (0, V.jsx)(V.Fragment, { children: /* @__PURE__ */ (0, V.jsx)(ul, {
-			...ne,
+			...te,
 			withinPortal: d,
 			children: /* @__PURE__ */ (0, V.jsx)(gl, {
 				...e,
@@ -23495,12 +23495,12 @@ var F1 = {
 				duration: z.isGroupPhase ? 10 : e.duration,
 				children: (e) => /* @__PURE__ */ (0, V.jsxs)(W, {
 					...le,
-					"data-fixed": L === "fixed" || void 0,
+					"data-fixed": re === "fixed" || void 0,
 					variant: ee,
 					mod: [{
 						multiline: D,
 						interactive: me
-					}, re],
+					}, ne],
 					...B,
 					...z.getFloatingProps({
 						ref: z.floating,
@@ -23536,7 +23536,7 @@ var F1 = {
 		transition: "fade"
 	});
 	return /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(ul, {
-		...ne,
+		...te,
 		withinPortal: d,
 		children: /* @__PURE__ */ (0, V.jsx)(gl, {
 			...ve,
@@ -23545,12 +23545,12 @@ var F1 = {
 			duration: z.isGroupPhase ? 10 : ve.duration,
 			children: (e) => /* @__PURE__ */ (0, V.jsxs)(W, {
 				...le,
-				"data-fixed": L === "fixed" || void 0,
+				"data-fixed": re === "fixed" || void 0,
 				variant: ee,
 				mod: [{
 					multiline: D,
 					interactive: me
-				}, re],
+				}, ne],
 				...z.getFloatingProps({
 					ref: z.floating,
 					className: fe("tooltip").className,
@@ -23623,9 +23623,9 @@ var R1 = {
 	}), j = Yn(), M = c.map((e) => Rt(e) ? {
 		label: `${e}`,
 		value: e
-	} : e), N = gt(), [P, F] = (0, v.useState)(0), [ee, I] = (0, v.useState)(null), [te, ne] = (0, v.useState)({}), re = (e, t) => {
-		e !== null && te[t] !== e && (te[t] = e, ne({ ...te }));
-	}, [L, ie] = lt({
+	} : e), N = gt(), [P, F] = (0, v.useState)(0), [ee, I] = (0, v.useState)(null), [L, te] = (0, v.useState)({}), ne = (e, t) => {
+		e !== null && L[t] !== e && (L[t] = e, te({ ...L }));
+	}, [re, ie] = lt({
 		value: l,
 		defaultValue: u,
 		finalValue: Array.isArray(c) ? M.find((e) => !e.disabled)?.value ?? c[0]?.value ?? null : null,
@@ -23633,7 +23633,7 @@ var R1 = {
 	}), ae = tt(p), oe = M.map((e) => `${e.value}`), R = M.map((e) => /* @__PURE__ */ (0, v.createElement)(W, {
 		...A("control"),
 		mod: {
-			active: L === e.value,
+			active: re === e.value,
 			orientation: _
 		},
 		key: `${e.value}`
@@ -23644,7 +23644,7 @@ var R1 = {
 		name: ae,
 		value: `${e.value}`,
 		id: `${ae}-${e.value}`,
-		checked: L === e.value,
+		checked: re === e.value,
 		onChange: () => !h && ie(e.value),
 		"data-focus-ring": j.focusRing,
 		key: `${e.value}-input`
@@ -23652,12 +23652,12 @@ var R1 = {
 		component: "label",
 		...A("label"),
 		mod: {
-			active: L === e.value && !(m || e.disabled),
+			active: re === e.value && !(m || e.disabled),
 			disabled: m || e.disabled,
 			"read-only": h
 		},
 		htmlFor: `${ae}-${e.value}`,
-		ref: (t) => re(t, `${e.value}`),
+		ref: (t) => ne(t, `${e.value}`),
 		__vars: { "--sc-label-color": b === void 0 ? void 0 : _n({
 			color: b,
 			theme: j,
@@ -23671,7 +23671,7 @@ var R1 = {
 	return it(() => {
 		F((e) => e + 1);
 	}, [c.length]), it(() => {
-		ne((e) => {
+		te((e) => {
 			let t = {};
 			return oe.forEach((n) => {
 				n in e && (t[n] = e[n]);
@@ -23691,8 +23691,8 @@ var R1 = {
 		...k,
 		role: "radiogroup",
 		"data-disabled": m,
-		children: [L !== void 0 && /* @__PURE__ */ (0, V.jsx)(cf, {
-			target: te[`${L}`],
+		children: [re !== void 0 && /* @__PURE__ */ (0, V.jsx)(cf, {
+			target: L[`${re}`],
 			parent: ee,
 			component: "span",
 			transitionDuration: "var(--sc-transition-duration)",
@@ -23713,7 +23713,7 @@ var H1 = {
 		"Input",
 		"InputWrapper",
 		"Select"
-	], H1, e), { classNames: n, styles: r, unstyled: i, vars: a, dropdownOpened: o, defaultDropdownOpened: s, onDropdownClose: c, onDropdownOpen: l, onFocus: u, onBlur: d, onClick: f, onChange: p, data: m, value: h, defaultValue: g, selectFirstOptionOnChange: _, selectFirstOptionOnDropdownOpen: y, onOptionSubmit: b, comboboxProps: x, readOnly: S, disabled: C, filter: w, limit: T, withScrollArea: E, maxDropdownHeight: D, floatingHeight: O, size: k, searchable: A, rightSection: j, checkIconPosition: M, withCheckIcon: N, withAlignedLabels: P, nothingFoundMessage: F, name: ee, form: I, searchValue: te, defaultSearchValue: ne, onSearchChange: re, allowDeselect: L, error: ie, rightSectionPointerEvents: ae, id: oe, clearable: R, clearSectionMode: se, clearButtonProps: ce, hiddenInputProps: le, renderOption: ue, onClear: de, autoComplete: z, scrollAreaProps: fe, __defaultRightSection: pe, __clearSection: B, __clearable: me, chevronColor: he, autoSelectOnBlur: ge, openOnFocus: _e, attributes: ve, ...ye } = t, be = (0, v.useMemo)(() => sp(m), [m]), xe = (0, v.useRef)({}), Se = (0, v.useMemo)(() => cp(be), [be]), Ce = tt(oe), we = hm({
+	], H1, e), { classNames: n, styles: r, unstyled: i, vars: a, dropdownOpened: o, defaultDropdownOpened: s, onDropdownClose: c, onDropdownOpen: l, onFocus: u, onBlur: d, onClick: f, onChange: p, data: m, value: h, defaultValue: g, selectFirstOptionOnChange: _, selectFirstOptionOnDropdownOpen: y, onOptionSubmit: b, comboboxProps: x, readOnly: S, disabled: C, filter: w, limit: T, withScrollArea: E, maxDropdownHeight: D, floatingHeight: O, size: k, searchable: A, rightSection: j, checkIconPosition: M, withCheckIcon: N, withAlignedLabels: P, nothingFoundMessage: F, name: ee, form: I, searchValue: L, defaultSearchValue: te, onSearchChange: ne, allowDeselect: re, error: ie, rightSectionPointerEvents: ae, id: oe, clearable: R, clearSectionMode: se, clearButtonProps: ce, hiddenInputProps: le, renderOption: ue, onClear: de, autoComplete: z, scrollAreaProps: fe, __defaultRightSection: pe, __clearSection: B, __clearable: me, chevronColor: he, autoSelectOnBlur: ge, openOnFocus: _e, attributes: ve, ...ye } = t, be = (0, v.useMemo)(() => sp(m), [m]), xe = (0, v.useRef)({}), Se = (0, v.useMemo)(() => cp(be), [be]), Ce = tt(oe), we = hm({
 		id: Ce,
 		label: ye.label,
 		labelProps: ye.labelProps,
@@ -23724,10 +23724,10 @@ var H1 = {
 		finalValue: null,
 		onChange: p
 	}), Oe = Te == null ? void 0 : `${Te}` in Se ? Se[`${Te}`] : xe.current[`${Te}`], ke = pt(Oe), [Ae, je, Me] = lt({
-		value: te,
-		defaultValue: ne,
+		value: L,
+		defaultValue: te,
 		finalValue: Oe ? Oe.label : "",
-		onChange: re
+		onChange: ne
 	}), Ne = Ip({
 		opened: o,
 		defaultOpened: s,
@@ -23772,7 +23772,7 @@ var H1 = {
 		keepMounted: ge,
 		onOptionSubmit: (e) => {
 			b?.(e);
-			let t = L && `${Se[e].value}` == `${Te}` ? null : Se[e], n = t ? t.value : null;
+			let t = re && `${Se[e].value}` == `${Te}` ? null : Se[e], n = t ? t.value : null;
 			n !== Te && Ee(n, t), !De && Pe(n == null ? "" : t?.label || ""), Ne.closeDropdown();
 		},
 		...x,
@@ -24062,13 +24062,13 @@ var o0 = {
 		S ? `${ee}-description` : void 0,
 		C && typeof C != "boolean" ? `${ee}-error` : void 0,
 		F["aria-describedby"]
-	].filter(Boolean).join(" ") || void 0, te = {
+	].filter(Boolean).join(" ") || void 0, L = {
 		checked: j?.value.includes(F.value) ?? _,
 		onChange: (e) => {
 			j?.onChange(e), b?.(e);
 		}
-	}, ne = w || j?.isDisabled?.(F.value), [re, L] = lt({
-		value: te.checked ?? _,
+	}, te = w || j?.isDisabled?.(F.value), [ne, re] = lt({
+		value: L.checked ?? _,
 		defaultValue: y,
 		finalValue: !1
 	});
@@ -24082,13 +24082,13 @@ var o0 = {
 		label: l,
 		description: S,
 		error: C,
-		disabled: ne,
+		disabled: te,
 		bodyElement: "label",
 		labelElement: "span",
 		classNames: n,
 		styles: a,
 		unstyled: o,
-		"data-checked": te.checked,
+		"data-checked": L.checked,
 		variant: T,
 		ref: E,
 		mod: D,
@@ -24098,12 +24098,12 @@ var o0 = {
 		...h,
 		children: [/* @__PURE__ */ (0, V.jsx)("input", {
 			...F,
-			...te,
-			disabled: ne,
-			checked: re,
-			"data-checked": te.checked,
+			...L,
+			disabled: te,
+			checked: ne,
+			"data-checked": L.checked,
 			onChange: (e) => {
-				F.readOnly || (te.onChange?.(e), L(e.currentTarget.checked));
+				F.readOnly || (L.onChange?.(e), re(e.currentTarget.checked));
 			},
 			id: ee,
 			type: "checkbox",
@@ -24130,7 +24130,7 @@ var o0 = {
 				children: g
 			}), /* @__PURE__ */ (0, V.jsx)("span", {
 				...N("trackLabel"),
-				children: re ? d : u
+				children: ne ? d : u
 			})]
 		})]
 	});
@@ -24385,7 +24385,7 @@ var j0 = U((e) => {
 		"aria-controls": b.mountedPanels.current.has(o) ? b.getPanelId(o) : void 0,
 		onClick: S,
 		__vars: { "--tabs-color": u ? un(u, v) : void 0 },
-		onKeyDown: re({
+		onKeyDown: ne({
 			siblingSelector: "[role=\"tab\"]",
 			parentSelector: "[role=\"tablist\"]",
 			activateOnFocus: b.activateTabWithKeyboard,
@@ -24818,7 +24818,7 @@ function Pee(e) {
 	return Object.fromEntries(Object.entries(t).filter(([e, t]) => !Nee.has(e) && t !== void 0));
 }
 function ov({ data: e, onHide: t, autoClose: n, transitionDuration: r, allowDragDismiss: i, allowScrollDismiss: a, paused: o, withAutoCloseProgress: s, autoCloseProgressPosition: c, progressProps: l, onHoverStart: u, onHoverEnd: d, onExpandRequest: f, ref: p, style: m, renderNotification: h, layout: g, stackIndex: _, stackSize: y, stackPosition: b, stackExpanded: x, stackExpandedOffset: S, transitionState: C, ...w }) {
-	let [T, E] = (0, v.useState)(0), [D, O] = (0, v.useState)(!1), [k, A] = (0, v.useState)(1), [j, M] = (0, v.useState)(!1), N = Yn(), { autoClose: P, message: F, allowClose: ee, position: I, style: te, withCloseButton: ne, renderNotification: re, onOpen: L, priority: ie, withAutoCloseProgress: ae, autoCloseProgressPosition: oe, __sequence: R, ...se } = e, ce = av(n, e.autoClose), [le, ue] = (0, v.useState)({
+	let [T, E] = (0, v.useState)(0), [D, O] = (0, v.useState)(!1), [k, A] = (0, v.useState)(1), [j, M] = (0, v.useState)(!1), N = Yn(), { autoClose: P, message: F, allowClose: ee, position: I, style: L, withCloseButton: te, renderNotification: ne, onOpen: re, priority: ie, withAutoCloseProgress: ae, autoCloseProgressPosition: oe, __sequence: R, ...se } = e, ce = av(n, e.autoClose), [le, ue] = (0, v.useState)({
 		running: !1,
 		cycle: 0
 	}), de = (e.withAutoCloseProgress ?? s) && typeof ce == "number", z = (0, v.useRef)(-1), fe = (0, v.useRef)(-1), pe = (0, v.useRef)(-1), B = (0, v.useRef)(null), me = (0, v.useRef)(!1), he = (0, v.useRef)(!1), ge = (0, v.useRef)(!1), _e = (0, v.useRef)(0), ve = ee === !1, ye = () => {
@@ -24873,7 +24873,7 @@ function ov({ data: e, onHide: t, autoClose: n, transitionDuration: r, allowDrag
 		threshold: 5,
 		filterTaps: !0,
 		enabled: i && !ve && !D
-	}), Ie = ct(p, B, Pe), Le = ii(m, N), Re = ii(te, N), ze = {
+	}), Ie = ct(p, B, Pe), Le = ii(m, N), Re = ii(L, N), ze = {
 		...Le,
 		...Re
 	}, Be = typeof ze.opacity == "number" ? ze.opacity : 1, Ve = D ? 0 : 1 - Math.min(Math.abs(T) / 200, 1) * .6, He = ze.transitionDuration ?? `${r}ms, ${r}ms, ${r}ms`, Ue = g === "stacked", We = Ue && _ !== void 0 && _ > 0, Ge = We && !x, Ke = C === "exiting" || C === "exited", qe = b?.startsWith("top") ? 1 : -1, Je = Math.min(_ ?? 0, Mee), Ye = Ge ? Je * 10 * qe : 0, Xe = Ue ? (_ || 0) * 30 : 0, Ze = Fe || j, Qe = () => Ue ? Ke ? `translateY(${x ? S || 0 : Ye}px) var(--notifications-state-transform) translate3d(var(--notifications-swipe-offset), 0, 0)` : x ? `translateY(${S || 0}px) translate3d(var(--notifications-swipe-offset), 0, 0)` : We ? `scale(${1 - Je * .03}) translateY(${Ye}px)` : "var(--notifications-state-transform) translate3d(var(--notifications-swipe-offset), 0, 0)" : "var(--notifications-state-transform) translate3d(var(--notifications-swipe-offset), 0, 0)", $e = {
@@ -24982,7 +24982,7 @@ function ov({ data: e, onHide: t, autoClose: n, transitionDuration: r, allowDrag
 		...w,
 		...se,
 		...lt,
-		withCloseButton: !ve && ne,
+		withCloseButton: !ve && te,
 		onClose: Te,
 		children: [F, de && /* @__PURE__ */ (0, V.jsx)("div", {
 			"aria-hidden": !0,
@@ -25294,27 +25294,27 @@ var Dv = bv, Ov = 16, kv = 80, Av = {
 	"--notifications-z-index": t?.toString(),
 	"--notifications-container-width": k(n)
 } })), Mv = U((e) => {
-	let t = H("Notifications", Av, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, attributes: c, position: l, autoClose: u, transitionDuration: d, allowDragDismiss: f, allowScrollDismiss: p, containerWidth: m, notificationMaxHeight: h, limit: g, zIndex: _, store: y, portalProps: b, withinPortal: x, pauseResetOnHover: S, renderNotification: C, layout: w, withAutoCloseProgress: T, autoCloseProgressPosition: E, ...D } = t, O = Yn(), k = Oee(y), A = et(), j = ut(), M = (0, v.useRef)({}), N = (0, v.useRef)(0), [P, F] = (0, v.useState)({}), [ee, I] = (0, v.useState)({}), [te, ne] = (0, v.useState)({}), [re, L] = (0, v.useState)(null), ie = (0, v.useRef)({}), ae = Object.values(P).reduce((e, t) => e + (t ?? 0), 0) + Object.values(te).filter(Boolean).length, oe = (0, v.useCallback)((e) => F((t) => ({
+	let t = H("Notifications", Av, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, attributes: c, position: l, autoClose: u, transitionDuration: d, allowDragDismiss: f, allowScrollDismiss: p, containerWidth: m, notificationMaxHeight: h, limit: g, zIndex: _, store: y, portalProps: b, withinPortal: x, pauseResetOnHover: S, renderNotification: C, layout: w, withAutoCloseProgress: T, autoCloseProgressPosition: E, ...D } = t, O = Yn(), k = Oee(y), A = et(), j = ut(), M = (0, v.useRef)({}), N = (0, v.useRef)(0), [P, F] = (0, v.useState)({}), [ee, I] = (0, v.useState)({}), [L, te] = (0, v.useState)({}), [ne, re] = (0, v.useState)(null), ie = (0, v.useRef)({}), ae = Object.values(P).reduce((e, t) => e + (t ?? 0), 0) + Object.values(L).filter(Boolean).length, oe = (0, v.useCallback)((e) => F((t) => ({
 		...t,
 		[e]: (t[e] ?? 0) + 1
 	})), []), R = (0, v.useCallback)((e) => F((t) => ({
 		...t,
 		[e]: Math.max(0, (t[e] ?? 0) - 1)
 	})), []), se = (0, v.useCallback)((e) => w === "stacked" ? {
-		onMouseEnter: () => ne((t) => ({
+		onMouseEnter: () => te((t) => ({
 			...t,
 			[e]: !0
 		})),
-		onMouseLeave: () => ne((t) => ({
+		onMouseLeave: () => te((t) => ({
 			...t,
 			[e]: !1
 		}))
-	} : {}, [w]), ce = (0, v.useCallback)((e) => L(e), []);
+	} : {}, [w]), ce = (0, v.useCallback)((e) => re(e), []);
 	(0, v.useEffect)(() => {
 		if (w !== "stacked") return;
 		let e = ie.current;
 		return tv.forEach((t) => {
-			(P[t] ?? 0) > 0 || te[t] || re === t ? (window.clearTimeout(e[t]), I((e) => e[t] ? e : {
+			(P[t] ?? 0) > 0 || L[t] || ne === t ? (window.clearTimeout(e[t]), I((e) => e[t] ? e : {
 				...e,
 				[t]: !0
 			})) : e[t] = window.setTimeout(() => {
@@ -25326,26 +25326,26 @@ var Dv = bv, Ov = 16, kv = 80, Av = {
 		}), () => tv.forEach((t) => window.clearTimeout(e[t]));
 	}, [
 		P,
-		te,
-		re,
+		L,
+		ne,
 		w
 	]), (0, v.useEffect)(() => {
-		if (!re) return;
+		if (!ne) return;
 		let e = (e) => {
 			let t = e.target;
-			t !== null && Object.values(M.current).some((e) => e?.contains(t)) || L(null);
+			t !== null && Object.values(M.current).some((e) => e?.contains(t)) || re(null);
 		};
 		return document.addEventListener("pointerdown", e), () => document.removeEventListener("pointerdown", e);
-	}, [re]);
-	let le = Aee(k.notifications, l), ue = re ? le[re].length : 0;
+	}, [ne]);
+	let le = Aee(k.notifications, l), ue = ne ? le[ne].length : 0;
 	(0, v.useEffect)(() => {
-		(w !== "stacked" || re !== null && ue === 0) && L(null);
+		(w !== "stacked" || ne !== null && ue === 0) && re(null);
 	}, [
 		ue,
-		re,
+		ne,
 		w
 	]), (0, v.useEffect)(() => {
-		w !== "stacked" && ne((e) => Object.values(e).some(Boolean) ? {} : e);
+		w !== "stacked" && te((e) => Object.values(e).some(Boolean) ? {} : e);
 	}, [w]);
 	let de = (0, v.useRef)(null), z = (0, v.useRef)({}), fe = (0, v.useRef)(/* @__PURE__ */ new WeakMap()), pe = (0, v.useCallback)((e, t) => {
 		let n = t.offsetHeight;
@@ -27922,49 +27922,61 @@ function m2({ children: e }) {
 		open: !0,
 		businessDate: "",
 		isSunday: !1
-	}), [_, y] = (0, v.useState)(() => Date.now()), [b, x] = (0, v.useState)(() => Bee()), [S, C] = (0, v.useState)(() => Fy()), [w, T] = (0, v.useState)(""), [E, D] = (0, v.useState)(null), [O, k] = (0, v.useState)(""), A = (0, v.useRef)(""), j = (0, v.useRef)(null), M = (0, v.useRef)(/* @__PURE__ */ new Set()), N = (0, v.useRef)(!0), P = (0, v.useMemo)(() => Xy(t), [t]), F = (0, v.useCallback)((e, t = {}) => {
+	}), [_, y] = (0, v.useState)(() => Date.now()), [b, x] = (0, v.useState)(() => Bee()), [S, C] = (0, v.useState)(() => Fy()), [w, T] = (0, v.useState)(""), [E, D] = (0, v.useState)(null), [O, k] = (0, v.useState)(""), A = (0, v.useRef)(""), j = (0, v.useRef)(null), M = (0, v.useRef)(/* @__PURE__ */ new Set()), N = (0, v.useRef)(!0), P = (0, v.useRef)(0), F = (0, v.useRef)(0), ee = (0, v.useMemo)(() => Xy(t), [t]), I = (0, v.useCallback)((e, t = {}) => {
 		let r = p2(e);
 		location.hash !== r && history.pushState(null, "", r);
 		let i = f2(r);
 		t.prepFilter && (i.prepFilter = t.prepFilter), n(i);
-	}, []), ee = (0, v.useCallback)((e, t, n = "blue") => {
+	}, []), L = (0, v.useCallback)((e, t, n = "blue") => {
 		ev.show({
 			title: e,
 			message: t,
 			color: n,
 			autoClose: 3600
 		});
-	}, []), I = (0, v.useCallback)((e, t = 1) => b ? Hee() ? Zv(e, t, b) : (Xv({ wait: !1 }).then((n) => {
+	}, []), te = (0, v.useCallback)((e, t = 1) => b ? Hee() ? Zv(e, t, b) : (Xv({ wait: !1 }).then((n) => {
 		n && Zv(e, t, !0);
-	}), !1) : !1, [b]), te = (0, v.useCallback)(async () => b ? (x(!1), Yv(!1), Vee(), ee("Sonido", "Avisos sonoros silenciados.", "gray"), !1) : await Xv({ wait: !0 }) ? (x(!0), Yv(!0), Uee().then(() => Zv("action-success", 1, !0)), ee("Sonido", "Avisos sonoros activados.", "teal"), !0) : (x(!1), ee("Sonido", "El navegador bloqueó el audio. Intenta hacer clic de nuevo.", "yellow"), !1), [b, ee]), ne = (0, v.useCallback)((e) => {
+	}), !1) : !1, [b]), ne = (0, v.useCallback)(async () => b ? (x(!1), Yv(!1), Vee(), L("Sonido", "Avisos sonoros silenciados.", "gray"), !1) : await Xv({ wait: !0 }) ? (x(!0), Yv(!0), Uee().then(() => Zv("action-success", 1, !0)), L("Sonido", "Avisos sonoros activados.", "teal"), !0) : (x(!1), L("Sonido", "El navegador bloqueó el audio. Intenta hacer clic de nuevo.", "yellow"), !1), [b, L]), re = (0, v.useCallback)((e) => {
 		C(e), Iy(e);
-	}, []), re = (0, v.useCallback)(async () => {
+	}, []), ie = (0, v.useCallback)(async () => {
 		try {
 			let e = await Gv.getCatalog({ all: !0 });
 			e?.products && u(e.products);
 		} catch {}
-	}, []), L = (0, v.useCallback)(async ({ force: e = !1 } = {}) => {
+	}, []), ae = (0, v.useCallback)(async ({ force: e = !1 } = {}) => {
 		try {
 			let t = j.current;
 			e && (A.current = "");
-			let n = t === "chef" ? await Gv.getKitchen(A.current) : await Gv.getState(A.current);
-			if (!n) return !1;
-			if (n.notModified) return !0;
-			let r = n.headers?.get("ETag");
-			if (r && (A.current = r), t === "chef" || !t && n.orders && !n.state) t = "chef", j.current = "chef", o("chef"), c((e) => ({
+			let n = ++P.current, r = t === "chef" ? await Gv.getKitchen(A.current) : await Gv.getState(A.current);
+			if (!r) return !1;
+			if (r.notModified || n < F.current) return !0;
+			F.current = n;
+			let a = r.headers?.get("ETag");
+			if (a && (A.current = a), t === "chef" || !t && r.orders && !r.state) t = "chef", j.current = "chef", o("chef"), c((e) => ({
 				...e,
-				orders: n.orders || []
-			})), n.businessStatus && g(n.businessStatus);
-			else if (n.state) {
-				t = "admin", j.current = "admin", o("admin"), c(n.state), f(n.activeShift || null), m(n.lastClosedShift || null), n.businessStatus && g(n.businessStatus), n.catalog && u(n.catalog);
-				let e = (n.state.orders || []).filter((e) => e.status === "POR_APROBAR").map((e) => e.id);
-				N.current || e.filter((e) => !M.current.has(e)).length && I("new-order"), M.current = new Set(e), N.current = !1;
+				orders: r.orders || []
+			})), r.businessStatus && g(r.businessStatus);
+			else if (r.state) {
+				t = "admin", j.current = "admin", o("admin"), c(r.state), f(r.activeShift || null), m(r.lastClosedShift || null), r.businessStatus && g(r.businessStatus), r.catalog && u(r.catalog);
+				let e = (r.state.orders || []).filter((e) => e.status === "POR_APROBAR").map((e) => e.id);
+				N.current || e.filter((e) => !M.current.has(e)).length && te("new-order"), M.current = new Set(e), N.current = !1;
 			}
 			return i(!0), k(""), !0;
 		} catch (e) {
-			return e?.status === 403 && j.current !== "chef" ? (j.current = "chef", A.current = "", L({ force: !0 })) : e?.status === 401 ? (Uv(), !1) : (k(e?.message || "Sin conexión temporal. Reintentando…"), !1);
+			return e?.status === 403 && j.current !== "chef" ? (j.current = "chef", A.current = "", ae({ force: !0 })) : e?.status === 401 ? (Uv(), !1) : (k(e?.message || "Sin conexión temporal. Reintentando…"), !1);
 		}
-	}, [I]);
+	}, [te]), oe = (0, v.useCallback)((e = null) => (F.current = ++P.current, e?.id && j.current !== "chef" && c((t) => {
+		let n = t.orders || [], r = n.findIndex((t) => t.id === e.id);
+		if (r === -1) return t;
+		let i = n.slice();
+		return i[r] = {
+			...n[r],
+			...e
+		}, {
+			...t,
+			orders: i
+		};
+	}), ae({ force: !0 })), [ae]);
 	(0, v.useEffect)(() => {
 		let e = () => n(f2(location.hash));
 		return window.addEventListener("hashchange", e), () => window.removeEventListener("hashchange", e);
@@ -27974,23 +27986,23 @@ function m2({ children: e }) {
 			"chef",
 			"carta-admin",
 			"configuracion"
-		].includes(t.role) || F("inicio"));
+		].includes(t.role) || I("inicio"));
 	}, [
 		r,
 		a,
 		t.role,
-		F
+		I
 	]), (0, v.useEffect)(() => {
-		L({ force: !0 }), re();
+		ae({ force: !0 }), ie();
 		let e = setInterval(() => {
-			document.hidden || L();
+			document.hidden || ae();
 		}, 4500), t = setInterval(() => y(Date.now()), 1e4), n = () => {
-			document.hidden || L();
+			document.hidden || ae();
 		};
 		return document.addEventListener("visibilitychange", n), () => {
 			clearInterval(e), clearInterval(t), document.removeEventListener("visibilitychange", n);
 		};
-	}, [L, re]), (0, v.useEffect)(() => {
+	}, [ae, ie]), (0, v.useEffect)(() => {
 		if (!b) return;
 		let e = () => {
 			Xv({ wait: !1 }), window.removeEventListener("pointerdown", e, !0), window.removeEventListener("keydown", e, !0);
@@ -27999,67 +28011,68 @@ function m2({ children: e }) {
 			window.removeEventListener("pointerdown", e, !0), window.removeEventListener("keydown", e, !0);
 		};
 	}, [b]);
-	let ie = (0, v.useMemo)(() => {
+	let R = (0, v.useMemo)(() => {
 		let e = s.orders || [];
 		return {
 			pendingCount: e.filter((e) => e.status === "POR_APROBAR").length,
 			cocinaPending: e.filter((e) => ["EN_COCINA", "LISTO_CHEF"].includes(e.status) && Ky(e).includes("COCINA") && !qy(e, "COCINA")).length,
 			barraPending: e.filter((e) => ["EN_COCINA", "LISTO_CHEF"].includes(e.status) && Ky(e).includes("BARRA") && !qy(e, "BARRA")).length
 		};
-	}, [s.orders]), ae = s.settings?.kitchenScreen === !0, oe = (0, v.useCallback)(async (e, t) => {
+	}, [s.orders]), se = s.settings?.kitchenScreen === !0, ce = (0, v.useCallback)(async (e, t) => {
 		if (e) try {
 			await Ly(e, t, S);
 		} catch {
-			ee("No se imprimió solo", `La ticketera no respondió. Imprime ${t === "comanda" ? "la comanda" : "el ticket"} de ${e.code} desde la vista previa.`, "orange"), D({
+			L("No se imprimió solo", `La ticketera no respondió. Imprime ${t === "comanda" ? "la comanda" : "el ticket"} de ${e.code} desde la vista previa.`, "orange"), D({
 				...e,
 				printKind: t
 			});
 		}
-	}, [S, ee]), R = (0, v.useCallback)((e) => !!e && !ae && e.paymentStatus !== "PAGADO" && !e.boletaNum && !e.paymentRef && e.channel !== "DELIVERY" && ["EN_COCINA", "LISTO_CHEF"].includes(e.status), [ae]), se = {
-		kitchenScreen: ae,
-		autoPrint: oe,
+	}, [S, L]), le = (0, v.useCallback)((e) => !!e && !se && e.paymentStatus !== "PAGADO" && !e.boletaNum && !e.paymentRef && e.channel !== "DELIVERY" && ["EN_COCINA", "LISTO_CHEF"].includes(e.status), [se]), ue = {
+		kitchenScreen: se,
+		autoPrint: ce,
 		chargeForTicket: (0, v.useCallback)(async (e) => {
-			if (!R(e)) return null;
+			if (!le(e)) return null;
 			let t = o2(e) ? "Rappi" : "Efectivo", n = await Gv.payOrder(e.id, {
 				paymentMethod: t,
 				finish: !0
 			});
-			return await L({ force: !0 }), ee("Pedido cobrado", `Se imprimió el ticket: ${e.code} quedó cobrado con ${t}.`, "teal"), n?.order || null;
+			return oe(n?.order), L("Pedido cobrado", `Se imprimió el ticket: ${e.code} quedó cobrado con ${t}.`, "teal"), n?.order || null;
 		}, [
-			R,
-			L,
-			ee
+			le,
+			oe,
+			L
 		]),
-		ticketNeedsCharge: R,
+		ticketNeedsCharge: le,
 		routeState: t,
 		setRouteState: n,
-		activeNavId: P,
-		navigate: F,
+		activeNavId: ee,
+		navigate: I,
 		staffReady: r,
 		staffArea: a,
 		state: s,
 		catalog: l,
-		refreshCatalog: re,
+		refreshCatalog: ie,
 		activeShift: d,
 		lastClosedShift: p,
 		businessStatus: h,
 		nowMs: _,
-		metrics: ie,
+		metrics: R,
 		soundEnabled: b,
-		toggleSound: te,
-		triggerCue: I,
+		toggleSound: ne,
+		triggerCue: te,
 		bixolonConfig: S,
-		updateBixolon: ne,
+		updateBixolon: re,
 		selectedOrderId: w,
 		setSelectedOrderId: T,
 		printOrder: E,
 		setPrintOrder: D,
-		syncNow: L,
+		syncNow: ae,
+		refreshAfterWrite: oe,
 		syncNotice: O,
-		notify: ee
+		notify: L
 	};
 	return /* @__PURE__ */ (0, V.jsx)(d2.Provider, {
-		value: se,
+		value: ue,
 		children: e
 	});
 }
@@ -31350,50 +31363,50 @@ function C6() {
 	});
 }
 function w6({ mode: e, order: t, onClose: n }) {
-	let { syncNow: r, notify: i, triggerCue: a, setPrintOrder: o, kitchenScreen: s, autoPrint: c } = h2(), [l, u] = (0, v.useState)("Efectivo"), [d, f] = (0, v.useState)(""), [p, m] = (0, v.useState)(!1), [h, g] = (0, v.useState)(!1), _ = (0, v.useRef)(!1);
+	let { syncNow: r, refreshAfterWrite: i, notify: a, triggerCue: o, setPrintOrder: s, kitchenScreen: c, autoPrint: l } = h2(), [u, d] = (0, v.useState)("Efectivo"), [f, p] = (0, v.useState)(""), [m, h] = (0, v.useState)(!1), [g, _] = (0, v.useState)(!1), y = (0, v.useRef)(!1);
 	if ((0, v.useEffect)(() => {
-		t && (s2(t).includes(t.paymentMethod) ? u(t.paymentMethod) : o2(t) ? u("Rappi") : u(t.channel === "DELIVERY" ? "Yape" : "Efectivo"), f(""), m(!1));
+		t && (s2(t).includes(t.paymentMethod) ? d(t.paymentMethod) : o2(t) ? d("Rappi") : d(t.channel === "DELIVERY" ? "Yape" : "Efectivo"), p(""), h(!1));
 	}, [t]), !t) return null;
-	let y = e === "verify-delivery", b = e === "collect-finish", x = y ? a2 : s2(t), S = o3(t.total), C = l === "Efectivo" && !y, w = a3(d), T = u3(S, w ?? 0), E = d.trim() !== "" && w === null, D = C ? w !== null && T.missing === 0 : p || l === "Efectivo", O = async () => {
-		if (!_.current && D) {
-			_.current = !0, g(!0);
+	let b = e === "verify-delivery", x = e === "collect-finish", S = b ? a2 : s2(t), C = o3(t.total), w = u === "Efectivo" && !b, T = a3(f), E = u3(C, T ?? 0), D = f.trim() !== "" && T === null, O = w ? T !== null && E.missing === 0 : m || u === "Efectivo", k = async () => {
+		if (!y.current && O) {
+			y.current = !0, _(!0);
 			try {
-				let e = y ? await Gv.approveOrder(t.id, {
+				let e = b ? await Gv.approveOrder(t.id, {
 					verifiedPayment: !0,
-					paymentMethod: l
+					paymentMethod: u
 				}) : await Gv.payOrder(t.id, {
-					paymentMethod: l,
-					...C ? { cashReceived: s3(w).toFixed(2) } : {},
-					...b ? { finish: !0 } : {}
+					paymentMethod: u,
+					...w ? { cashReceived: s3(T).toFixed(2) } : {},
+					...x ? { finish: !0 } : {}
 				});
-				if (await r({ force: !0 }), a("payment-success"), y) i("Pago confirmado", `${t.code} pasó a En preparación (${l}).`, "teal");
+				if (i(e?.order), o("payment-success"), b) a("Pago confirmado", `${t.code} pasó a En preparación (${u}).`, "teal");
 				else {
-					let n = C && e?.cashChange !== void 0 ? ` Vuelto: ${l3(o3(e.cashChange))}.` : "";
-					if (i(b ? "Pedido terminado" : "Cobro registrado", `Pedido ${t.code} cobrado con ${l}.${n}`, "teal"), e?.order?.boletaNum) {
+					let n = w && e?.cashChange !== void 0 ? ` Vuelto: ${l3(o3(e.cashChange))}.` : "";
+					if (a(x ? "Pedido terminado" : "Cobro registrado", `Pedido ${t.code} cobrado con ${u}.${n}`, "teal"), e?.order?.boletaNum) {
 						let t = {
 							...e.order,
 							cashReceived: e.cashReceived,
 							cashChange: e.cashChange
 						};
-						s ? o(t) : c(t, "boleta");
+						c ? s(t) : l(t, "boleta");
 					}
 				}
 				n();
 			} catch (e) {
-				a("error"), i("No se pudo procesar", e.message, "red");
+				o("error"), a("No se pudo procesar", e.message, "red");
 			} finally {
-				_.current = !1, g(!1);
+				y.current = !1, _(!1);
 			}
 		}
 	};
 	return /* @__PURE__ */ (0, V.jsx)(e_, {
 		opened: !!t,
-		onClose: h ? () => {} : n,
-		title: y ? `Confirmar pago · ${t.code}` : b && !s ? `Cobrar · ${t.customer || t.code}` : `${b ? "Cobrar y terminar" : "Cobrar pedido"} · ${t.code}`,
+		onClose: g ? () => {} : n,
+		title: b ? `Confirmar pago · ${t.code}` : x && !c ? `Cobrar · ${t.customer || t.code}` : `${x ? "Cobrar y terminar" : "Cobrar pedido"} · ${t.code}`,
 		size: "md",
 		children: /* @__PURE__ */ (0, V.jsx)("form", {
 			onSubmit: (e) => {
-				e.preventDefault(), O();
+				e.preventDefault(), k();
 			},
 			children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 				gap: "md",
@@ -31432,7 +31445,7 @@ function w6({ mode: e, order: t, onClose: n }) {
 								lh: 1.1,
 								className: "pos-num",
 								"data-testid": "payment-total",
-								children: l3(S)
+								children: l3(C)
 							})]
 						})]
 					}),
@@ -31477,13 +31490,13 @@ function w6({ mode: e, order: t, onClose: n }) {
 						fullWidth: !0,
 						size: "md",
 						"aria-labelledby": "payment-method-label",
-						value: l,
+						value: u,
 						onChange: (e) => {
-							u(e), m(!1);
+							d(e), h(!1);
 						},
-						data: x
+						data: S
 					})] }),
-					C ? /* @__PURE__ */ (0, V.jsxs)(n0, {
+					w ? /* @__PURE__ */ (0, V.jsxs)(n0, {
 						gap: "xs",
 						children: [
 							/* @__PURE__ */ (0, V.jsx)(F0, {
@@ -31497,9 +31510,9 @@ function w6({ mode: e, order: t, onClose: n }) {
 								inputMode: "decimal",
 								autoComplete: "off",
 								size: "md",
-								value: d,
-								onChange: (e) => f(e.currentTarget.value),
-								error: E ? "Usa un importe positivo con hasta dos decimales." : null,
+								value: f,
+								onChange: (e) => p(e.currentTarget.value),
+								error: D ? "Usa un importe positivo con hasta dos decimales." : null,
 								"data-autofocus": !0
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -31508,19 +31521,19 @@ function w6({ mode: e, order: t, onClose: n }) {
 								role: "group",
 								"aria-label": "Montos rápidos",
 								children: [d3.map((e) => /* @__PURE__ */ (0, V.jsxs)(q, {
-									variant: w === e ? "filled" : "default",
+									variant: T === e ? "filled" : "default",
 									size: "sm",
 									h: 44,
 									miw: 64,
-									"aria-pressed": w === e,
-									onClick: () => f(s3(e).toFixed(2)),
+									"aria-pressed": T === e,
+									onClick: () => p(s3(e).toFixed(2)),
 									children: ["S/ ", s3(e)]
 								}, e)), /* @__PURE__ */ (0, V.jsx)(q, {
-									variant: w === S ? "filled" : "light",
+									variant: T === C ? "filled" : "light",
 									size: "sm",
 									h: 44,
-									"aria-pressed": w === S,
-									onClick: () => f(s3(S).toFixed(2)),
+									"aria-pressed": T === C,
+									onClick: () => p(s3(C).toFixed(2)),
 									children: "Pago exacto"
 								})]
 							}),
@@ -31540,9 +31553,9 @@ function w6({ mode: e, order: t, onClose: n }) {
 										size: "sm",
 										fw: 600,
 										className: "pos-num",
-										children: w === null ? "—" : l3(w)
+										children: T === null ? "—" : l3(T)
 									})]
-								}), T.missing > 0 && w !== null ? /* @__PURE__ */ (0, V.jsxs)(G, {
+								}), E.missing > 0 && T !== null ? /* @__PURE__ */ (0, V.jsxs)(G, {
 									justify: "space-between",
 									gap: "xs",
 									mt: 4,
@@ -31556,7 +31569,7 @@ function w6({ mode: e, order: t, onClose: n }) {
 										c: "red",
 										className: "pos-num",
 										"data-testid": "payment-missing",
-										children: l3(T.missing)
+										children: l3(E.missing)
 									})]
 								}) : /* @__PURE__ */ (0, V.jsxs)(G, {
 									justify: "space-between",
@@ -31568,25 +31581,25 @@ function w6({ mode: e, order: t, onClose: n }) {
 									}), /* @__PURE__ */ (0, V.jsx)(K, {
 										fz: 20,
 										fw: 800,
-										c: w === null ? "dimmed" : "teal",
+										c: T === null ? "dimmed" : "teal",
 										className: "pos-num",
 										"data-testid": "payment-change",
-										children: w === null ? "—" : l3(T.change)
+										children: T === null ? "—" : l3(E.change)
 									})]
 								})]
 							})
 						]
-					}) : l === "Efectivo" ? null : /* @__PURE__ */ (0, V.jsx)(sm, {
+					}) : u === "Efectivo" ? null : /* @__PURE__ */ (0, V.jsx)(sm, {
 						size: "md",
-						checked: p,
-						onChange: (e) => m(e.currentTarget.checked),
-						label: l === "Rappi" ? `Confirmo que el pedido figura como pagado en Rappi (${l3(S)})` : `Confirmo que recibí ${l3(S)} por ${l}`,
-						description: l === "Tarjeta" ? "Revisa el voucher del POS de tarjeta." : l === "Rappi" ? "Rappi paga al local después; no entra a la gaveta." : "Revisa la notificación en el celular del negocio antes de confirmar."
+						checked: m,
+						onChange: (e) => h(e.currentTarget.checked),
+						label: u === "Rappi" ? `Confirmo que el pedido figura como pagado en Rappi (${l3(C)})` : `Confirmo que recibí ${l3(C)} por ${u}`,
+						description: u === "Tarjeta" ? "Revisa el voucher del POS de tarjeta." : u === "Rappi" ? "Rappi paga al local después; no entra a la gaveta." : "Revisa la notificación en el celular del negocio antes de confirmar."
 					}),
 					/* @__PURE__ */ (0, V.jsx)(K, {
 						size: "xs",
 						c: "dimmed",
-						children: y ? "Al confirmar, el pago queda registrado en Caja, se descuenta el inventario y el pedido pasa a En preparación." : "Se registra el total en Caja y se emite el ticket de consumo. La caja solo suma el total, no el billete recibido."
+						children: b ? "Al confirmar, el pago queda registrado en Caja, se descuenta el inventario y el pedido pasa a En preparación." : "Se registra el total en Caja y se emite el ticket de consumo. La caja solo suma el total, no el billete recibido."
 					}),
 					/* @__PURE__ */ (0, V.jsxs)(G, {
 						justify: "flex-end",
@@ -31594,17 +31607,17 @@ function w6({ mode: e, order: t, onClose: n }) {
 						children: [/* @__PURE__ */ (0, V.jsx)(q, {
 							variant: "default",
 							onClick: n,
-							disabled: h,
+							disabled: g,
 							h: 44,
 							children: "Volver"
 						}), /* @__PURE__ */ (0, V.jsx)(q, {
 							type: "submit",
 							color: "teal",
 							h: 44,
-							loading: h,
-							disabled: !D,
+							loading: g,
+							disabled: !O,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(j2, { size: 16 }),
-							children: y ? "Confirmar pago" : b && !s ? `Cobrar ${l3(S)}` : b ? "Cobrar y terminar" : "Cobrar pedido"
+							children: b ? "Confirmar pago" : x && !c ? `Cobrar ${l3(C)}` : x ? "Cobrar y terminar" : "Cobrar pedido"
 						})]
 					})
 				]
@@ -31613,32 +31626,32 @@ function w6({ mode: e, order: t, onClose: n }) {
 	});
 }
 function T6({ order: e, onClose: t }) {
-	let { catalog: n, syncNow: r, notify: i, triggerCue: a } = h2(), [o, s] = (0, v.useState)([]), [c, l] = (0, v.useState)([]), [u, d] = (0, v.useState)(""), [f, p] = (0, v.useState)(!1), [m, h] = (0, v.useState)(0), [g, _] = (0, v.useState)(""), [y, b] = (0, v.useState)(!1);
+	let { catalog: n, syncNow: r, refreshAfterWrite: i, notify: a, triggerCue: o } = h2(), [s, c] = (0, v.useState)([]), [l, u] = (0, v.useState)([]), [d, f] = (0, v.useState)(""), [p, m] = (0, v.useState)(!1), [h, g] = (0, v.useState)(0), [_, y] = (0, v.useState)(""), [b, x] = (0, v.useState)(!1);
 	(0, v.useEffect)(() => {
 		if (!e) return;
 		let t = (e.items || []).filter((e) => e.menuId !== "taper" && e.menuId !== "delivery-card-fee").map((e) => ({ ...e })), r = (e.items || []).find((e) => e.menuId === "taper");
-		s(t), l([]), p(!!e.takeaway), h(r && Number(r.qty) || 0), _(e.note || "");
+		c(t), u([]), m(!!e.takeaway), g(r && Number(r.qty) || 0), y(e.note || "");
 		let i = n.find((e) => !e.retired);
-		d(i?.id || "");
+		f(i?.id || "");
 	}, [e, n]);
-	let x = e?.paymentStatus === "PAGADO", S = (0, v.useMemo)(() => e ? x ? { total: e.total } : u2(o, {
-		tapers: m,
+	let S = e?.paymentStatus === "PAGADO", C = (0, v.useMemo)(() => e ? S ? { total: e.total } : u2(s, {
+		tapers: h,
 		channel: e.channel,
 		paymentMethod: e.paymentMethod
 	}) : { total: 0 }, [
-		o,
-		m,
+		s,
+		h,
 		e,
-		x
+		S
 	]);
 	if (!e) return null;
-	let C = (e, t) => {
-		s((n) => n.map((n, r) => r === e ? {
+	let w = (e, t) => {
+		c((n) => n.map((n, r) => r === e ? {
 			...n,
 			qty: Math.max(0, (Number(n.qty) || 0) + t)
 		} : n).filter((e) => e.qty > 0));
-	}, w = () => {
-		let e = n.find((e) => e.id === u && !e.retired);
+	}, T = () => {
+		let e = n.find((e) => e.id === d && !e.retired);
 		if (!e) return;
 		let t = {
 			menuId: e.id,
@@ -31649,38 +31662,39 @@ function T6({ order: e, onClose: t }) {
 			flavors: [],
 			note: ""
 		};
-		s((e) => [...e, t]), l((t) => [...t, {
+		c((e) => [...e, t]), u((t) => [...t, {
 			menuId: e.id,
 			qty: 1,
 			extras: [],
 			flavors: [],
 			note: ""
 		}]);
-	}, T = async () => {
-		if (!o.length) i("Pedido vacío", "Conserva al menos un producto en la comanda.", "red");
+	}, E = async () => {
+		if (!s.length) a("Pedido vacío", "Conserva al menos un producto en la comanda.", "red");
 		else {
-			b(!0);
+			x(!0);
 			try {
-				await Gv.editOrder(e.id, {
-					takeaway: f,
-					tapers: m,
-					note: g,
-					items: o.map((e) => ({
+				let n = await Gv.editOrder(e.id, {
+					takeaway: p,
+					tapers: h,
+					note: _,
+					items: s.map((e) => ({
 						menuId: e.menuId,
 						qty: e.qty,
 						note: e.note || "",
 						extras: (e.extras || []).map((e) => typeof e == "string" ? e : e.id),
 						flavors: e.flavors || []
 					})),
-					...c.length && !x ? { addedItems: c } : {}
-				}), await r({ force: !0 }), a("action-success"), i("Comanda actualizada", `Se guardaron los cambios en ${e.code}.`, "teal"), t();
+					...l.length && !S ? { addedItems: l } : {}
+				});
+				i(n?.order), o("action-success"), a("Comanda actualizada", `Se guardaron los cambios en ${e.code}.`, "teal"), t();
 			} catch (e) {
-				a("error"), i("No se pudo editar", e.message, "red");
+				o("error"), a("No se pudo editar", e.message, "red");
 			} finally {
-				b(!1);
+				x(!1);
 			}
 		}
-	}, E = n.filter((e) => !e.retired).map((e) => ({
+	}, D = n.filter((e) => !e.retired).map((e) => ({
 		value: e.id,
 		label: `${e.name} · ${L4(e.price)}`
 	}));
@@ -31692,7 +31706,7 @@ function T6({ order: e, onClose: t }) {
 		children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 			gap: "md",
 			children: [
-				x && /* @__PURE__ */ (0, V.jsx)(km, {
+				S && /* @__PURE__ */ (0, V.jsx)(km, {
 					color: "orange",
 					variant: "light",
 					size: "lg",
@@ -31700,7 +31714,7 @@ function T6({ order: e, onClose: t }) {
 				}),
 				/* @__PURE__ */ (0, V.jsx)(n0, {
 					gap: "xs",
-					children: o.map((e, t) => /* @__PURE__ */ (0, V.jsx)(Gc, {
+					children: s.map((e, t) => /* @__PURE__ */ (0, V.jsx)(Gc, {
 						p: "xs",
 						withBorder: !0,
 						children: /* @__PURE__ */ (0, V.jsxs)(G, {
@@ -31726,7 +31740,7 @@ function T6({ order: e, onClose: t }) {
 									}),
 									ry(n.find((t) => t.id === e.menuId)) && /* @__PURE__ */ (0, V.jsx)(S6, {
 										value: ay(e.note),
-										onChange: (e) => s((n) => n.map((n, r) => r === t ? {
+										onChange: (e) => c((n) => n.map((n, r) => r === t ? {
 											...n,
 											note: sy(n.note, e)
 										} : n))
@@ -31739,7 +31753,7 @@ function T6({ order: e, onClose: t }) {
 										value: oy(e.note),
 										onChange: (e) => {
 											let n = e.currentTarget.value;
-											s((e) => e.map((e, r) => r === t ? {
+											c((e) => e.map((e, r) => r === t ? {
 												...e,
 												note: sy(n, ay(e.note))
 											} : e));
@@ -31754,11 +31768,11 @@ function T6({ order: e, onClose: t }) {
 									fw: 600,
 									className: "pos-num",
 									children: L4((Number(e.qty) || 0) * (Number(e.unitPrice) || 0))
-								}), !x && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
+								}), !S && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
 									/* @__PURE__ */ (0, V.jsx)(Xl, {
 										variant: "default",
 										size: "md",
-										onClick: () => C(t, -1),
+										onClick: () => w(t, -1),
 										"aria-label": "Restar",
 										children: e.qty <= 1 ? /* @__PURE__ */ (0, V.jsx)(d4, { size: 15 }) : /* @__PURE__ */ (0, V.jsx)(X2, { size: 15 })
 									}),
@@ -31772,7 +31786,7 @@ function T6({ order: e, onClose: t }) {
 									/* @__PURE__ */ (0, V.jsx)(Xl, {
 										variant: "default",
 										size: "md",
-										onClick: () => C(t, 1),
+										onClick: () => w(t, 1),
 										"aria-label": "Sumar",
 										children: /* @__PURE__ */ (0, V.jsx)(t4, { size: 15 })
 									})
@@ -31781,20 +31795,20 @@ function T6({ order: e, onClose: t }) {
 						})
 					}, `${e.menuId}-${t}`))
 				}),
-				!x && /* @__PURE__ */ (0, V.jsxs)(G, {
+				!S && /* @__PURE__ */ (0, V.jsxs)(G, {
 					align: "flex-end",
 					gap: "xs",
 					children: [/* @__PURE__ */ (0, V.jsx)(U1, {
 						label: "Agregar plato o bebida",
-						data: E,
-						value: u,
-						onChange: (e) => e && d(e),
+						data: D,
+						value: d,
+						onChange: (e) => e && f(e),
 						searchable: !0,
 						style: { flex: 1 }
 					}), /* @__PURE__ */ (0, V.jsx)(q, {
 						variant: "light",
 						leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 16 }),
-						onClick: w,
+						onClick: T,
 						children: "Agregar"
 					})]
 				}),
@@ -31804,22 +31818,22 @@ function T6({ order: e, onClose: t }) {
 					align: "center",
 					children: [e.channel === "MESA" && /* @__PURE__ */ (0, V.jsx)(l0, {
 						label: "Para llevar",
-						checked: f,
-						onChange: (e) => p(e.currentTarget.checked),
-						disabled: x
+						checked: p,
+						onChange: (e) => m(e.currentTarget.checked),
+						disabled: S
 					}), /* @__PURE__ */ (0, V.jsx)(c1, {
 						label: "Táperes (S/ 1.00 c/u)",
 						min: 0,
 						max: 99,
-						value: m,
-						onChange: (e) => h(Number(e) || 0),
-						disabled: x
+						value: h,
+						onChange: (e) => g(Number(e) || 0),
+						disabled: S
 					})]
 				}),
 				/* @__PURE__ */ (0, V.jsx)(F0, {
 					label: "Nota del pedido",
-					value: g,
-					onChange: (e) => _(e.currentTarget.value),
+					value: _,
+					onChange: (e) => y(e.currentTarget.value),
 					maxLength: 350,
 					placeholder: "Ej. Cremas aparte"
 				}),
@@ -31830,17 +31844,17 @@ function T6({ order: e, onClose: t }) {
 						size: "md",
 						fw: 800,
 						className: "pos-num",
-						children: ["Total estimado: ", L4(S.total)]
+						children: ["Total estimado: ", L4(C.total)]
 					}), /* @__PURE__ */ (0, V.jsxs)(G, {
 						gap: "xs",
 						children: [/* @__PURE__ */ (0, V.jsx)(q, {
 							variant: "default",
 							onClick: t,
-							disabled: y,
+							disabled: b,
 							children: "Cancelar"
 						}), /* @__PURE__ */ (0, V.jsx)(q, {
-							loading: y,
-							onClick: T,
+							loading: b,
+							onClick: E,
 							children: "Guardar cambios"
 						})]
 					})]
@@ -32012,116 +32026,116 @@ function V6(e, t = "priority", n = Date.now(), r = D6) {
 }
 // src/pos/views/DashboardView.jsx
 function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n }) {
-	let { state: r, staffArea: i, activeShift: a, businessStatus: o, nowMs: s, navigate: c, setSelectedOrderId: l, syncNow: u, notify: d, triggerCue: f, kitchenScreen: p } = h2(), m = i === "admin", h = m && !p, g = (e) => h ? N6(e) : z4(e), _ = (e) => h && e.status === "EN_COCINA" && e.paymentStatus !== "PAGADO" && !e.paymentRef && e.channel !== "DELIVERY", [y, b] = (0, v.useState)(""), x = m && r?.pendingReview || [], S = x.reduce((e, t) => e + (Number(t.total) || 0), 0), C = o?.hours?.label || "", w = async (e) => {
-		b(e.id);
+	let { state: r, staffArea: i, activeShift: a, businessStatus: o, nowMs: s, navigate: c, setSelectedOrderId: l, syncNow: u, refreshAfterWrite: d, notify: f, triggerCue: p, kitchenScreen: m } = h2(), h = i === "admin", g = h && !m, _ = (e) => g ? N6(e) : z4(e), y = (e) => g && e.status === "EN_COCINA" && e.paymentStatus !== "PAGADO" && !e.paymentRef && e.channel !== "DELIVERY", [b, x] = (0, v.useState)(""), S = h && r?.pendingReview || [], C = S.reduce((e, t) => e + (Number(t.total) || 0), 0), w = o?.hours?.label || "", T = async (e) => {
+		x(e.id);
 		try {
-			await Gv.deliverOrder(e.id), await u({ force: !0 }), f("action-success"), d("Pedido entregado", `${e.code} salió de la lista de activos.`, "teal");
+			await Gv.deliverOrder(e.id), d(), p("action-success"), f("Pedido entregado", `${e.code} salió de la lista de activos.`, "teal");
 		} catch (e) {
-			f("error"), d("No se pudo marcar como entregado", e.message, "red");
+			p("error"), f("No se pudo marcar como entregado", e.message, "red");
 		} finally {
-			b("");
+			x("");
 		}
-	}, T = Q4(r, {
+	}, E = Q4(r, {
 		staffArea: i,
 		activeShift: a,
 		businessStatus: o,
 		nowMs: s
-	}), E = (r?.ingredients || []).filter((e) => !e.archivedAt && Number(e.stock) <= 0).length, D = (e) => {
+	}), D = (r?.ingredients || []).filter((e) => !e.archivedAt && Number(e.stock) <= 0).length, O = (e) => {
 		l(e), c("pedidos");
-	}, O = T.activeOrders.filter((e) => e.status !== "POR_APROBAR" && e.paymentStatus !== "PAGADO").length, k = (r?.orders || []).filter((e) => e.status === "ENTREGADO" && (!o?.businessDate || e.businessDate === o.businessDate)).length, A = h ? [
+	}, k = E.activeOrders.filter((e) => e.status !== "POR_APROBAR" && e.paymentStatus !== "PAGADO").length, A = (r?.orders || []).filter((e) => e.status === "ENTREGADO" && (!o?.businessDate || e.businessDate === o.businessDate)).length, j = g ? [
 		{
 			label: "Por cobrar",
-			value: O,
-			hint: O > 0 ? "Pedidos sin cobrar" : "Todo cobrado",
-			tone: O > 0 ? "warning" : void 0,
-			color: O > 0 ? "orange" : "gray",
+			value: k,
+			hint: k > 0 ? "Pedidos sin cobrar" : "Todo cobrado",
+			tone: k > 0 ? "warning" : void 0,
+			color: k > 0 ? "orange" : "gray",
 			icon: k2,
 			onClick: () => c("pedidos")
 		},
-		T.pendingCount > 0 && {
+		E.pendingCount > 0 && {
 			label: "Del QR",
-			value: T.pendingCount,
-			hint: T.pendingCount > 0 ? "Pedidos por QR o delivery" : "Sin pendientes",
-			tone: T.pendingCount > 0 ? "error" : void 0,
-			color: T.pendingCount > 0 ? "red" : "gray",
+			value: E.pendingCount,
+			hint: E.pendingCount > 0 ? "Pedidos por QR o delivery" : "Sin pendientes",
+			tone: E.pendingCount > 0 ? "error" : void 0,
+			color: E.pendingCount > 0 ? "red" : "gray",
 			icon: E2,
 			onClick: () => c("pedidos")
 		},
 		{
 			label: "Cobrados hoy",
-			value: k,
+			value: A,
 			hint: "Cobrados y entregados",
-			color: k > 0 ? "teal" : "gray",
+			color: A > 0 ? "teal" : "gray",
 			icon: j2,
 			onClick: () => c("pedidos")
 		}
-	].filter(Boolean) : m ? [
+	].filter(Boolean) : h ? [
 		{
 			label: "Por aprobar",
-			value: T.pendingCount,
-			hint: T.pendingCount > 0 ? "Requiere revisión" : "Sin pendientes",
-			tone: T.pendingCount > 0 ? "error" : void 0,
-			color: T.pendingCount > 0 ? "red" : "gray",
+			value: E.pendingCount,
+			hint: E.pendingCount > 0 ? "Requiere revisión" : "Sin pendientes",
+			tone: E.pendingCount > 0 ? "error" : void 0,
+			color: E.pendingCount > 0 ? "red" : "gray",
 			icon: E2,
 			onClick: () => c("pedidos")
 		},
 		{
 			label: "En cocina",
-			value: T.cocinaPending,
-			hint: T.cocinaPending > 0 ? "Comandas activas" : "Sin comandas",
-			tone: T.cocinaPending > 0 ? "warning" : void 0,
-			color: T.cocinaPending > 0 ? "orange" : "gray",
+			value: E.cocinaPending,
+			hint: E.cocinaPending > 0 ? "Comandas activas" : "Sin comandas",
+			tone: E.cocinaPending > 0 ? "warning" : void 0,
+			color: E.cocinaPending > 0 ? "orange" : "gray",
 			icon: M2,
 			onClick: () => c("cocina")
 		},
 		{
 			label: "En barra",
-			value: T.barraPending,
-			hint: T.barraPending > 0 ? "Por preparar" : "Sin bebidas",
-			tone: T.barraPending > 0 ? "warning" : void 0,
-			color: T.barraPending > 0 ? "orange" : "gray",
+			value: E.barraPending,
+			hint: E.barraPending > 0 ? "Por preparar" : "Sin bebidas",
+			tone: E.barraPending > 0 ? "warning" : void 0,
+			color: E.barraPending > 0 ? "orange" : "gray",
 			icon: U2,
 			onClick: () => c("barra")
 		},
 		{
 			label: "Por entregar",
-			value: T.readyCount,
-			hint: T.readyCount > 0 ? "Listos para despacho" : "Al día",
-			tone: T.readyCount > 0 ? "success" : void 0,
-			color: T.readyCount > 0 ? "teal" : "gray",
+			value: E.readyCount,
+			hint: E.readyCount > 0 ? "Listos para despacho" : "Al día",
+			tone: E.readyCount > 0 ? "success" : void 0,
+			color: E.readyCount > 0 ? "teal" : "gray",
 			icon: j2,
 			onClick: () => c("pedidos")
 		}
 	] : [{
 		label: "Platos (Cocina)",
-		value: T.cocinaPending,
-		hint: T.cocinaPending > 0 ? "Por preparar" : "Sin pendientes",
-		tone: T.cocinaPending > 0 ? "warning" : void 0,
-		color: T.cocinaPending > 0 ? "orange" : "gray",
+		value: E.cocinaPending,
+		hint: E.cocinaPending > 0 ? "Por preparar" : "Sin pendientes",
+		tone: E.cocinaPending > 0 ? "warning" : void 0,
+		color: E.cocinaPending > 0 ? "orange" : "gray",
 		icon: M2,
 		onClick: () => c("cocina")
 	}, {
 		label: "Bebidas (Barra)",
-		value: T.barraPending,
-		hint: T.barraPending > 0 ? "Por preparar" : "Sin pendientes",
-		tone: T.barraPending > 0 ? "accent" : void 0,
-		color: T.barraPending > 0 ? "brandGold" : "gray",
+		value: E.barraPending,
+		hint: E.barraPending > 0 ? "Por preparar" : "Sin pendientes",
+		tone: E.barraPending > 0 ? "accent" : void 0,
+		color: E.barraPending > 0 ? "brandGold" : "gray",
 		icon: U2,
 		onClick: () => c("barra")
-	}], j = T.activeOrders.slice(0, 12);
+	}], M = E.activeOrders.slice(0, 12);
 	return /* @__PURE__ */ (0, V.jsxs)(n0, {
 		gap: "lg",
 		children: [
 			/* @__PURE__ */ (0, V.jsx)(g6, {
 				title: "Inicio",
-				subtitle: C ? `Resumen operativo del turno · Atención: ${C}` : "Resumen operativo del turno y seguimiento de pedidos",
+				subtitle: w ? `Resumen operativo del turno · Atención: ${w}` : "Resumen operativo del turno y seguimiento de pedidos",
 				meta: /* @__PURE__ */ (0, V.jsx)(km, {
 					color: a ? "teal" : "orange",
 					variant: "light",
 					size: "sm",
 					children: a ? "Caja abierta" : "Caja por abrir"
 				}),
-				actions: m ? /* @__PURE__ */ (0, V.jsx)(q, {
+				actions: h ? /* @__PURE__ */ (0, V.jsx)(q, {
 					visibleFrom: "sm",
 					size: "sm",
 					leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 16 }),
@@ -32136,11 +32150,11 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 					children: "Ver carta"
 				})
 			}),
-			x.length > 0 && !h && /* @__PURE__ */ (0, V.jsx)(ff, {
+			S.length > 0 && !g && /* @__PURE__ */ (0, V.jsx)(ff, {
 				color: "orange",
 				variant: "light",
 				icon: /* @__PURE__ */ (0, V.jsx)(x2, { size: 18 }),
-				title: `${x.length} ${x.length === 1 ? "pedido quedó" : "pedidos quedaron"} sin cobrar en días anteriores`,
+				title: `${S.length} ${S.length === 1 ? "pedido quedó" : "pedidos quedaron"} sin cobrar en días anteriores`,
 				children: /* @__PURE__ */ (0, V.jsxs)(G, {
 					justify: "space-between",
 					align: "center",
@@ -32149,7 +32163,7 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 						size: "sm",
 						children: [
 							"Suman ",
-							L4(S),
+							L4(C),
 							". Revisa si se cobraron para registrar el pago o confirmar la anulación."
 						]
 					}), /* @__PURE__ */ (0, V.jsx)(q, {
@@ -32164,13 +32178,13 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 			/* @__PURE__ */ (0, V.jsx)(Q1, {
 				cols: {
 					base: 2,
-					md: h ? A.length : m ? 4 : 2
+					md: g ? j.length : h ? 4 : 2
 				},
 				spacing: {
 					base: "sm",
 					sm: "md"
 				},
-				children: A.map((e) => /* @__PURE__ */ (0, V.jsx)(_6, {
+				children: j.map((e) => /* @__PURE__ */ (0, V.jsx)(_6, {
 					label: e.label,
 					value: e.value,
 					valueColor: e.value > 0 ? e.color : void 0,
@@ -32205,29 +32219,29 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 									order: 4,
 									children: [
 										"Pedidos activos (",
-										T.activeOrders.length,
+										E.activeOrders.length,
 										")"
 									]
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "subtle",
 									size: "xs",
 									rightSection: /* @__PURE__ */ (0, V.jsx)(w2, { size: 14 }),
-									onClick: () => c(m ? "pedidos" : "cocina"),
+									onClick: () => c(h ? "pedidos" : "cocina"),
 									children: "Ver todos"
 								})]
 							}),
-							m && T.staleOrderCount > 0 ? /* @__PURE__ */ (0, V.jsx)(K, {
+							h && E.staleOrderCount > 0 ? /* @__PURE__ */ (0, V.jsx)(K, {
 								size: "xs",
 								c: "dimmed",
 								mt: -8,
 								mb: "sm",
-								children: T.staleOrderCount === 1 ? "1 pedido de un turno anterior no se muestra aquí; sigue en Pedidos." : `${T.staleOrderCount} pedidos de turnos anteriores no se muestran aquí; siguen en Pedidos.`
+								children: E.staleOrderCount === 1 ? "1 pedido de un turno anterior no se muestra aquí; sigue en Pedidos." : `${E.staleOrderCount} pedidos de turnos anteriores no se muestran aquí; siguen en Pedidos.`
 							}) : null,
-							j.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
+							M.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
 								icon: rte,
 								title: "No hay pedidos activos",
 								description: "Los pedidos por QR, Delivery o mostrador aparecerán aquí.",
-								action: m ? /* @__PURE__ */ (0, V.jsx)(q, {
+								action: h ? /* @__PURE__ */ (0, V.jsx)(q, {
 									size: "xs",
 									leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 14 }),
 									onClick: () => c("nuevo-pedido"),
@@ -32237,8 +32251,8 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 								hiddenFrom: "sm",
 								gap: "xs",
 								className: "pos-well",
-								children: j.map((r) => {
-									let i = g(r), a = m6[i.tone] || "brandGold", o = i.tone === "error" ? "error" : i.tone === "warning" ? "warning" : i.tone === "success" ? "success" : "accent", l = X4(r), u = q4(r, s) || "—", d = m && r.status === "POR_APROBAR" && r.channel === "DELIVERY", f = m && r.status === "LISTO_CHEF" && r.paymentStatus !== "PAGADO" || _(r), p = m && r.status === "LISTO_CHEF" && r.paymentStatus === "PAGADO", v = (r.items || []).filter((e) => e && e.note).map((e) => `${e.name}: ${e.note}`);
+								children: M.map((r) => {
+									let i = _(r), a = m6[i.tone] || "brandGold", o = i.tone === "error" ? "error" : i.tone === "warning" ? "warning" : i.tone === "success" ? "success" : "accent", l = X4(r), u = q4(r, s) || "—", d = h && r.status === "POR_APROBAR" && r.channel === "DELIVERY", f = h && r.status === "LISTO_CHEF" && r.paymentStatus !== "PAGADO" || y(r), p = h && r.status === "LISTO_CHEF" && r.paymentStatus === "PAGADO", m = (r.items || []).filter((e) => e && e.note).map((e) => `${e.name}: ${e.note}`);
 									return /* @__PURE__ */ (0, V.jsxs)(Gc, {
 										p: "sm",
 										withBorder: !0,
@@ -32288,7 +32302,7 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 													children: L4(r.total)
 												})]
 											}),
-											(r.note || v.length > 0) && /* @__PURE__ */ (0, V.jsxs)(y6, {
+											(r.note || m.length > 0) && /* @__PURE__ */ (0, V.jsxs)(y6, {
 												mt: 8,
 												children: [
 													r.note ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
@@ -32296,8 +32310,8 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 														" ",
 														r.note
 													] }) : null,
-													r.note && v.length > 0 ? " · " : "",
-													v.join(" · ")
+													r.note && m.length > 0 ? " · " : "",
+													m.join(" · ")
 												]
 											}),
 											/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -32332,22 +32346,22 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 													h: 34,
 													color: "teal",
 													variant: "light",
-													onClick: () => _(r) ? n(r) : t(r),
+													onClick: () => y(r) ? n(r) : t(r),
 													children: "Cobrar"
 												}) : p ? /* @__PURE__ */ (0, V.jsx)(q, {
 													size: "xs",
 													h: 34,
 													color: "teal",
-													loading: y === r.id,
-													disabled: !!y && y !== r.id,
-													onClick: () => w(r),
+													loading: b === r.id,
+													disabled: !!b && b !== r.id,
+													onClick: () => T(r),
 													children: "Entregar"
 												}) : /* @__PURE__ */ (0, V.jsx)(q, {
 													size: "xs",
 													h: 34,
 													variant: r.status === "POR_APROBAR" ? "light" : "default",
-													onClick: () => m ? D(r.id) : c(Ky(r)[0] === "BARRA" ? "barra" : "cocina"),
-													children: m ? r.status === "POR_APROBAR" ? h ? "Atender" : "Revisar" : "Ver" : "Preparar"
+													onClick: () => h ? O(r.id) : c(Ky(r)[0] === "BARRA" ? "barra" : "cocina"),
+													children: h ? r.status === "POR_APROBAR" ? g ? "Atender" : "Revisar" : "Ver" : "Preparar"
 												})]
 											})
 										]
@@ -32382,8 +32396,8 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 												style: { whiteSpace: "nowrap" },
 												children: "Acción"
 											})
-										] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: j.map((r) => {
-											let i = g(r), a = m6[i.tone] || "brandGold", o = X4(r), l = q4(r, s) || "—", u = m && r.status === "POR_APROBAR" && r.channel === "DELIVERY", d = m && r.status === "LISTO_CHEF" && r.paymentStatus !== "PAGADO" || _(r), f = m && r.status === "LISTO_CHEF" && r.paymentStatus === "PAGADO", p = (r.items || []).filter((e) => e && e.note).map((e) => `${e.name}: ${e.note}`);
+										] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: M.map((r) => {
+											let i = _(r), a = m6[i.tone] || "brandGold", o = X4(r), l = q4(r, s) || "—", u = h && r.status === "POR_APROBAR" && r.channel === "DELIVERY", d = h && r.status === "LISTO_CHEF" && r.paymentStatus !== "PAGADO" || y(r), f = h && r.status === "LISTO_CHEF" && r.paymentStatus === "PAGADO", p = (r.items || []).filter((e) => e && e.note).map((e) => `${e.name}: ${e.note}`);
 											return /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
 												/* @__PURE__ */ (0, V.jsxs)(J.Td, {
 													style: { maxWidth: 230 },
@@ -32475,20 +32489,20 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 														size: "xs",
 														color: "teal",
 														variant: "light",
-														onClick: () => _(r) ? n(r) : t(r),
+														onClick: () => y(r) ? n(r) : t(r),
 														children: "Cobrar"
 													}) : f ? /* @__PURE__ */ (0, V.jsx)(q, {
 														size: "xs",
 														color: "teal",
-														loading: y === r.id,
-														disabled: !!y && y !== r.id,
-														onClick: () => w(r),
+														loading: b === r.id,
+														disabled: !!b && b !== r.id,
+														onClick: () => T(r),
 														children: "Entregar"
 													}) : /* @__PURE__ */ (0, V.jsx)(q, {
 														size: "xs",
 														variant: r.status === "POR_APROBAR" ? "light" : "default",
-														onClick: () => m ? D(r.id) : c(Ky(r)[0] === "BARRA" ? "barra" : "cocina"),
-														children: m ? r.status === "POR_APROBAR" ? h ? "Atender" : "Revisar" : "Ver" : "Preparar"
+														onClick: () => h ? O(r.id) : c(Ky(r)[0] === "BARRA" ? "barra" : "cocina"),
+														children: h ? r.status === "POR_APROBAR" ? g ? "Atender" : "Revisar" : "Ver" : "Preparar"
 													})
 												})
 											] }, r.id);
@@ -32505,7 +32519,7 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 					},
 					children: /* @__PURE__ */ (0, V.jsx)(n0, {
 						gap: "md",
-						children: m ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsxs)(Wm, {
+						children: h ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsxs)(Wm, {
 							p: "md",
 							className: "pos-cash-expected-card",
 							children: [
@@ -32538,7 +32552,7 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 									fz: 24,
 									fw: 800,
 									className: "pos-num pos-cash-expected-value",
-									children: L4(T.expectedCash)
+									children: L4(E.expectedCash)
 								}),
 								/* @__PURE__ */ (0, V.jsx)(K, {
 									size: "xs",
@@ -32559,7 +32573,7 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 						}), /* @__PURE__ */ (0, V.jsxs)(Wm, {
 							p: "md",
 							className: "pos-kpi-card",
-							"data-tone": T.lowStockCount > 0 ? "warning" : "success",
+							"data-tone": E.lowStockCount > 0 ? "warning" : "success",
 							children: [
 								/* @__PURE__ */ (0, V.jsxs)(G, {
 									justify: "space-between",
@@ -32571,7 +32585,7 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 										c: "dimmed",
 										children: "Alertas de inventario"
 									}), /* @__PURE__ */ (0, V.jsx)(R0, {
-										color: T.lowStockCount > 0 ? "orange" : "teal",
+										color: E.lowStockCount > 0 ? "orange" : "teal",
 										variant: "light",
 										size: 32,
 										children: /* @__PURE__ */ (0, V.jsx)($2, { size: 17 })
@@ -32581,15 +32595,15 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 									order: 2,
 									fz: 24,
 									fw: 800,
-									c: T.lowStockCount > 0 ? "orange" : "teal",
+									c: E.lowStockCount > 0 ? "orange" : "teal",
 									className: "pos-num",
-									children: T.lowStockCount
+									children: E.lowStockCount
 								}),
 								/* @__PURE__ */ (0, V.jsx)(K, {
 									size: "xs",
 									c: "dimmed",
 									mt: 4,
-									children: T.lowStockCount > 0 ? `Insumos por debajo del mínimo (${E} críticos)` : "Todos los insumos están en nivel óptimo."
+									children: E.lowStockCount > 0 ? `Insumos por debajo del mínimo (${D} críticos)` : "Todos los insumos están en nivel óptimo."
 								}),
 								/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
@@ -32633,7 +32647,7 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 										onClick: () => c("cocina"),
 										children: [
 											"Ir a Cocina (",
-											T.cocinaPending,
+											E.cocinaPending,
 											")"
 										]
 									}), /* @__PURE__ */ (0, V.jsxs)(q, {
@@ -32642,7 +32656,7 @@ function H6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n 
 										onClick: () => c("barra"),
 										children: [
 											"Ir a Barra (",
-											T.barraPending,
+											E.barraPending,
 											")"
 										]
 									})]
@@ -32703,60 +32717,60 @@ function Y6({ label: e, children: t, c: n, fw: r = 600 }) {
 	});
 }
 function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n, onOpenEdit: r }) {
-	let { state: i, businessStatus: a, nowMs: o, navigate: s, selectedOrderId: c, setSelectedOrderId: l, setPrintOrder: u, syncNow: d, notify: f, triggerCue: p, kitchenScreen: m, autoPrint: h } = h2(), g = a?.businessDate || "", [_, y] = (0, v.useState)(""), [b, x] = (0, v.useState)([]), [S, C] = (0, v.useState)(!1), w = !!_ && _ !== g, T = (0, v.useMemo)(() => w ? b : i.orders || [], [
-		w,
-		b,
+	let { state: i, businessStatus: a, nowMs: o, navigate: s, selectedOrderId: c, setSelectedOrderId: l, setPrintOrder: u, syncNow: d, refreshAfterWrite: f, notify: p, triggerCue: m, kitchenScreen: h, autoPrint: g } = h2(), _ = a?.businessDate || "", [y, b] = (0, v.useState)(""), [x, S] = (0, v.useState)([]), [C, w] = (0, v.useState)(!1), T = !!y && y !== _, E = (0, v.useMemo)(() => T ? x : i.orders || [], [
+		T,
+		x,
 		i.orders
-	]), [E, D] = (0, v.useState)(!1), [O, k] = (0, v.useState)(() => /* @__PURE__ */ new Set()), [A, j] = (0, v.useState)(!1), [M, N] = (0, v.useState)("Pedido de prueba"), [P, F] = (0, v.useState)(!1), ee = (0, v.useCallback)(async (e) => {
-		C(!0);
+	]), [D, O] = (0, v.useState)(!1), [k, A] = (0, v.useState)(() => /* @__PURE__ */ new Set()), [j, M] = (0, v.useState)(!1), [N, P] = (0, v.useState)("Pedido de prueba"), [F, ee] = (0, v.useState)(!1), I = (0, v.useCallback)(async (e) => {
+		w(!0);
 		try {
 			let t = await Gv.getOrders(e);
-			x(t?.orders || []);
+			S(t?.orders || []);
 		} catch (e) {
-			f("No se pudieron cargar los pedidos", e.message, "red"), x([]);
+			p("No se pudieron cargar los pedidos", e.message, "red"), S([]);
 		} finally {
-			C(!1);
+			w(!1);
 		}
-	}, [f]);
+	}, [p]);
 	(0, v.useEffect)(() => {
-		w && ee(_);
+		T && I(y);
 	}, [
-		w,
-		_,
-		ee
+		T,
+		y,
+		I
 	]);
-	let I = () => {
-		D(!1), k(/* @__PURE__ */ new Set());
-	}, te = (e) => k((t) => {
+	let L = () => {
+		O(!1), A(/* @__PURE__ */ new Set());
+	}, te = (e) => A((t) => {
 		let n = new Set(t);
 		return n.has(e) ? n.delete(e) : n.add(e), n;
-	}), ne = T.filter((e) => O.has(e.id)), re = ne.filter((e) => e.paymentStatus === "PAGADO" || e.boletaNum), L = re.reduce((e, t) => e + (Number(t.total) || 0), 0), ie = async () => {
-		F(!0);
+	}), ne = E.filter((e) => k.has(e.id)), re = ne.filter((e) => e.paymentStatus === "PAGADO" || e.boletaNum), ie = re.reduce((e, t) => e + (Number(t.total) || 0), 0), ae = async () => {
+		ee(!0);
 		try {
-			let e = await Gv.deleteOrders([...O], M.trim());
-			await d({ force: !0 }), w && await ee(_), p("action-success");
+			let e = await Gv.deleteOrders([...k], N.trim());
+			f(), T && await I(y), m("action-success");
 			let t = e?.deleted?.length || 0;
-			f("Pedidos eliminados", `${t} ${t === 1 ? "pedido eliminado" : "pedidos eliminados"}.`, "gray"), j(!1), I();
+			p("Pedidos eliminados", `${t} ${t === 1 ? "pedido eliminado" : "pedidos eliminados"}.`, "gray"), M(!1), L();
 		} catch (e) {
-			p("error"), f("No se pudieron eliminar", e.message, "red");
+			m("error"), p("No se pudieron eliminar", e.message, "red");
 		} finally {
-			F(!1);
+			ee(!1);
 		}
-	}, ae = Ce("(max-width: 61.99em)", !1), [oe, R] = (0, v.useState)(() => !!c), [se, ce] = (0, v.useState)("ACTIVE"), [le, ue] = (0, v.useState)(""), [de, z] = (0, v.useState)(() => {
+	}, oe = Ce("(max-width: 61.99em)", !1), [R, se] = (0, v.useState)(() => !!c), [ce, le] = (0, v.useState)("ACTIVE"), [ue, de] = (0, v.useState)(""), [z, fe] = (0, v.useState)(() => {
 		let e = G6(W6, "priority");
 		return B6.some((t) => t.value === e) ? e : "priority";
-	}), [fe, pe] = (0, v.useState)(() => O6(G6(U6, D6))), [B, me] = (0, v.useState)(!1), [he, ge] = (0, v.useState)(null), [_e, ve] = (0, v.useState)(null), [ye, be] = (0, v.useState)("no"), xe = !!he && he.status !== "POR_APROBAR";
-	(0, v.useEffect)(() => K6(W6, de), [de]), (0, v.useEffect)(() => K6(U6, fe), [fe]);
-	let Se = (0, v.useMemo)(() => T.filter((e) => E6.includes(e.status)).length, [T]), we = (0, v.useMemo)(() => T.filter((e) => e.status === "POR_APROBAR").length, [T]), Te = (e) => {
-		l(e), ae && R(!0);
-	}, Ee = (0, v.useMemo)(() => {
-		let e = le.trim().toLocaleLowerCase("es");
-		return V6(T.filter((t) => {
-			if (se === "ACTIVE") {
+	}), [pe, B] = (0, v.useState)(() => O6(G6(U6, D6))), [me, he] = (0, v.useState)(!1), [ge, _e] = (0, v.useState)(null), [ve, ye] = (0, v.useState)(null), [be, xe] = (0, v.useState)("no"), Se = !!ge && ge.status !== "POR_APROBAR";
+	(0, v.useEffect)(() => K6(W6, z), [z]), (0, v.useEffect)(() => K6(U6, pe), [pe]);
+	let we = (0, v.useMemo)(() => E.filter((e) => E6.includes(e.status)).length, [E]), Te = (0, v.useMemo)(() => E.filter((e) => e.status === "POR_APROBAR").length, [E]), Ee = (e) => {
+		l(e), oe && se(!0);
+	}, De = (0, v.useMemo)(() => {
+		let e = ue.trim().toLocaleLowerCase("es");
+		return V6(E.filter((t) => {
+			if (ce === "ACTIVE") {
 				if (!E6.includes(t.status)) return !1;
-			} else if (se === "CANCELADO") {
+			} else if (ce === "CANCELADO") {
 				if (!["CANCELADO", "RECHAZADO"].includes(t.status)) return !1;
-			} else if (se !== "ALL" && t.status !== se) return !1;
+			} else if (ce !== "ALL" && t.status !== ce) return !1;
 			return !e || [
 				t.code,
 				t.customer,
@@ -32764,103 +32778,105 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 				t.phone,
 				t.address
 			].some((t) => String(t || "").toLocaleLowerCase("es").includes(e));
-		}), de, o, fe);
+		}), z, o, pe);
 	}, [
-		T,
-		se,
-		le,
-		de,
+		E,
+		ce,
+		ue,
+		z,
 		o,
-		fe
-	]), De = (0, v.useMemo)(() => Ee.length ? Ee.find((e) => e.id === c) || Ee[0] : null, [Ee, c]), Oe = async (e) => {
-		me(!0);
+		pe
+	]), Oe = (0, v.useMemo)(() => De.length ? De.find((e) => e.id === c) || De[0] : null, [De, c]), ke = async (e) => {
+		he(!0);
 		try {
 			let t = await Gv.approveOrder(e.id, { verifiedPayment: !1 });
-			await d({ force: !0 }), p("action-success"), f("Pedido aprobado", `${e.code} pasó a preparación.`, "teal"), t?.order && u({
+			f(t?.order), m("action-success"), p("Pedido aprobado", `${e.code} pasó a preparación.`, "teal"), t?.order && u({
 				...t.order,
 				printKind: "comanda"
 			});
 		} catch (e) {
-			p("error"), f("Error al aprobar", e.message, "red");
+			m("error"), p("Error al aprobar", e.message, "red");
 		} finally {
-			me(!1);
+			he(!1);
 		}
-	}, ke = async (e, { collect: t }) => {
-		me(!0);
+	}, Ae = async (e, { collect: t }) => {
+		he(!0);
 		try {
 			let r = await Gv.approveOrder(e.id, { verifiedPayment: !1 });
-			await d({ force: !0 }), p("action-success");
+			f(r?.order), m("action-success");
 			let i = r?.order || e;
-			h(i, "comanda"), t ? n(i) : f("Comanda enviada", `${V4(i)} queda por cobrar.`, "teal");
+			g(i, "comanda"), t ? n(i) : p("Comanda enviada", `${V4(i)} queda por cobrar.`, "teal");
 		} catch (e) {
-			p("error"), f("Error al aprobar", e.message, "red");
+			m("error"), p("Error al aprobar", e.message, "red");
 		} finally {
-			me(!1);
-		}
-	}, Ae = async (e) => {
-		me(!0);
-		try {
-			let t = await Gv.finishOrder(e.id);
-			await d({ force: !0 }), p("action-success");
-			let n = t?.order?.status === "ENTREGADO";
-			f(n ? "Pedido terminado" : "Pedido listo", n ? `${e.code} quedó entregado.` : `${e.code} está listo. Cóbralo al entregarlo.`, "teal"), n && t?.order?.channel === "DELIVERY" && u({
-				...t.order,
-				printKind: "boleta"
-			});
-		} catch (e) {
-			p("error"), f("No se pudo terminar", e.message, "red");
-		} finally {
-			me(!1);
+			he(!1);
 		}
 	}, je = async (e) => {
-		me(!0);
+		he(!0);
 		try {
-			let t = await Gv.deliverOrder(e.id);
-			await d({ force: !0 }), p("action-success"), f("Pedido despachado", `${e.code} entregado (${t?.order?.boletaNum || "Boleta emitida"}).`, "teal"), t?.order && u({
+			let t = await Gv.finishOrder(e.id);
+			f(t?.order), m("action-success");
+			let n = t?.order?.status === "ENTREGADO";
+			p(n ? "Pedido terminado" : "Pedido listo", n ? `${e.code} quedó entregado.` : `${e.code} está listo. Cóbralo al entregarlo.`, "teal"), n && t?.order?.channel === "DELIVERY" && u({
 				...t.order,
 				printKind: "boleta"
 			});
 		} catch (e) {
-			p("error"), f("Error al despachar", e.message, "red");
+			m("error"), p("No se pudo terminar", e.message, "red");
 		} finally {
-			me(!1);
+			he(!1);
 		}
-	}, Me = async () => {
-		if (he) {
-			me(!0);
-			try {
-				await Gv.cancelOrder(he.id, xe ? { wasPrepared: ye === "si" } : {}), await d({ force: !0 }), p("action-success"), f("Pedido cancelado", `${he.code} fue cancelado.`, "gray"), ge(null);
-			} catch (e) {
-				p("error"), f("No se pudo cancelar", e.message, "red");
-			} finally {
-				me(!1);
-			}
+	}, Me = async (e) => {
+		he(!0);
+		try {
+			let t = await Gv.deliverOrder(e.id);
+			f(t?.order), m("action-success"), p("Pedido despachado", `${e.code} entregado (${t?.order?.boletaNum || "Boleta emitida"}).`, "teal"), t?.order && u({
+				...t.order,
+				printKind: "boleta"
+			});
+		} catch (e) {
+			m("error"), p("Error al despachar", e.message, "red");
+		} finally {
+			he(!1);
 		}
 	}, Ne = async () => {
-		if (_e) {
-			me(!0);
+		if (ge) {
+			he(!0);
 			try {
-				await Gv.unpayOrder(_e.id), await d({ force: !0 }), p("action-success"), f("Cobro anulado", `${V4(_e)} vuelve a Por cobrar.`, "gray"), ve(null);
+				let e = await Gv.cancelOrder(ge.id, Se ? { wasPrepared: be === "si" } : {});
+				f(e?.order), m("action-success"), p("Pedido cancelado", `${ge.code} fue cancelado.`, "gray"), _e(null);
 			} catch (e) {
-				p("error"), f("No se pudo anular el cobro", e.message, "red");
+				m("error"), p("No se pudo cancelar", e.message, "red");
 			} finally {
-				me(!1);
+				he(!1);
 			}
 		}
-	}, Pe = m ? [
+	}, Pe = async () => {
+		if (ve) {
+			he(!0);
+			try {
+				let e = await Gv.unpayOrder(ve.id);
+				f(e?.order), m("action-success"), p("Cobro anulado", `${V4(ve)} vuelve a Por cobrar.`, "gray"), ye(null);
+			} catch (e) {
+				m("error"), p("No se pudo anular el cobro", e.message, "red");
+			} finally {
+				he(!1);
+			}
+		}
+	}, Fe = h ? [
 		{
-			label: `Activos (${Se})`,
+			label: `Activos (${we})`,
 			value: "ACTIVE"
 		},
 		{
-			label: we > 0 ? `Por aprobar (${we})` : "Por aprobar",
+			label: Te > 0 ? `Por aprobar (${Te})` : "Por aprobar",
 			value: "POR_APROBAR"
 		},
 		{
 			label: "En preparación",
 			value: "EN_COCINA"
 		},
-		...m ? [{
+		...h ? [{
 			label: "Listos",
 			value: "LISTO_CHEF"
 		}] : [],
@@ -32873,16 +32889,16 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 			value: "CANCELADO"
 		},
 		{
-			label: `Todos (${T.length})`,
+			label: `Todos (${E.length})`,
 			value: "ALL"
 		}
 	] : [
 		{
-			label: `Por cobrar (${Se})`,
+			label: `Por cobrar (${we})`,
 			value: "ACTIVE"
 		},
-		...we > 0 ? [{
-			label: `Del QR (${we})`,
+		...Te > 0 ? [{
+			label: `Del QR (${Te})`,
 			value: "POR_APROBAR"
 		}] : [],
 		{
@@ -32894,18 +32910,18 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 			value: "CANCELADO"
 		},
 		{
-			label: `Todos (${T.length})`,
+			label: `Todos (${E.length})`,
 			value: "ALL"
 		}
 	];
 	(0, v.useEffect)(() => {
-		Pe.some((e) => e.value === se) || ce("ACTIVE");
+		Fe.some((e) => e.value === ce) || le("ACTIVE");
 	}, [
-		m,
-		we,
-		se
+		h,
+		Te,
+		ce
 	]);
-	let Fe = !ae || !oe, Ie = !ae || oe, Le = /* @__PURE__ */ (0, V.jsxs)(Pl, {
+	let Ie = !oe || !R, Le = !oe || R, Re = /* @__PURE__ */ (0, V.jsxs)(Pl, {
 		width: 240,
 		position: "bottom-end",
 		shadow: "md",
@@ -32928,8 +32944,8 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 					size: "sm",
 					min: 1,
 					max: 600,
-					value: fe.warn,
-					onChange: (e) => pe((t) => O6({
+					value: pe.warn,
+					onChange: (e) => B((t) => O6({
 						...t,
 						warn: e
 					}))
@@ -32939,8 +32955,8 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 					size: "sm",
 					min: 2,
 					max: 600,
-					value: fe.late,
-					onChange: (e) => pe((t) => O6({
+					value: pe.late,
+					onChange: (e) => B((t) => O6({
 						...t,
 						late: e
 					}))
@@ -32948,7 +32964,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 				/* @__PURE__ */ (0, V.jsxs)(q, {
 					variant: "subtle",
 					size: "xs",
-					onClick: () => pe(D6),
+					onClick: () => B(D6),
 					children: [
 						"Restablecer (",
 						D6.warn,
@@ -32962,9 +32978,9 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 	});
 	return /* @__PURE__ */ (0, V.jsxs)(W, {
 		className: "pos-orders",
-		"data-view": ae ? oe ? "detail" : "list" : "split",
+		"data-view": oe ? R ? "detail" : "list" : "split",
 		children: [
-			Fe && /* @__PURE__ */ (0, V.jsxs)(W, {
+			Ie && /* @__PURE__ */ (0, V.jsxs)(W, {
 				className: "pos-orders-head",
 				children: [/* @__PURE__ */ (0, V.jsx)(g6, {
 					title: "Pedidos",
@@ -32983,9 +32999,9 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 					children: [
 						/* @__PURE__ */ (0, V.jsx)(V1, {
 							visibleFrom: "lg",
-							value: se,
-							onChange: ce,
-							data: Pe
+							value: ce,
+							onChange: le,
+							data: Fe
 						}),
 						/* @__PURE__ */ (0, V.jsx)(U1, {
 							hiddenFrom: "lg",
@@ -32995,9 +33011,9 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							},
 							style: { flexShrink: 0 },
 							"aria-label": "Filtrar pedidos por estado",
-							value: se,
-							onChange: (e) => e && ce(e),
-							data: Pe,
+							value: ce,
+							onChange: (e) => e && le(e),
+							data: Fe,
 							allowDeselect: !1
 						}),
 						/* @__PURE__ */ (0, V.jsx)(F0, {
@@ -33006,18 +33022,18 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							title: "Día de los pedidos",
 							w: 150,
 							style: { flexShrink: 0 },
-							value: _ || g,
-							max: g || void 0,
+							value: y || _,
+							max: _ || void 0,
 							onChange: (e) => {
-								y(e.currentTarget.value === g ? "" : e.currentTarget.value), I();
+								b(e.currentTarget.value === _ ? "" : e.currentTarget.value), L();
 							}
 						}),
 						/* @__PURE__ */ (0, V.jsx)(F0, {
 							leftSection: /* @__PURE__ */ (0, V.jsx)(o4, { size: 16 }),
 							placeholder: "Cliente, código o mesa",
 							"aria-label": "Buscar pedidos",
-							value: le,
-							onChange: (e) => ue(e.currentTarget.value),
+							value: ue,
+							onChange: (e) => de(e.currentTarget.value),
 							style: {
 								flex: 1,
 								minWidth: 0
@@ -33028,7 +33044,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 					]
 				})]
 			}),
-			w && /* @__PURE__ */ (0, V.jsxs)(K, {
+			T && /* @__PURE__ */ (0, V.jsxs)(K, {
 				size: "sm",
 				c: "dimmed",
 				px: {
@@ -33036,23 +33052,23 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 					sm: 0
 				},
 				mb: "xs",
-				children: [S ? "Cargando pedidos…" : `Viendo los pedidos del ${_}. `, /* @__PURE__ */ (0, V.jsx)(yf, {
+				children: [C ? "Cargando pedidos…" : `Viendo los pedidos del ${y}. `, /* @__PURE__ */ (0, V.jsx)(yf, {
 					component: "button",
 					type: "button",
 					size: "sm",
 					onClick: () => {
-						y(""), I();
+						b(""), L();
 					},
 					children: "Volver a hoy"
 				})]
 			}),
-			Ee.length === 0 ? /* @__PURE__ */ (0, V.jsx)(Wm, {
+			De.length === 0 ? /* @__PURE__ */ (0, V.jsx)(Wm, {
 				p: "xl",
 				children: /* @__PURE__ */ (0, V.jsx)(b6, {
 					icon: L2,
 					title: "No hay pedidos",
-					description: T.length === 0 ? "" : "Sin resultados para este filtro.",
-					action: T.length === 0 ? /* @__PURE__ */ (0, V.jsx)(q, {
+					description: E.length === 0 ? "" : "Sin resultados para este filtro.",
+					action: E.length === 0 ? /* @__PURE__ */ (0, V.jsx)(q, {
 						size: "xs",
 						leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 14 }),
 						onClick: () => s("nuevo-pedido"),
@@ -33061,7 +33077,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 				})
 			}) : /* @__PURE__ */ (0, V.jsxs)(W, {
 				className: "pos-orders-split",
-				children: [Fe && /* @__PURE__ */ (0, V.jsxs)(W, {
+				children: [Ie && /* @__PURE__ */ (0, V.jsxs)(W, {
 					component: "section",
 					className: "pos-orders-list",
 					"aria-label": "Listado de pedidos",
@@ -33076,30 +33092,30 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							fw: 600,
 							className: "pos-orders-count",
 							style: { whiteSpace: "nowrap" },
-							children: E ? `${O.size} de ${Ee.length} seleccionados` : `${Ee.length} ${Ee.length === 1 ? "pedido" : "pedidos"}`
-						}), E ? /* @__PURE__ */ (0, V.jsxs)(G, {
+							children: D ? `${k.size} de ${De.length} seleccionados` : `${De.length} ${De.length === 1 ? "pedido" : "pedidos"}`
+						}), D ? /* @__PURE__ */ (0, V.jsxs)(G, {
 							gap: 6,
 							wrap: "nowrap",
 							children: [
 								/* @__PURE__ */ (0, V.jsx)(q, {
 									size: "xs",
 									variant: "default",
-									onClick: () => k(O.size === Ee.length ? /* @__PURE__ */ new Set() : new Set(Ee.map((e) => e.id))),
-									children: O.size === Ee.length ? "Ninguno" : "Todos"
+									onClick: () => A(k.size === De.length ? /* @__PURE__ */ new Set() : new Set(De.map((e) => e.id))),
+									children: k.size === De.length ? "Ninguno" : "Todos"
 								}),
 								/* @__PURE__ */ (0, V.jsx)(q, {
 									size: "xs",
 									color: "red",
 									leftSection: /* @__PURE__ */ (0, V.jsx)(d4, { size: 14 }),
-									disabled: O.size === 0,
-									onClick: () => j(!0),
+									disabled: k.size === 0,
+									onClick: () => M(!0),
 									children: "Eliminar"
 								}),
 								/* @__PURE__ */ (0, V.jsx)(Xl, {
 									variant: "default",
 									size: 30,
 									"aria-label": "Salir de la selección",
-									onClick: I,
+									onClick: L,
 									children: /* @__PURE__ */ (0, V.jsx)(v4, { size: 16 })
 								})
 							]
@@ -33110,36 +33126,36 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 								size: "sm",
 								variant: "default",
 								leftSection: /* @__PURE__ */ (0, V.jsx)(d4, { size: 14 }),
-								onClick: () => D(!0),
+								onClick: () => O(!0),
 								children: "Limpiar"
-							}), m && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(U1, {
+							}), h && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(U1, {
 								size: "sm",
 								w: 150,
 								"aria-label": "Ordenar pedidos",
 								leftSection: /* @__PURE__ */ (0, V.jsx)(T2, { size: 14 }),
-								value: de,
-								onChange: (e) => e && z(e),
+								value: z,
+								onChange: (e) => e && fe(e),
 								data: B6,
 								allowDeselect: !1
-							}), Le] })]
+							}), Re] })]
 						})]
 					}), /* @__PURE__ */ (0, V.jsx)(W, {
 						role: "list",
 						"aria-label": "Pedidos",
 						className: "pos-orders-list-scroll",
-						children: Ee.map((e) => {
-							let t = m ? M6(e) : N6(e), n = F6(e), r = A6(e, o, fe), i = De?.id === e.id, a = X4(e), s = r ? q4(e, o) : "", c = (e.items || []).filter((e) => e && e.note).map((e) => e.note), l = e.note || c.join(" · "), u = O.has(e.id);
+						children: De.map((e) => {
+							let t = h ? M6(e) : N6(e), n = F6(e), r = A6(e, o, pe), i = Oe?.id === e.id, a = X4(e), s = r ? q4(e, o) : "", c = (e.items || []).filter((e) => e && e.note).map((e) => e.note), l = e.note || c.join(" · "), u = k.has(e.id);
 							return /* @__PURE__ */ (0, V.jsxs)(W, {
 								role: "listitem",
 								tabIndex: 0,
 								className: "pos-order-row",
 								"data-delay": r || void 0,
-								"data-selected": E ? u ? "true" : void 0 : !ae && i ? "true" : void 0,
-								"aria-current": !E && !ae && i ? "true" : void 0,
-								"aria-checked": E ? u : void 0,
-								onClick: () => E ? te(e.id) : Te(e.id),
+								"data-selected": D ? u ? "true" : void 0 : !oe && i ? "true" : void 0,
+								"aria-current": !D && !oe && i ? "true" : void 0,
+								"aria-checked": D ? u : void 0,
+								onClick: () => D ? te(e.id) : Ee(e.id),
 								onKeyDown: (t) => {
-									(t.key === "Enter" || t.key === " ") && (t.preventDefault(), E ? te(e.id) : Te(e.id));
+									(t.key === "Enter" || t.key === " ") && (t.preventDefault(), D ? te(e.id) : Ee(e.id));
 								},
 								children: [
 									/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -33150,7 +33166,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 											gap: 8,
 											wrap: "nowrap",
 											style: { minWidth: 0 },
-											children: [E && /* @__PURE__ */ (0, V.jsx)(sm, {
+											children: [D && /* @__PURE__ */ (0, V.jsx)(sm, {
 												checked: u,
 												onChange: () => te(e.id),
 												onClick: (e) => e.stopPropagation(),
@@ -33229,28 +33245,28 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							}, e.id);
 						})
 					})]
-				}), Ie && /* @__PURE__ */ (0, V.jsxs)(W, {
+				}), Le && /* @__PURE__ */ (0, V.jsxs)(W, {
 					component: "section",
 					className: "pos-order-detail",
 					"aria-label": "Detalle del pedido",
-					children: [ae && /* @__PURE__ */ (0, V.jsx)(q, {
+					children: [oe && /* @__PURE__ */ (0, V.jsx)(q, {
 						variant: "subtle",
 						color: "gray",
 						size: "sm",
 						h: 44,
 						className: "pos-order-detail-back",
 						leftSection: /* @__PURE__ */ (0, V.jsx)(C2, { size: 16 }),
-						onClick: () => R(!1),
+						onClick: () => se(!1),
 						children: "Volver a pedidos"
-					}), De ? ((i) => {
-						let a = m ? M6(i) : N6(i), s = F6(i), c = I6(i), l = A6(i, o, fe), d = P6(i), f = Ky(i).length > 1, p = i.channel === "DELIVERY", h = p ? H4(i.address) : "", g = p ? U4(i.address) || i.address : "", _ = X4(i), v = q4(i, o), y = !E6.includes(i.status), b = ["CANCELADO", "RECHAZADO"].includes(i.status), x = !p && !s.paid && !i.paymentRef && ["POR_APROBAR", "EN_COCINA"].includes(i.status), S = () => u({
+					}), Oe ? ((i) => {
+						let a = h ? M6(i) : N6(i), s = F6(i), c = I6(i), l = A6(i, o, pe), d = P6(i), f = Ky(i).length > 1, p = i.channel === "DELIVERY", m = p ? H4(i.address) : "", g = p ? U4(i.address) || i.address : "", _ = X4(i), v = q4(i, o), y = !E6.includes(i.status), b = ["CANCELADO", "RECHAZADO"].includes(i.status), x = !p && !s.paid && !i.paymentRef && ["POR_APROBAR", "EN_COCINA"].includes(i.status), S = () => u({
 							...i,
 							printKind: "comanda"
 						}), C = () => u({
 							...i,
 							printKind: "boleta"
-						}), T = null, E = null;
-						return !m && i.status === "EN_COCINA" ? x ? (T = /* @__PURE__ */ (0, V.jsxs)(q, {
+						}), w = null, E = null;
+						return !h && i.status === "EN_COCINA" ? x ? (w = /* @__PURE__ */ (0, V.jsxs)(q, {
 							color: "teal",
 							h: 44,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(k2, { size: 18 }),
@@ -33263,60 +33279,60 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(M2, { size: 18 }),
 							onClick: S,
 							children: "Reimprimir comanda"
-						})) : T = /* @__PURE__ */ (0, V.jsx)(q, {
+						})) : w = /* @__PURE__ */ (0, V.jsx)(q, {
 							color: "teal",
 							h: 44,
-							loading: B,
+							loading: me,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(j2, { size: 18 }),
-							onClick: () => Ae(i),
+							onClick: () => je(i),
 							children: p && s.paid ? "Terminar + ticket" : "Terminar"
-						}) : i.status === "POR_APROBAR" && p ? T = /* @__PURE__ */ (0, V.jsx)(q, {
+						}) : i.status === "POR_APROBAR" && p ? w = /* @__PURE__ */ (0, V.jsx)(q, {
 							color: "teal",
 							h: 44,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(j2, { size: 18 }),
 							onClick: () => e(i),
 							children: "Confirmar pago"
-						}) : i.status === "POR_APROBAR" && !m ? (T = /* @__PURE__ */ (0, V.jsxs)(q, {
+						}) : i.status === "POR_APROBAR" && !h ? (w = /* @__PURE__ */ (0, V.jsxs)(q, {
 							color: "teal",
 							h: 44,
-							loading: B,
+							loading: me,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(k2, { size: 18 }),
-							onClick: () => ke(i, { collect: !0 }),
+							onClick: () => Ae(i, { collect: !0 }),
 							children: ["Cobrar ", L4(i.total)]
 						}), E = /* @__PURE__ */ (0, V.jsx)(q, {
 							variant: "default",
 							h: 44,
 							className: "pos-od-secondary",
-							loading: B,
+							loading: me,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(B2, { size: 18 }),
-							onClick: () => ke(i, { collect: !1 }),
+							onClick: () => Ae(i, { collect: !1 }),
 							children: "Cobrar después"
-						})) : i.status === "POR_APROBAR" ? T = /* @__PURE__ */ (0, V.jsx)(q, {
+						})) : i.status === "POR_APROBAR" ? w = /* @__PURE__ */ (0, V.jsx)(q, {
 							h: 44,
-							loading: B,
+							loading: me,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(n4, { size: 18 }),
-							onClick: () => Oe(i),
-							children: m ? "Aprobar e imprimir" : "Proceder e imprimir"
-						}) : i.status === "LISTO_CHEF" && !s.paid ? T = /* @__PURE__ */ (0, V.jsx)(q, {
+							onClick: () => ke(i),
+							children: h ? "Aprobar e imprimir" : "Proceder e imprimir"
+						}) : i.status === "LISTO_CHEF" && !s.paid ? w = /* @__PURE__ */ (0, V.jsx)(q, {
 							color: "teal",
 							h: 44,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(k2, { size: 18 }),
 							onClick: () => t(i),
 							children: "Cobrar y entregar"
-						}) : i.status === "LISTO_CHEF" ? T = /* @__PURE__ */ (0, V.jsx)(q, {
+						}) : i.status === "LISTO_CHEF" ? w = /* @__PURE__ */ (0, V.jsx)(q, {
 							color: "teal",
 							h: 44,
-							loading: B,
+							loading: me,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(j2, { size: 18 }),
-							onClick: () => je(i),
+							onClick: () => Me(i),
 							children: "Despachar + ticket"
-						}) : i.status === "EN_COCINA" && x ? T = /* @__PURE__ */ (0, V.jsx)(q, {
+						}) : i.status === "EN_COCINA" && x ? w = /* @__PURE__ */ (0, V.jsx)(q, {
 							color: "teal",
 							h: 44,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(k2, { size: 18 }),
 							onClick: () => t(i),
 							children: "Cobrar en caja"
-						}) : s.paid && !b && (T = /* @__PURE__ */ (0, V.jsxs)(q, {
+						}) : s.paid && !b && (w = /* @__PURE__ */ (0, V.jsxs)(q, {
 							h: 44,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(i4, { size: 18 }),
 							onClick: C,
@@ -33418,7 +33434,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 										}),
 										y ? "" : ` · ${_.time}`,
 										i.boletaNum ? ` · Ticket ${i.boletaNum}` : "",
-										m && d.length > 0 && ` · ${d.map((e) => `${e.label} ${e.ready ? "lista" : "en preparación"}`).join(" · ")}`
+										h && d.length > 0 && ` · ${d.map((e) => `${e.label} ${e.ready ? "lista" : "en preparación"}`).join(" · ")}`
 									]
 								}),
 								(i.phone || g || i.note) && /* @__PURE__ */ (0, V.jsxs)(n0, {
@@ -33439,8 +33455,8 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 												size: "sm",
 												children: g
 											}),
-											h && /* @__PURE__ */ (0, V.jsxs)(yf, {
-												href: h,
+											m && /* @__PURE__ */ (0, V.jsxs)(yf, {
+												href: m,
 												target: "_blank",
 												rel: "noopener noreferrer",
 												size: "sm",
@@ -33574,7 +33590,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							justify: "space-between",
 							wrap: "nowrap",
 							gap: "xs",
-							className: `pos-order-detail-foot${ae ? " pos-detail-actions-sticky" : ""}`,
+							className: `pos-order-detail-foot${oe ? " pos-detail-actions-sticky" : ""}`,
 							children: [/* @__PURE__ */ (0, V.jsxs)(G, {
 								gap: "xs",
 								wrap: "nowrap",
@@ -33601,15 +33617,15 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 												onClick: C,
 												children: "Ticket de consumo"
 											}),
-											!m && i.status === "EN_COCINA" && x && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(zg.Divider, {}), /* @__PURE__ */ (0, V.jsx)(zg.Item, {
+											!h && i.status === "EN_COCINA" && x && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(zg.Divider, {}), /* @__PURE__ */ (0, V.jsx)(zg.Item, {
 												leftSection: /* @__PURE__ */ (0, V.jsx)(j2, { size: 16 }),
-												onClick: () => Ae(i),
+												onClick: () => je(i),
 												children: "Terminar sin cobrar"
 											})] }),
-											!w && s.paid && i.boletaNum && !p && !b && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(zg.Divider, {}), /* @__PURE__ */ (0, V.jsx)(zg.Item, {
+											!T && s.paid && i.boletaNum && !p && !b && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(zg.Divider, {}), /* @__PURE__ */ (0, V.jsx)(zg.Item, {
 												color: "red",
 												leftSection: /* @__PURE__ */ (0, V.jsx)(S2, { size: 16 }),
-												onClick: () => ve(i),
+												onClick: () => ye(i),
 												children: "Anular cobro"
 											})] }),
 											c.canEdit && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
@@ -33624,7 +33640,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 													color: "red",
 													leftSection: /* @__PURE__ */ (0, V.jsx)(v4, { size: 16 }),
 													onClick: () => {
-														be("no"), ge(i);
+														xe("no"), _e(i);
 													},
 													children: "Cancelar pedido"
 												}),
@@ -33636,7 +33652,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 											] })
 										] })]
 									}),
-									m && i.status === "EN_COCINA" && /* @__PURE__ */ (0, V.jsx)(q, {
+									h && i.status === "EN_COCINA" && /* @__PURE__ */ (0, V.jsx)(q, {
 										variant: "default",
 										h: 44,
 										className: "pos-od-secondary",
@@ -33645,7 +33661,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 										children: "Comanda"
 									}),
 									E,
-									m && x && i.status === "POR_APROBAR" && /* @__PURE__ */ (0, V.jsx)(q, {
+									h && x && i.status === "POR_APROBAR" && /* @__PURE__ */ (0, V.jsx)(q, {
 										variant: "default",
 										h: 44,
 										leftSection: /* @__PURE__ */ (0, V.jsx)(k2, { size: 18 }),
@@ -33653,17 +33669,17 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 										children: "Cobrar en caja"
 									})
 								]
-							}), T]
+							}), w]
 						})] });
-					})(De) : /* @__PURE__ */ (0, V.jsx)(b6, {
+					})(Oe) : /* @__PURE__ */ (0, V.jsx)(b6, {
 						icon: L2,
 						title: "Selecciona un pedido"
 					})]
 				})]
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: A,
-				onClose: () => j(!1),
+				opened: j,
+				onClose: () => M(!1),
 				title: `Eliminar ${ne.length} ${ne.length === 1 ? "pedido" : "pedidos"}`,
 				size: "md",
 				children: /* @__PURE__ */ (0, V.jsxs)(n0, {
@@ -33714,7 +33730,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 								re.length === 1 ? "está pagado" : "están pagados",
 								": se quitan",
 								" ",
-								L4(L),
+								L4(ie),
 								" de la caja de su día y sus tickets. Si ese dinero sí está en la gaveta, no los elimines."
 							]
 						}),
@@ -33725,23 +33741,23 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 						}),
 						/* @__PURE__ */ (0, V.jsx)(F0, {
 							label: "Motivo",
-							value: M,
-							onChange: (e) => N(e.currentTarget.value),
+							value: N,
+							onChange: (e) => P(e.currentTarget.value),
 							maxLength: 140
 						}),
 						/* @__PURE__ */ (0, V.jsxs)(G, {
 							justify: "flex-end",
 							children: [/* @__PURE__ */ (0, V.jsx)(q, {
 								variant: "default",
-								onClick: () => j(!1),
-								disabled: P,
+								onClick: () => M(!1),
+								disabled: F,
 								children: "Volver"
 							}), /* @__PURE__ */ (0, V.jsx)(q, {
 								color: "red",
-								loading: P,
-								disabled: M.trim().length < 3,
+								loading: F,
+								disabled: N.trim().length < 3,
 								leftSection: /* @__PURE__ */ (0, V.jsx)(d4, { size: 16 }),
-								onClick: ie,
+								onClick: ae,
 								children: "Eliminar definitivamente"
 							})]
 						})
@@ -33749,9 +33765,9 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 				})
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: !!he,
-				onClose: () => ge(null),
-				title: `Cancelar pedido · ${he?.code || ""}`,
+				opened: !!ge,
+				onClose: () => _e(null),
+				title: `Cancelar pedido · ${ge?.code || ""}`,
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 					gap: "md",
@@ -33760,11 +33776,11 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							size: "sm",
 							children: [
 								"Se cancela el pedido de ",
-								/* @__PURE__ */ (0, V.jsx)("strong", { children: he?.customer }),
+								/* @__PURE__ */ (0, V.jsx)("strong", { children: ge?.customer }),
 								"."
 							]
 						}),
-						xe && /* @__PURE__ */ (0, V.jsxs)(n0, {
+						Se && /* @__PURE__ */ (0, V.jsxs)(n0, {
 							gap: 6,
 							children: [
 								/* @__PURE__ */ (0, V.jsx)(K, {
@@ -33774,8 +33790,8 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 								}),
 								/* @__PURE__ */ (0, V.jsx)(V1, {
 									fullWidth: !0,
-									value: ye,
-									onChange: be,
+									value: be,
+									onChange: xe,
 									data: [{
 										value: "no",
 										label: "No, devolver insumos"
@@ -33787,7 +33803,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 								/* @__PURE__ */ (0, V.jsx)(K, {
 									size: "xs",
 									c: "dimmed",
-									children: ye === "si" ? "Los insumos quedan descontados y se anotan como merma en el Kardex." : "Los insumos descontados al aprobar vuelven al stock."
+									children: be === "si" ? "Los insumos quedan descontados y se anotan como merma en el Kardex." : "Los insumos descontados al aprobar vuelven al stock."
 								})
 							]
 						}),
@@ -33795,13 +33811,13 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							justify: "flex-end",
 							children: [/* @__PURE__ */ (0, V.jsx)(q, {
 								variant: "default",
-								onClick: () => ge(null),
-								disabled: B,
+								onClick: () => _e(null),
+								disabled: me,
 								children: "Volver"
 							}), /* @__PURE__ */ (0, V.jsx)(q, {
 								color: "red",
-								loading: B,
-								onClick: Me,
+								loading: me,
+								onClick: Ne,
 								children: "Confirmar cancelación"
 							})]
 						})
@@ -33809,9 +33825,9 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 				})
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: !!_e,
-				onClose: () => ve(null),
-				title: `Anular cobro · ${_e ? V4(_e) : ""}`,
+				opened: !!ve,
+				onClose: () => ye(null),
+				title: `Anular cobro · ${ve ? V4(ve) : ""}`,
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 					gap: "md",
@@ -33820,11 +33836,11 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							size: "sm",
 							children: [
 								"Se quita la venta de ",
-								L4(_e?.total),
+								L4(ve?.total),
 								" (",
-								_e?.paymentMethod,
+								ve?.paymentMethod,
 								") de la caja de hoy y su ticket ",
-								_e?.boletaNum,
+								ve?.boletaNum,
 								". El pedido vuelve a ",
 								/* @__PURE__ */ (0, V.jsx)("strong", { children: "Por cobrar" }),
 								"."
@@ -33839,13 +33855,13 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 							justify: "flex-end",
 							children: [/* @__PURE__ */ (0, V.jsx)(q, {
 								variant: "default",
-								onClick: () => ve(null),
-								disabled: B,
+								onClick: () => ye(null),
+								disabled: me,
 								children: "Volver"
 							}), /* @__PURE__ */ (0, V.jsx)(q, {
 								color: "red",
-								loading: B,
-								onClick: Ne,
+								loading: me,
+								onClick: Pe,
 								children: "Anular cobro"
 							})]
 						})
@@ -35800,24 +35816,24 @@ var d8 = {
 	RAPPI: "orange"
 }, p8 = (e) => e === "Todos" ? "Todos" : d8[e] || e;
 function m8({ onOpenCollectFinish: e }) {
-	let { catalog: t, syncNow: n, navigate: r, setSelectedOrderId: i, notify: a, triggerCue: o, kitchenScreen: s, autoPrint: c } = h2(), l = !s, [u, d] = (0, v.useState)(!1), [f, p] = (0, v.useState)("Todos"), [m, h] = (0, v.useState)(""), [g, _] = (0, v.useState)([]), [y, b] = (0, v.useState)("MESA"), [x, S] = (0, v.useState)("Mesa 1"), [C, w] = (0, v.useState)(!1), [T, E] = (0, v.useState)(0), [D, O] = (0, v.useState)(""), [k, A] = (0, v.useState)(""), [j, M] = (0, v.useState)(""), [N, P] = (0, v.useState)("Yape"), [F, ee] = (0, v.useState)(""), [I, te] = (0, v.useState)(""), [ne, re] = (0, v.useState)(!1), [L, ie] = (0, v.useState)(null), [ae, oe] = (0, v.useState)([]), [R, se] = (0, v.useState)([]), [ce, le] = (0, v.useState)(""), [ue, de] = (0, v.useState)([]), [z, fe] = (0, v.useState)(1), [pe, B] = (0, v.useState)(!1), [me, he] = (0, v.useState)(!1), [ge, _e] = (0, v.useState)(null), ve = (0, v.useMemo)(() => {
+	let { catalog: t, syncNow: n, refreshAfterWrite: r, navigate: i, setSelectedOrderId: a, notify: o, triggerCue: s, kitchenScreen: c, autoPrint: l } = h2(), u = !c, [d, f] = (0, v.useState)(!1), [p, m] = (0, v.useState)("Todos"), [h, g] = (0, v.useState)(""), [_, y] = (0, v.useState)([]), [b, x] = (0, v.useState)("MESA"), [S, C] = (0, v.useState)("Mesa 1"), [w, T] = (0, v.useState)(!1), [E, D] = (0, v.useState)(0), [O, k] = (0, v.useState)(""), [A, j] = (0, v.useState)(""), [M, N] = (0, v.useState)(""), [P, F] = (0, v.useState)("Yape"), [ee, I] = (0, v.useState)(""), [L, te] = (0, v.useState)(""), [ne, re] = (0, v.useState)(!1), [ie, ae] = (0, v.useState)(null), [oe, R] = (0, v.useState)([]), [se, ce] = (0, v.useState)([]), [le, ue] = (0, v.useState)(""), [de, z] = (0, v.useState)([]), [fe, pe] = (0, v.useState)(1), [B, me] = (0, v.useState)(!1), [he, ge] = (0, v.useState)(!1), [_e, ve] = (0, v.useState)(null), ye = (0, v.useMemo)(() => {
 		let e = [];
 		for (let n of t || []) !n.retired && n.cat && !e.includes(n.cat) && e.push(n.cat);
 		return ["Todos", ...e];
-	}, [t]), ye = (0, v.useMemo)(() => {
-		let e = m.trim().toLocaleLowerCase("es");
-		return (t || []).filter((t) => t.retired || f !== "Todos" && t.cat !== f ? !1 : !e || [
+	}, [t]), be = (0, v.useMemo)(() => {
+		let e = h.trim().toLocaleLowerCase("es");
+		return (t || []).filter((t) => t.retired || p !== "Todos" && t.cat !== p ? !1 : !e || [
 			t.name,
 			t.desc,
 			t.cat
 		].some((t) => String(t || "").toLocaleLowerCase("es").includes(e)));
 	}, [
 		t,
-		f,
-		m
-	]), be = (0, v.useMemo)(() => {
+		p,
+		h
+	]), xe = (0, v.useMemo)(() => {
 		let e = [];
-		for (let t of ye) {
+		for (let t of be) {
 			let n = e.find((e) => e.cat === t.cat);
 			n || e.push(n = {
 				cat: t.cat,
@@ -35825,18 +35841,18 @@ function m8({ onOpenCollectFinish: e }) {
 			}), n.items.push(t);
 		}
 		return e;
-	}, [ye]), xe = (0, v.useMemo)(() => {
+	}, [be]), Se = (0, v.useMemo)(() => {
 		let e = {};
-		for (let t of g) e[t.menuId] = (e[t.menuId] || 0) + (Number(t.qty) || 0);
+		for (let t of _) e[t.menuId] = (e[t.menuId] || 0) + (Number(t.qty) || 0);
 		return e;
-	}, [g]), Se = (e) => {
-		if (e.flavorsRequired > 0) Ce(e);
+	}, [_]), Ce = (e) => {
+		if (e.flavorsRequired > 0) we(e);
 		else {
 			if (ry(e)) {
-				let t = g.findIndex((t) => t.menuId === e.id && !t.extras.length && !t.flavors.length && !t.note);
-				_e(t >= 0 ? t : g.length);
+				let t = _.findIndex((t) => t.menuId === e.id && !t.extras.length && !t.flavors.length && !t.note);
+				ve(t >= 0 ? t : _.length);
 			}
-			_((t) => {
+			y((t) => {
 				let n = t.findIndex((t) => t.menuId === e.id && !t.extras.length && !t.flavors.length && !t.note);
 				return n >= 0 ? t.map((e, t) => t === n ? {
 					...e,
@@ -35854,49 +35870,49 @@ function m8({ onOpenCollectFinish: e }) {
 				}];
 			});
 		}
-	}, Ce = (e) => {
-		ie(e), oe([]), se([]), le(""), de([]), fe(1);
-	}, we = () => {
-		if (!L) return;
-		if (L.flavorsRequired > 0 && R.length !== L.flavorsRequired) {
-			a("Sabores requeridos", `Reparte las ${L.flavorsRequired} alitas entre los sabores.`, "orange");
+	}, we = (e) => {
+		ae(e), R([]), ce([]), ue(""), z([]), pe(1);
+	}, Te = () => {
+		if (!ie) return;
+		if (ie.flavorsRequired > 0 && se.length !== ie.flavorsRequired) {
+			o("Sabores requeridos", `Reparte las ${ie.flavorsRequired} alitas entre los sabores.`, "orange");
 			return;
 		}
-		let e = cy.filter((e) => ae.includes(e.id)), t = e.reduce((e, t) => e + t.price, 0);
-		_((n) => [...n, {
-			menuId: L.id,
-			name: L.name,
-			unitPrice: (Number(L.price) || 0) + t,
-			qty: z,
+		let e = cy.filter((e) => oe.includes(e.id)), t = e.reduce((e, t) => e + t.price, 0);
+		y((n) => [...n, {
+			menuId: ie.id,
+			name: ie.name,
+			unitPrice: (Number(ie.price) || 0) + t,
+			qty: fe,
 			extras: e,
-			flavors: R,
-			fries: ry(L),
-			station: L.station,
-			note: ry(L) ? sy(ce.trim(), ue) : ce.trim()
-		}]), ie(null);
-	}, Te = y === "RAPPI", Ee = Te ? "RECOJO" : y, De = !Te && (y === "DELIVERY" || y === "RECOJO" || y === "MESA" && C) ? l2(g) : 0, Oe = De + Math.max(0, T), ke = (0, v.useMemo)(() => u2(g, {
-		tapers: Oe,
-		channel: Ee,
-		paymentMethod: y === "DELIVERY" && F.trim() ? N : ""
+			flavors: se,
+			fries: ry(ie),
+			station: ie.station,
+			note: ry(ie) ? sy(le.trim(), de) : le.trim()
+		}]), ae(null);
+	}, Ee = b === "RAPPI", De = Ee ? "RECOJO" : b, Oe = !Ee && (b === "DELIVERY" || b === "RECOJO" || b === "MESA" && w) ? l2(_) : 0, ke = Oe + Math.max(0, E), Ae = (0, v.useMemo)(() => u2(_, {
+		tapers: ke,
+		channel: De,
+		paymentMethod: b === "DELIVERY" && ee.trim() ? P : ""
 	}), [
-		g,
-		Oe,
-		Ee,
-		y,
-		N,
-		F
-	]), Ae = l && (y === "MESA" || y === "RECOJO"), je = l && y !== "DELIVERY", Me = () => D.trim() || (Ae ? y === "MESA" ? x : "Para llevar" : ""), Ne = (0, v.useRef)("submit"), Pe = async (t) => {
-		if (t.preventDefault(), !g.length) return;
-		let s = je ? Ne.current === "later" ? "later" : "charge" : "submit";
-		if (Ne.current = "submit", !Me()) a("Nombre requerido", "Ingresa el nombre del cliente.", "red");
+		_,
+		ke,
+		De,
+		b,
+		P,
+		ee
+	]), je = u && (b === "MESA" || b === "RECOJO"), Me = u && b !== "DELIVERY", Ne = () => O.trim() || (je ? b === "MESA" ? S : "Para llevar" : ""), Pe = (0, v.useRef)("submit"), Fe = async (t) => {
+		if (t.preventDefault(), !_.length) return;
+		let n = Me ? Pe.current === "later" ? "later" : "charge" : "submit";
+		if (Pe.current = "submit", !Ne()) o("Nombre requerido", "Ingresa el nombre del cliente.", "red");
 		else {
-			if (y === "DELIVERY") {
-				if (!k.trim()) {
-					a("Teléfono requerido", "Ingresa el teléfono para Delivery.", "red");
+			if (b === "DELIVERY") {
+				if (!A.trim()) {
+					o("Teléfono requerido", "Ingresa el teléfono para Delivery.", "red");
 					return;
 				}
-				if (!j.trim()) {
-					a("Dirección requerida", "Ingresa la dirección exacta de entrega.", "red");
+				if (!M.trim()) {
+					o("Dirección requerida", "Ingresa la dirección exacta de entrega.", "red");
 					return;
 				}
 			}
@@ -35904,47 +35920,47 @@ function m8({ onOpenCollectFinish: e }) {
 			try {
 				let t = {
 					id: crypto.randomUUID(),
-					channel: Ee,
-					...Te ? { partner: "RAPPI" } : {},
-					table: y === "MESA" ? x : "-",
-					takeaway: y !== "MESA" || C,
-					manualTapers: Math.max(0, Math.min(99, Number(T) || 0)),
-					customer: Me(),
-					phone: y === "MESA" || Te ? "" : k.trim(),
-					address: y === "DELIVERY" ? j.trim() : "",
-					...y === "DELIVERY" ? { location: { mode: "manual" } } : {},
-					payRef: y === "DELIVERY" ? F.trim() : "",
-					paymentMethod: y === "DELIVERY" && F.trim() ? N : "",
-					note: I.trim(),
-					items: g.map((e) => ({
+					channel: De,
+					...Ee ? { partner: "RAPPI" } : {},
+					table: b === "MESA" ? S : "-",
+					takeaway: b !== "MESA" || w,
+					manualTapers: Math.max(0, Math.min(99, Number(E) || 0)),
+					customer: Ne(),
+					phone: b === "MESA" || Ee ? "" : A.trim(),
+					address: b === "DELIVERY" ? M.trim() : "",
+					...b === "DELIVERY" ? { location: { mode: "manual" } } : {},
+					payRef: b === "DELIVERY" ? ee.trim() : "",
+					paymentMethod: b === "DELIVERY" && ee.trim() ? P : "",
+					note: L.trim(),
+					items: _.map((e) => ({
 						menuId: e.menuId,
 						qty: e.qty,
 						note: e.note,
 						extras: e.extras.map((e) => e.id),
 						flavors: e.flavors
 					}))
-				}, l = await Gv.createAdminOrder(t), u = null;
-				if (s !== "submit" && l?.order?.id) try {
-					u = (await Gv.approveOrder(l.order.id, { verifiedPayment: !1 }))?.order || null;
+				}, c = await Gv.createAdminOrder(t), u = null;
+				if (n !== "submit" && c?.order?.id) try {
+					u = (await Gv.approveOrder(c.order.id, { verifiedPayment: !1 }))?.order || null;
 				} catch (e) {
-					await n({ force: !0 }), o("error"), a("Pedido guardado sin comanda", `${l.order.code}: ${e.message} Termínalo desde Pedidos.`, "red"), i(l.order.id), r("pedidos");
+					r(), s("error"), o("Pedido guardado sin comanda", `${c.order.code}: ${e.message} Termínalo desde Pedidos.`, "red"), a(c.order.id), i("pedidos");
 					return;
 				}
-				await n({ force: !0 }), o("action-success"), u ? (c(u, "comanda"), s === "charge" ? e?.(u) : a("Pedido por cobrar", `${u.code} quedó en Pedidos. Se imprimió la comanda.`, "teal")) : a("Pedido creado", `Orden ${l?.order?.code || ""} enviada correctamente.`, "teal"), _([]), O(""), A(""), M(""), ee(""), te(""), E(0), B(!1), he(!1), w(!1), l?.order?.id && i(l.order.id), u || r("pedidos");
+				r(u || c?.order), s("action-success"), u ? (l(u, "comanda"), n === "charge" ? e?.(u) : o("Pedido por cobrar", `${u.code} quedó en Pedidos. Se imprimió la comanda.`, "teal")) : o("Pedido creado", `Orden ${c?.order?.code || ""} enviada correctamente.`, "teal"), y([]), k(""), j(""), N(""), I(""), te(""), D(0), me(!1), ge(!1), T(!1), c?.order?.id && a(c.order.id), u || i("pedidos");
 			} catch (e) {
-				o("error"), a("No se pudo crear el pedido", e.message, "red");
+				s("error"), o("No se pudo crear el pedido", e.message, "red");
 			} finally {
 				re(!1);
 			}
 		}
-	}, Fe = (0, v.useRef)(null), [Ie, Le] = (0, v.useState)(!1);
+	}, Ie = (0, v.useRef)(null), [Le, Re] = (0, v.useState)(!1);
 	(0, v.useEffect)(() => {
-		let e = Fe.current;
+		let e = Ie.current;
 		if (!e || typeof IntersectionObserver != "function") return;
-		let t = new IntersectionObserver((e) => Le(!!e[0]?.isIntersecting), { threshold: .15 });
+		let t = new IntersectionObserver((e) => Re(!!e[0]?.isIntersecting), { threshold: .15 });
 		return t.observe(e), () => t.disconnect();
 	}, []);
-	let Re = (0, v.useMemo)(() => g.reduce((e, t) => e + (Number(t.qty) || 0), 0), [g]), ze = g.length === 0 ? /* @__PURE__ */ (0, V.jsx)(K, {
+	let ze = (0, v.useMemo)(() => _.reduce((e, t) => e + (Number(t.qty) || 0), 0), [_]), Be = _.length === 0 ? /* @__PURE__ */ (0, V.jsx)(K, {
 		size: "sm",
 		c: "dimmed",
 		py: "sm",
@@ -35952,7 +35968,7 @@ function m8({ onOpenCollectFinish: e }) {
 	}) : /* @__PURE__ */ (0, V.jsx)(n0, {
 		gap: 0,
 		className: "pos-cart-lines",
-		children: g.map((e, t) => /* @__PURE__ */ (0, V.jsxs)(W, {
+		children: _.map((e, t) => /* @__PURE__ */ (0, V.jsxs)(W, {
 			className: "pos-cart-line",
 			children: [
 				/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -35982,7 +35998,7 @@ function m8({ onOpenCollectFinish: e }) {
 								c: "dimmed",
 								children: ["Sabores: ", ey(e.flavors)]
 							}),
-							e.fries && ge !== t && ay(e.note).length > 0 && /* @__PURE__ */ (0, V.jsxs)(K, {
+							e.fries && _e !== t && ay(e.note).length > 0 && /* @__PURE__ */ (0, V.jsxs)(K, {
 								size: "xs",
 								c: "dimmed",
 								children: ["Cremas: ", ay(e.note).join(", ")]
@@ -35996,9 +36012,9 @@ function m8({ onOpenCollectFinish: e }) {
 						children: L4(e.unitPrice * e.qty)
 					})]
 				}),
-				e.fries && ge === t && /* @__PURE__ */ (0, V.jsx)(S6, {
+				e.fries && _e === t && /* @__PURE__ */ (0, V.jsx)(S6, {
 					value: ay(e.note),
-					onChange: (e) => _((n) => n.map((n, r) => r === t ? {
+					onChange: (e) => y((n) => n.map((n, r) => r === t ? {
 						...n,
 						note: sy(n.note, e)
 					} : n))
@@ -36016,7 +36032,7 @@ function m8({ onOpenCollectFinish: e }) {
 							variant: "default",
 							size: 40,
 							"aria-label": e.qty <= 1 ? `Quitar ${e.name}` : `Restar una unidad de ${e.name}`,
-							onClick: () => _((e) => e.map((e, n) => n === t ? {
+							onClick: () => y((e) => e.map((e, n) => n === t ? {
 								...e,
 								qty: e.qty - 1
 							} : e).filter((e) => e.qty > 0)),
@@ -36034,24 +36050,24 @@ function m8({ onOpenCollectFinish: e }) {
 							variant: "default",
 							size: 40,
 							"aria-label": `Sumar una unidad de ${e.name}`,
-							onClick: () => _((e) => e.map((e, n) => n === t ? {
+							onClick: () => y((e) => e.map((e, n) => n === t ? {
 								...e,
 								qty: e.qty + 1
 							} : e)),
 							children: /* @__PURE__ */ (0, V.jsx)(t4, { size: 16 })
 						}),
 						e.fries && /* @__PURE__ */ (0, V.jsx)(q, {
-							variant: ge === t ? "subtle" : ay(e.note).length ? "light" : "default",
-							color: ay(e.note).length || ge === t ? "orange" : "gray",
+							variant: _e === t ? "subtle" : ay(e.note).length ? "light" : "default",
+							color: ay(e.note).length || _e === t ? "orange" : "gray",
 							size: "sm",
 							h: 40,
 							ml: "auto",
 							px: 10,
-							leftSection: ge === t || ay(e.note).length ? null : /* @__PURE__ */ (0, V.jsx)(t4, { size: 14 }),
-							"aria-expanded": ge === t,
-							onClick: () => _e((e) => e === t ? null : t),
-							"aria-label": ge === t ? void 0 : ay(e.note).length ? `Cambiar cremas: ${ay(e.note).join(", ")}` : void 0,
-							children: ge === t ? "Listo" : ay(e.note).length ? `Cremas (${ay(e.note).length})` : "Cremas"
+							leftSection: _e === t || ay(e.note).length ? null : /* @__PURE__ */ (0, V.jsx)(t4, { size: 14 }),
+							"aria-expanded": _e === t,
+							onClick: () => ve((e) => e === t ? null : t),
+							"aria-label": _e === t ? void 0 : ay(e.note).length ? `Cambiar cremas: ${ay(e.note).join(", ")}` : void 0,
+							children: _e === t ? "Listo" : ay(e.note).length ? `Cremas (${ay(e.note).length})` : "Cremas"
 						})
 					]
 				})
@@ -36073,32 +36089,32 @@ function m8({ onOpenCollectFinish: e }) {
 							leftSection: /* @__PURE__ */ (0, V.jsx)(o4, { size: 16 }),
 							placeholder: "Buscar producto...",
 							"aria-label": "Buscar producto",
-							value: m,
-							onChange: (e) => h(e.currentTarget.value),
+							value: h,
+							onChange: (e) => g(e.currentTarget.value),
 							size: "md"
 						}),
 						/* @__PURE__ */ (0, V.jsx)("div", {
 							className: "pos-category-pills",
 							role: "group",
 							"aria-label": "Categorías",
-							children: ve.map((e) => /* @__PURE__ */ (0, V.jsx)(q, {
+							children: ye.map((e) => /* @__PURE__ */ (0, V.jsx)(q, {
 								size: "sm",
 								h: 40,
 								radius: "md",
-								variant: f === e ? "filled" : "default",
-								"aria-pressed": f === e,
-								onClick: () => p(e),
+								variant: p === e ? "filled" : "default",
+								"aria-pressed": p === e,
+								onClick: () => m(e),
 								children: p8(e)
 							}, e))
 						})
 					]
 				}), /* @__PURE__ */ (0, V.jsx)("div", {
 					className: "pos-neworder-catalog-scroll",
-					children: be.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
+					children: xe.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
 						icon: u4,
 						title: "Sin coincidencias",
 						description: "Prueba con otra categoría o limpia el campo de búsqueda."
-					}) : be.map((e) => /* @__PURE__ */ (0, V.jsxs)("section", {
+					}) : xe.map((e) => /* @__PURE__ */ (0, V.jsxs)("section", {
 						className: "pos-product-group",
 						"aria-label": p8(e.cat),
 						children: [/* @__PURE__ */ (0, V.jsx)(K, {
@@ -36110,14 +36126,14 @@ function m8({ onOpenCollectFinish: e }) {
 						}), /* @__PURE__ */ (0, V.jsx)("div", {
 							className: "pos-product-grid",
 							children: e.items.map((e) => {
-								let t = xe[e.id] || 0;
+								let t = Se[e.id] || 0;
 								return /* @__PURE__ */ (0, V.jsxs)("div", {
 									className: "pos-product-tile",
 									"data-in-cart": t > 0 ? "true" : void 0,
 									children: [
 										/* @__PURE__ */ (0, V.jsxs)(Bc, {
 											className: "pos-product-tile-hit",
-											onClick: () => Se(e),
+											onClick: () => Ce(e),
 											"aria-label": `Agregar ${e.name}, ${L4(e.price)}${e.flavorsRequired > 0 ? `, reparte ${e.flavorsRequired} alitas entre los sabores` : ""}`,
 											children: [
 												/* @__PURE__ */ (0, V.jsx)(l8, {
@@ -36152,7 +36168,7 @@ function m8({ onOpenCollectFinish: e }) {
 											color: "gray",
 											size: 44,
 											"aria-label": `Extras y nota para ${e.name}`,
-											onClick: () => Ce(e),
+											onClick: () => we(e),
 											children: /* @__PURE__ */ (0, V.jsx)(v2, { size: 18 })
 										})
 									]
@@ -36163,12 +36179,12 @@ function m8({ onOpenCollectFinish: e }) {
 				})]
 			}),
 			/* @__PURE__ */ (0, V.jsx)("aside", {
-				ref: Fe,
+				ref: Ie,
 				id: "pos-neworder-cart",
 				className: "pos-neworder-cart",
 				"aria-label": "Comanda",
 				children: /* @__PURE__ */ (0, V.jsxs)("form", {
-					onSubmit: Pe,
+					onSubmit: Fe,
 					className: "pos-cart-form",
 					children: [
 						/* @__PURE__ */ (0, V.jsxs)(n0, {
@@ -36187,28 +36203,28 @@ function m8({ onOpenCollectFinish: e }) {
 											fz: 20,
 											fw: 800,
 											children: "Comanda"
-										}), Re > 0 && /* @__PURE__ */ (0, V.jsx)(km, {
+										}), ze > 0 && /* @__PURE__ */ (0, V.jsx)(km, {
 											size: "md",
 											color: "gray",
 											variant: "light",
 											className: "pos-num",
-											children: Re
+											children: ze
 										})]
-									}), g.length > 0 && /* @__PURE__ */ (0, V.jsx)(q, {
+									}), _.length > 0 && /* @__PURE__ */ (0, V.jsx)(q, {
 										variant: "subtle",
 										color: "red",
 										size: "sm",
-										onClick: () => _([]),
+										onClick: () => y([]),
 										children: "Vaciar"
 									})]
 								}),
-								l && !u && (y === "MESA" || y === "RECOJO") ? /* @__PURE__ */ (0, V.jsx)(V1, {
+								u && !d && (b === "MESA" || b === "RECOJO") ? /* @__PURE__ */ (0, V.jsx)(V1, {
 									fullWidth: !0,
-									color: f8[y],
+									color: f8[b],
 									className: "pos-channel-picker",
-									"data-channel": y,
-									value: y,
-									onChange: (e) => e === "OTROS" ? d(!0) : b(e),
+									"data-channel": b,
+									value: b,
+									onChange: (e) => e === "OTROS" ? f(!0) : x(e),
 									data: [
 										{
 											label: "Mesa",
@@ -36225,18 +36241,18 @@ function m8({ onOpenCollectFinish: e }) {
 									]
 								}) : /* @__PURE__ */ (0, V.jsx)(V1, {
 									fullWidth: !0,
-									color: f8[y],
+									color: f8[b],
 									className: "pos-channel-picker",
-									"data-channel": y,
-									value: y,
-									onChange: b,
+									"data-channel": b,
+									value: b,
+									onChange: x,
 									data: [
 										{
 											label: "Mesa",
 											value: "MESA"
 										},
 										{
-											label: l ? "Para llevar" : "Recoger",
+											label: u ? "Para llevar" : "Recoger",
 											value: "RECOJO"
 										},
 										{
@@ -36249,7 +36265,7 @@ function m8({ onOpenCollectFinish: e }) {
 										}
 									]
 								}),
-								y === "MESA" && l && /* @__PURE__ */ (0, V.jsxs)(n0, {
+								b === "MESA" && u && /* @__PURE__ */ (0, V.jsxs)(n0, {
 									gap: 8,
 									children: [/* @__PURE__ */ (0, V.jsxs)(W, {
 										className: "pos-cart-zone",
@@ -36261,8 +36277,8 @@ function m8({ onOpenCollectFinish: e }) {
 											fullWidth: !0,
 											"aria-label": "Mesa",
 											color: "brandGold",
-											value: x,
-											onChange: S,
+											value: S,
+											onChange: C,
 											data: [
 												"Mesa 1",
 												"Mesa 2",
@@ -36279,7 +36295,7 @@ function m8({ onOpenCollectFinish: e }) {
 									}), /* @__PURE__ */ (0, V.jsx)(W, {
 										className: "pos-cart-zone",
 										"data-zone": "pack",
-										"data-on": C ? "true" : void 0,
+										"data-on": w ? "true" : void 0,
 										children: /* @__PURE__ */ (0, V.jsxs)(G, {
 											justify: "space-between",
 											wrap: "nowrap",
@@ -36288,24 +36304,24 @@ function m8({ onOpenCollectFinish: e }) {
 												size: "md",
 												color: "teal",
 												label: "Empacar para llevar",
-												checked: C,
-												onChange: (e) => w(e.currentTarget.checked)
-											}), C && De > 0 && /* @__PURE__ */ (0, V.jsxs)(km, {
+												checked: w,
+												onChange: (e) => T(e.currentTarget.checked)
+											}), w && Oe > 0 && /* @__PURE__ */ (0, V.jsxs)(km, {
 												color: "teal",
 												variant: "filled",
 												size: "md",
 												className: "pos-num",
 												children: [
 													"+",
-													De,
+													Oe,
 													" ",
-													De === 1 ? "táper" : "táperes"
+													Oe === 1 ? "táper" : "táperes"
 												]
 											})]
 										})
 									})]
 								}),
-								y === "MESA" && !l && /* @__PURE__ */ (0, V.jsxs)(G, {
+								b === "MESA" && !u && /* @__PURE__ */ (0, V.jsxs)(G, {
 									grow: !0,
 									align: "center",
 									wrap: "nowrap",
@@ -36319,43 +36335,43 @@ function m8({ onOpenCollectFinish: e }) {
 											"Mesa 5",
 											"Mesa 6"
 										],
-										value: x,
-										onChange: (e) => e && S(e),
+										value: S,
+										onChange: (e) => e && C(e),
 										allowDeselect: !1
 									}), /* @__PURE__ */ (0, V.jsx)(l0, {
 										label: "Empacar para llevar",
-										checked: C,
-										onChange: (e) => w(e.currentTarget.checked)
+										checked: w,
+										onChange: (e) => T(e.currentTarget.checked)
 									})]
 								})
 							]
 						}),
 						/* @__PURE__ */ (0, V.jsxs)("div", {
 							className: "pos-cart-body",
-							children: [ze, /* @__PURE__ */ (0, V.jsxs)(n0, {
+							children: [Be, /* @__PURE__ */ (0, V.jsxs)(n0, {
 								gap: "sm",
 								mt: "sm",
 								children: [
 									/* @__PURE__ */ (0, V.jsx)(F0, {
-										label: Te ? "Pedido Rappi" : Ae ? "Cliente (opcional)" : "Cliente",
-										required: !Ae,
-										placeholder: Te ? "Código o nombre del pedido en Rappi" : Ae ? `Si lo dejas vacío: «${y === "MESA" ? x : "Para llevar"}»` : "Nombre",
-										value: D,
-										onChange: (e) => O(e.currentTarget.value)
+										label: Ee ? "Pedido Rappi" : je ? "Cliente (opcional)" : "Cliente",
+										required: !je,
+										placeholder: Ee ? "Código o nombre del pedido en Rappi" : je ? `Si lo dejas vacío: «${b === "MESA" ? S : "Para llevar"}»` : "Nombre",
+										value: O,
+										onChange: (e) => k(e.currentTarget.value)
 									}),
-									y !== "MESA" && !Te && !(l && y === "RECOJO") && /* @__PURE__ */ (0, V.jsx)(F0, {
-										label: y === "DELIVERY" ? "Teléfono o WhatsApp" : "Teléfono (opcional)",
-										required: y === "DELIVERY",
+									b !== "MESA" && !Ee && !(u && b === "RECOJO") && /* @__PURE__ */ (0, V.jsx)(F0, {
+										label: b === "DELIVERY" ? "Teléfono o WhatsApp" : "Teléfono (opcional)",
+										required: b === "DELIVERY",
 										placeholder: "Ej. 958 123 456",
-										value: k,
-										onChange: (e) => A(e.currentTarget.value)
+										value: A,
+										onChange: (e) => j(e.currentTarget.value)
 									}),
-									y === "DELIVERY" && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(F0, {
+									b === "DELIVERY" && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(F0, {
 										label: "Dirección exacta",
 										required: !0,
 										placeholder: "Calle, número, distrito y referencia",
-										value: j,
-										onChange: (e) => M(e.currentTarget.value)
+										value: M,
+										onChange: (e) => N(e.currentTarget.value)
 									}), /* @__PURE__ */ (0, V.jsxs)(G, {
 										grow: !0,
 										wrap: "nowrap",
@@ -36366,47 +36382,47 @@ function m8({ onOpenCollectFinish: e }) {
 												"Plin",
 												"Tarjeta"
 											],
-											value: N,
-											onChange: (e) => e && P(e),
+											value: P,
+											onChange: (e) => e && F(e),
 											allowDeselect: !1
 										}), /* @__PURE__ */ (0, V.jsx)(F0, {
 											label: "N° operación (opcional)",
 											placeholder: "Ej. 123456",
-											value: F,
-											onChange: (e) => ee(e.currentTarget.value)
+											value: ee,
+											onChange: (e) => I(e.currentTarget.value)
 										})]
 									})] }),
-									pe || I ? /* @__PURE__ */ (0, V.jsx)(F0, {
+									B || L ? /* @__PURE__ */ (0, V.jsx)(F0, {
 										label: "Nota del pedido",
 										placeholder: "Ej. Cremas aparte",
-										value: I,
+										value: L,
 										onChange: (e) => te(e.currentTarget.value),
-										autoFocus: pe && !I
+										autoFocus: B && !L
 									}) : null,
-									me || T > 0 ? /* @__PURE__ */ (0, V.jsx)(c1, {
+									he || E > 0 ? /* @__PURE__ */ (0, V.jsx)(c1, {
 										label: "Táperes adicionales",
 										min: 0,
 										max: 99,
-										value: T,
-										onChange: (e) => E(Number(e) || 0)
+										value: E,
+										onChange: (e) => D(Number(e) || 0)
 									}) : null,
-									!(pe || I) || !(me || T > 0) ? /* @__PURE__ */ (0, V.jsxs)(G, {
+									!(B || L) || !(he || E > 0) ? /* @__PURE__ */ (0, V.jsxs)(G, {
 										gap: "xs",
-										children: [!(pe || I) && /* @__PURE__ */ (0, V.jsx)(q, {
+										children: [!(B || L) && /* @__PURE__ */ (0, V.jsx)(q, {
 											variant: "subtle",
 											color: "gray",
 											size: "sm",
 											h: 40,
 											leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 14 }),
-											onClick: () => B(!0),
+											onClick: () => me(!0),
 											children: "Nota"
-										}), !(me || T > 0) && /* @__PURE__ */ (0, V.jsx)(q, {
+										}), !(he || E > 0) && /* @__PURE__ */ (0, V.jsx)(q, {
 											variant: "subtle",
 											color: "gray",
 											size: "sm",
 											h: 40,
 											leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 14 }),
-											onClick: () => he(!0),
+											onClick: () => ge(!0),
 											children: "Táper"
 										})]
 									}) : null
@@ -36417,23 +36433,23 @@ function m8({ onOpenCollectFinish: e }) {
 							gap: "xs",
 							className: "pos-cart-foot",
 							children: [
-								Oe > 0 && /* @__PURE__ */ (0, V.jsxs)(G, {
+								ke > 0 && /* @__PURE__ */ (0, V.jsxs)(G, {
 									justify: "space-between",
 									children: [/* @__PURE__ */ (0, V.jsxs)(K, {
 										size: "xs",
 										c: "dimmed",
 										children: [
 											"Táperes (",
-											De,
+											Oe,
 											" auto + ",
-											T,
+											E,
 											")"
 										]
 									}), /* @__PURE__ */ (0, V.jsx)(K, {
 										size: "xs",
 										c: "dimmed",
 										className: "pos-num",
-										children: L4(+Oe)
+										children: L4(+ke)
 									})]
 								}),
 								/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -36447,31 +36463,31 @@ function m8({ onOpenCollectFinish: e }) {
 										fz: 24,
 										fw: 800,
 										className: "pos-num",
-										children: L4(ke.total)
+										children: L4(Ae.total)
 									})]
 								}),
-								je ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
+								Me ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
 									/* @__PURE__ */ (0, V.jsxs)(q, {
 										type: "submit",
 										color: "teal",
 										size: "md",
 										h: 52,
 										loading: ne,
-										disabled: !g.length,
+										disabled: !_.length,
 										leftSection: /* @__PURE__ */ (0, V.jsx)(k2, { size: 18 }),
 										onClick: () => {
-											Ne.current = "charge";
+											Pe.current = "charge";
 										},
-										children: ["Cobrar ", L4(ke.total)]
+										children: ["Cobrar ", L4(Ae.total)]
 									}),
 									/* @__PURE__ */ (0, V.jsx)(q, {
 										type: "submit",
 										variant: "default",
 										h: 44,
-										disabled: !g.length || ne,
+										disabled: !_.length || ne,
 										leftSection: /* @__PURE__ */ (0, V.jsx)(z2, { size: 16 }),
 										onClick: () => {
-											Ne.current = "later";
+											Pe.current = "later";
 										},
 										children: "Cobrar después"
 									}),
@@ -36486,7 +36502,7 @@ function m8({ onOpenCollectFinish: e }) {
 									size: "md",
 									h: 52,
 									loading: ne,
-									disabled: !g.length,
+									disabled: !_.length,
 									leftSection: /* @__PURE__ */ (0, V.jsx)(ate, { size: 17 }),
 									children: "Enviar pedido"
 								})
@@ -36496,34 +36512,34 @@ function m8({ onOpenCollectFinish: e }) {
 				})
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: !!L,
-				onClose: () => ie(null),
-				title: L ? `${L.name} · ${L4(L.price)}` : "",
-				children: L && /* @__PURE__ */ (0, V.jsxs)(n0, {
+				opened: !!ie,
+				onClose: () => ae(null),
+				title: ie ? `${ie.name} · ${L4(ie.price)}` : "",
+				children: ie && /* @__PURE__ */ (0, V.jsxs)(n0, {
 					gap: "md",
 					children: [
 						/* @__PURE__ */ (0, V.jsx)(K, {
 							size: "sm",
 							c: "dimmed",
-							children: L.desc
+							children: ie.desc
 						}),
-						L.flavorsRequired > 0 && /* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsxs)(K, {
+						ie.flavorsRequired > 0 && /* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsxs)(K, {
 							size: "sm",
 							fw: 700,
 							mb: 6,
 							children: [
 								"Reparte ",
-								L.flavorsRequired,
+								ie.flavorsRequired,
 								" alitas entre los sabores (",
-								R.length,
+								se.length,
 								"/",
-								L.flavorsRequired,
+								ie.flavorsRequired,
 								")"
 							]
 						}), /* @__PURE__ */ (0, V.jsx)(n0, {
 							gap: 6,
 							children: $v.map((e) => {
-								let t = R.filter((t) => t === e).length, n = R.length >= L.flavorsRequired;
+								let t = se.filter((t) => t === e).length, n = se.length >= ie.flavorsRequired;
 								return /* @__PURE__ */ (0, V.jsxs)(G, {
 									justify: "space-between",
 									wrap: "nowrap",
@@ -36541,7 +36557,7 @@ function m8({ onOpenCollectFinish: e }) {
 												size: "md",
 												"aria-label": `Quitar ${e}`,
 												disabled: t === 0,
-												onClick: () => se((t) => {
+												onClick: () => ce((t) => {
 													let n = t.lastIndexOf(e);
 													return n < 0 ? t : [...t.slice(0, n), ...t.slice(n + 1)];
 												}),
@@ -36560,7 +36576,7 @@ function m8({ onOpenCollectFinish: e }) {
 												size: "md",
 												"aria-label": `Agregar ${e}`,
 												disabled: n,
-												onClick: () => se((t) => Wee([...t, e]) || t),
+												onClick: () => ce((t) => Wee([...t, e]) || t),
 												children: /* @__PURE__ */ (0, V.jsx)(t4, { size: 14 })
 											})
 										]
@@ -36568,13 +36584,13 @@ function m8({ onOpenCollectFinish: e }) {
 								}, e);
 							})
 						})] }),
-						ry(L) && /* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsx)(K, {
+						ry(ie) && /* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsx)(K, {
 							size: "sm",
 							fw: 700,
 							children: "Cremas para las papas"
 						}), /* @__PURE__ */ (0, V.jsx)(S6, {
-							value: ue,
-							onChange: de,
+							value: de,
+							onChange: z,
 							mt: 4,
 							showLabel: !1
 						})] }),
@@ -36584,8 +36600,8 @@ function m8({ onOpenCollectFinish: e }) {
 							mb: 6,
 							children: "Extras adicionales"
 						}), /* @__PURE__ */ (0, V.jsx)(sm.Group, {
-							value: ae,
-							onChange: oe,
+							value: oe,
+							onChange: R,
 							children: /* @__PURE__ */ (0, V.jsx)(n0, {
 								gap: 6,
 								children: cy.map((e) => /* @__PURE__ */ (0, V.jsx)(sm, {
@@ -36600,23 +36616,23 @@ function m8({ onOpenCollectFinish: e }) {
 								label: "Cantidad",
 								min: 1,
 								max: 30,
-								value: z,
-								onChange: (e) => fe(Number(e) || 1)
+								value: fe,
+								onChange: (e) => pe(Number(e) || 1)
 							}), /* @__PURE__ */ (0, V.jsx)(F0, {
 								label: "Nota del plato",
 								placeholder: "Ej. Sin cebolla",
-								value: ce,
-								onChange: (e) => le(e.currentTarget.value)
+								value: le,
+								onChange: (e) => ue(e.currentTarget.value)
 							})]
 						}),
 						/* @__PURE__ */ (0, V.jsxs)(G, {
 							justify: "flex-end",
 							children: [/* @__PURE__ */ (0, V.jsx)(q, {
 								variant: "default",
-								onClick: () => ie(null),
+								onClick: () => ae(null),
 								children: "Cancelar"
 							}), /* @__PURE__ */ (0, V.jsx)(q, {
-								onClick: we,
+								onClick: Te,
 								leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 16 }),
 								children: "Agregar al pedido"
 							})]
@@ -36624,7 +36640,7 @@ function m8({ onOpenCollectFinish: e }) {
 					]
 				})
 			}),
-			Re > 0 && !Ie && /* @__PURE__ */ (0, V.jsx)(q, {
+			ze > 0 && !Le && /* @__PURE__ */ (0, V.jsx)(q, {
 				hiddenFrom: "md",
 				size: "md",
 				h: 52,
@@ -36643,12 +36659,12 @@ function m8({ onOpenCollectFinish: e }) {
 						wrap: "nowrap",
 						children: [/* @__PURE__ */ (0, V.jsx)(ste, { size: 18 }), /* @__PURE__ */ (0, V.jsxs)("span", { children: [
 							"Ver comanda (",
-							Re,
+							ze,
 							")"
 						] })]
 					}), /* @__PURE__ */ (0, V.jsx)("span", {
 						className: "pos-num",
-						children: L4(ke.total)
+						children: L4(Ae.total)
 					})]
 				})
 			})
@@ -36657,58 +36673,58 @@ function m8({ onOpenCollectFinish: e }) {
 }
 // src/pos/views/KitchenView.jsx
 function h8() {
-	let { state: e, routeState: t, setRouteState: n, nowMs: r, syncNow: i, notify: a, triggerCue: o } = h2(), [s, c] = (0, v.useState)(""), [l, u] = (0, v.useState)(""), d = t.prepStation === "BARRA" ? "BARRA" : "COCINA", f = t.prepFilter === "ready" ? "ready" : "pending", { pendingOrders: p, readyOrders: m } = (0, v.useMemo)(() => {
+	let { state: e, routeState: t, setRouteState: n, nowMs: r, syncNow: i, refreshAfterWrite: a, notify: o, triggerCue: s } = h2(), [c, l] = (0, v.useState)(""), [u, d] = (0, v.useState)(""), f = t.prepStation === "BARRA" ? "BARRA" : "COCINA", p = t.prepFilter === "ready" ? "ready" : "pending", { pendingOrders: m, readyOrders: h } = (0, v.useMemo)(() => {
 		let t = (e.orders || []).filter((e) => [
 			"EN_COCINA",
 			"LISTO_CHEF",
 			"ENTREGADO"
-		].includes(e.status) && Ky(e).includes(d));
+		].includes(e.status) && Ky(e).includes(f));
 		return {
-			pendingOrders: t.filter((e) => e.status !== "ENTREGADO" && !qy(e, d)).sort((e, t) => (W4(e) || 0) - (W4(t) || 0)),
-			readyOrders: t.filter((e) => qy(e, d))
+			pendingOrders: t.filter((e) => e.status !== "ENTREGADO" && !qy(e, f)).sort((e, t) => (W4(e) || 0) - (W4(t) || 0)),
+			readyOrders: t.filter((e) => qy(e, f))
 		};
-	}, [e.orders, d]), h = f === "ready" ? m : p, g = f === "ready" ? j2 : d === "BARRA" ? U2 : M2, _ = async (e, t = d) => {
-		u(e.id);
+	}, [e.orders, f]), g = p === "ready" ? h : m, _ = p === "ready" ? j2 : f === "BARRA" ? U2 : M2, y = async (e, t = f) => {
+		d(e.id);
 		try {
-			await Gv.completeStation(e.id, t), await i({ force: !0 }), o("order-ready"), a("Comanda lista", `${e.code} completada en ${t === "BARRA" ? "Barra" : "Cocina"}.`, "teal");
+			await Gv.completeStation(e.id, t), a(), s("order-ready"), o("Comanda lista", `${e.code} completada en ${t === "BARRA" ? "Barra" : "Cocina"}.`, "teal");
 		} catch (e) {
-			o("error"), a("Error en KDS", e.message, "red");
+			s("error"), o("Error en KDS", e.message, "red");
 		} finally {
-			u("");
+			d("");
 		}
 	};
 	return /* @__PURE__ */ (0, V.jsxs)(n0, {
 		gap: "md",
 		children: [
-			/* @__PURE__ */ (0, V.jsx)(g6, { title: d === "BARRA" ? "Barra" : "Cocina" }),
+			/* @__PURE__ */ (0, V.jsx)(g6, { title: f === "BARRA" ? "Barra" : "Cocina" }),
 			/* @__PURE__ */ (0, V.jsx)(v6, { children: /* @__PURE__ */ (0, V.jsxs)(G, {
 				justify: "space-between",
 				align: "center",
 				wrap: "wrap",
 				gap: "sm",
 				children: [/* @__PURE__ */ (0, V.jsx)(V1, {
-					value: f,
+					value: p,
 					onChange: (e) => n((t) => ({
 						...t,
 						prepFilter: e
 					})),
 					data: [{
-						label: `Pendientes (${p.length})`,
+						label: `Pendientes (${m.length})`,
 						value: "pending"
 					}, {
-						label: `Terminados (${m.length})`,
+						label: `Terminados (${h.length})`,
 						value: "ready"
 					}]
-				}), p.length > 0 && /* @__PURE__ */ (0, V.jsx)("form", {
+				}), m.length > 0 && /* @__PURE__ */ (0, V.jsx)("form", {
 					onSubmit: (t) => {
 						t.preventDefault();
-						let n = s.trim().toUpperCase(), r = n.replace(/^(?:TBB|BB)-/, ""), i = r && (e.orders || []).find((e) => e.num === r || e.code === n || e.code === "BB-" + r.padStart(3, "0") || e.code === "TBB-" + r.padStart(4, "0"));
+						let n = c.trim().toUpperCase(), r = n.replace(/^(?:TBB|BB)-/, ""), i = r && (e.orders || []).find((e) => e.num === r || e.code === n || e.code === "BB-" + r.padStart(3, "0") || e.code === "TBB-" + r.padStart(4, "0"));
 						if (!i) {
-							a("No encontrada", "No se encontró ninguna comanda activa con ese código.", "red");
+							o("No encontrada", "No se encontró ninguna comanda activa con ese código.", "red");
 							return;
 						}
-						let o = Ky(i), l = o.includes(d) ? d : o[0] || d;
-						c(""), _(i, l);
+						let a = Ky(i), s = a.includes(f) ? f : a[0] || f;
+						l(""), y(i, s);
 					},
 					className: "pos-kds-quick",
 					children: /* @__PURE__ */ (0, V.jsxs)(G, {
@@ -36717,8 +36733,8 @@ function h8() {
 						children: [/* @__PURE__ */ (0, V.jsx)(F0, {
 							leftSection: /* @__PURE__ */ (0, V.jsx)(r4, { size: 16 }),
 							placeholder: "Código BB-001",
-							value: s,
-							onChange: (e) => c(e.currentTarget.value),
+							value: c,
+							onChange: (e) => l(e.currentTarget.value),
 							style: {
 								flex: 1,
 								minWidth: 0
@@ -36727,16 +36743,16 @@ function h8() {
 						}), /* @__PURE__ */ (0, V.jsx)(q, {
 							type: "submit",
 							variant: "default",
-							loading: !!l,
+							loading: !!u,
 							children: "Marcar lista"
 						})]
 					})
 				})]
 			}) }),
-			h.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
-				icon: g,
-				title: f === "ready" ? "No hay comandas terminadas" : d === "BARRA" ? "No hay bebidas pendientes" : "No hay platos pendientes",
-				description: f === "ready" ? "Las comandas completadas de hoy aparecerán aquí." : "Los nuevos pedidos aparecerán aquí."
+			g.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
+				icon: _,
+				title: p === "ready" ? "No hay comandas terminadas" : f === "BARRA" ? "No hay bebidas pendientes" : "No hay platos pendientes",
+				description: p === "ready" ? "Las comandas completadas de hoy aparecerán aquí." : "Los nuevos pedidos aparecerán aquí."
 			}) : /* @__PURE__ */ (0, V.jsx)(Q1, {
 				cols: {
 					base: 1,
@@ -36744,8 +36760,8 @@ function h8() {
 					lg: 3
 				},
 				spacing: "md",
-				children: h.map((e) => {
-					let t = q4(e, r) || "Reciente", n = (e.items || []).filter((e) => (e.station || "COCINA") === d && e.menuId !== "taper" && e.menuId !== "delivery-card-fee"), i = qy(e, d), a = !i && K4(e, r);
+				children: g.map((e) => {
+					let t = q4(e, r) || "Reciente", n = (e.items || []).filter((e) => (e.station || "COCINA") === f && e.menuId !== "taper" && e.menuId !== "delivery-card-fee"), i = qy(e, f), a = !i && K4(e, r);
 					return /* @__PURE__ */ (0, V.jsxs)(Wm, {
 						p: "md",
 						className: "pos-kpi-card pos-kds-card",
@@ -36848,19 +36864,19 @@ function h8() {
 							leftSection: /* @__PURE__ */ (0, V.jsx)(j2, { size: 14 }),
 							fullWidth: !0,
 							h: 36,
-							children: ["Listo en ", d === "BARRA" ? "Barra" : "Cocina"]
+							children: ["Listo en ", f === "BARRA" ? "Barra" : "Cocina"]
 						}) : /* @__PURE__ */ (0, V.jsxs)(q, {
 							mt: "md",
 							fullWidth: !0,
 							size: "md",
 							h: 46,
 							color: "teal",
-							loading: l === e.id,
+							loading: u === e.id,
 							leftSection: /* @__PURE__ */ (0, V.jsx)(j2, { size: 18 }),
-							onClick: () => _(e, d),
+							onClick: () => y(e, f),
 							children: [
 								"Marcar listo (",
-								d === "BARRA" ? "Barra" : "Cocina",
+								f === "BARRA" ? "Barra" : "Cocina",
 								")"
 							]
 						})]
@@ -46754,7 +46770,7 @@ function YI(e) {
 		m: AL,
 		M: jL,
 		p: I,
-		q: te,
+		q: L,
 		Q: dR,
 		s: fR,
 		S: ML,
@@ -46770,9 +46786,9 @@ function YI(e) {
 		Z: UL,
 		"%": uR
 	}, b = {
-		a: ne,
-		A: re,
-		b: L,
+		a: te,
+		A: ne,
+		b: re,
 		B: ie,
 		c: null,
 		d: WL,
@@ -46910,16 +46926,16 @@ function YI(e) {
 	function I(e) {
 		return i[+(e.getHours() >= 12)];
 	}
-	function te(e) {
+	function L(e) {
 		return 1 + ~~(e.getMonth() / 3);
 	}
-	function ne(e) {
+	function te(e) {
 		return o[e.getUTCDay()];
 	}
-	function re(e) {
+	function ne(e) {
 		return a[e.getUTCDay()];
 	}
-	function L(e) {
+	function re(e) {
 		return c[e.getUTCMonth()];
 	}
 	function ie(e) {
@@ -50535,15 +50551,15 @@ function lK(e) {
 		observe: !0,
 		threshold: 1,
 		extraDependencies: [N, F]
-	}), 2), I = ee[0], te = ee[1], ne = E === "axis" ? j : void 0;
-	KG(E, _, M, ne, O, F);
-	var re = b ?? P;
-	if (re == null || w == null || E == null) return null;
-	var L = N ?? sK;
-	F || (L = sK), s && L.length && (L = dS(L.filter((e) => e.value != null && (e.hide !== !0 || t.includeHidden)), u, aK));
-	var ie = L.length > 0, ae = YG(YG({}, t), {}, {
-		payload: L,
-		label: ne,
+	}), 2), I = ee[0], L = ee[1], te = E === "axis" ? j : void 0;
+	KG(E, _, M, te, O, F);
+	var ne = b ?? P;
+	if (ne == null || w == null || E == null) return null;
+	var re = N ?? sK;
+	F || (re = sK), s && re.length && (re = dS(re.filter((e) => e.value != null && (e.hide !== !0 || t.includeHidden)), u, aK));
+	var ie = re.length > 0, ae = YG(YG({}, t), {}, {
+		payload: re,
+		label: te,
 		active: F,
 		activeIndex: O,
 		coordinate: M,
@@ -50563,14 +50579,14 @@ function lK(e) {
 		viewBox: w,
 		wrapperStyle: m,
 		lastBoundingBox: I,
-		innerRef: te,
+		innerRef: L,
 		hasPortalFromProps: !!b
 	}, oK(o, ae));
-	return /*#__PURE__*/ v.createElement(v.Fragment, null, /*#__PURE__*/ (0, Ct.createPortal)(oe, re), F && /*#__PURE__*/ v.createElement(wG, {
+	return /*#__PURE__*/ v.createElement(v.Fragment, null, /*#__PURE__*/ (0, Ct.createPortal)(oe, ne), F && /*#__PURE__*/ v.createElement(wG, {
 		cursor: h,
 		tooltipEventType: E,
 		coordinate: M,
-		payload: L,
+		payload: re,
 		index: O
 	}));
 }
@@ -51274,14 +51290,14 @@ var lJ = {
 		strokeLinejoin: N.strokeLinejoin ?? Zq,
 		strokeOpacity: N.strokeOpacity,
 		paintOrder: "stroke fill"
-	}, ee = sJ(m), I = $7(Jq, { fill: ee?.fill }, Gq), te = cq(), ne = te == null ? void 0 : uq(te, m), re = (0, v.useRef)(null), L = (0, v.useRef)(null), ie = (0, v.useRef)(null), ae = (0, v.useCallback)((e) => {
-		re.current = e, typeof t == "function" ? t(e) : t != null && (t.current = e);
+	}, ee = sJ(m), I = $7(Jq, { fill: ee?.fill }, Gq), L = cq(), te = L == null ? void 0 : uq(L, m), ne = (0, v.useRef)(null), re = (0, v.useRef)(null), ie = (0, v.useRef)(null), ae = (0, v.useCallback)((e) => {
+		ne.current = e, typeof t == "function" ? t(e) : t != null && (t.current = e);
 	}, [t]), oe = wq((0, v.useState)(null), 2), R = oe[0], se = oe[1], ce = wq((0, v.useState)(null), 2), le = ce[0], ue = ce[1], de = ee != null;
 	if ((0, v.useLayoutEffect)(() => {
-		var e = re.current;
+		var e = ne.current;
 		if (de && e != null && typeof e.getBBox == "function") try {
 			if (p != null) {
-				var t = L.current, n = ie.current;
+				var t = re.current, n = ie.current;
 				if (t == null || n == null || typeof t.getComputedTextLength != "function" || typeof n.getTotalLength != "function") return;
 				var r = n.getTotalLength(), i = {
 					pathLength: r,
@@ -51330,12 +51346,12 @@ var lJ = {
 		id: i,
 		d: p
 	})), /*#__PURE__*/ v.createElement("textPath", {
-		ref: L,
+		ref: re,
 		xlinkHref: `#${i}`,
 		startOffset: w
 	}, g.children)));
 	if (ee == null) return pe;
-	var B = ee.padding, me = ee.className, he = Sq(ee, mq), ge = (e) => ne == null ? e : /*#__PURE__*/ v.createElement(mG, { zIndex: ne }, e);
+	var B = ee.padding, me = ee.className, he = Sq(ee, mq), ge = (e) => te == null ? e : /*#__PURE__*/ v.createElement(mG, { zIndex: te }, e);
 	if (p != null) {
 		var _e = he.fillOpacity, ve = he.stroke, ye = he.strokeOpacity, be = he.strokeWidth, xe = Sq(he, hq), Se = le == null ? null : tJ(le, B, u), Ce = oJ(be), we = ve != null && ve !== "none" && Ce > 0, Te = Se != null && le != null && /*#__PURE__*/ v.createElement(v.Fragment, null, we && /*#__PURE__*/ v.createElement("path", gq({}, z8(xe), {
 			pointerEvents: xe.pointerEvents ?? M.pointerEvents ?? g.pointerEvents,
@@ -55403,13 +55419,13 @@ var pce = /*#__PURE__*/ (0, v.forwardRef)((e, t) => {
 		strokeOpacity: m,
 		strokeDasharray: p,
 		fill: "none"
-	}, F), I = A.map((e) => QZ({ entry: e }, cce(e, O, k, D, s, u, S, l, x))), te = I.map((e) => {
+	}, F), I = A.map((e) => QZ({ entry: e }, cce(e, O, k, D, s, u, S, l, x))), L = I.map((e) => {
 		var t = e.entry, n = e.line;
 		return /*#__PURE__*/ v.createElement(Y8, {
 			className: "recharts-cartesian-axis-tick",
 			key: `tick-${t.value}-${t.coordinate}-${t.tickCoord}`
 		}, b && /*#__PURE__*/ v.createElement("line", XZ({}, ee, n, { className: j8("recharts-cartesian-axis-tick-line", ax(b, "className")) })));
-	}), ne = I.map((e, t) => {
+	}), te = I.map((e, t) => {
 		var n = e.entry, r = e.tick, a = QZ(QZ({}, QZ(QZ(QZ(QZ({ verticalAnchor: P }, j), {}, {
 			textAnchor: N,
 			stroke: "none",
@@ -55434,11 +55450,11 @@ var pce = /*#__PURE__*/ (0, v.forwardRef)((e, t) => {
 		ticks: A,
 		axisId: n,
 		axisType: r
-	}), ne.length > 0 && /*#__PURE__*/ v.createElement(mG, { zIndex: Qj.label }, /*#__PURE__*/ v.createElement("g", {
+	}), te.length > 0 && /*#__PURE__*/ v.createElement(mG, { zIndex: Qj.label }, /*#__PURE__*/ v.createElement("g", {
 		className: `recharts-cartesian-axis-tick-labels recharts-${r}-tick-labels`,
 		ref: t,
 		style: g
-	}, ne)), te.length > 0 && /*#__PURE__*/ v.createElement("g", { className: `recharts-cartesian-axis-tick-lines recharts-${r}-tick-lines` }, te));
+	}, te)), L.length > 0 && /*#__PURE__*/ v.createElement("g", { className: `recharts-cartesian-axis-tick-lines recharts-${r}-tick-lines` }, L));
 }), mce = /*#__PURE__*/ (0, v.forwardRef)((e, t) => {
 	var n = e.axisLine, r = e.width, i = e.height, a = e.className, o = e.hide, s = e.ticks, c = e.axisType, l = e.axisId, u = tce(e, Xse), d = JZ((0, v.useState)(""), 2), f = d[0], p = d[1], m = JZ((0, v.useState)(""), 2), h = m[0], g = m[1], _ = (0, v.useRef)(null);
 	(0, v.useImperativeHandle)(t, () => ({
@@ -57873,14 +57889,14 @@ var Yue = /*#__PURE__*/ (0, v.forwardRef)((e, t) => {
 		var e;
 		(e = D.current) == null || e.abort(), D.current = null;
 	}, []);
-	var O = Q((e) => e.rootProps.accessibilityLayer !== !1), k = O$((0, v.useState)(null), 2), A = k[0], j = k[1], M = O$((0, v.useState)(null), 2), N = M[0], P = M[1], F = jue(), ee = Q5(), I = KD(), te = I?.width > 0 ? I.width : b, ne = I?.height > 0 ? I.height : o, re = (0, v.useCallback)((e) => {
+	var O = Q((e) => e.rootProps.accessibilityLayer !== !1), k = O$((0, v.useState)(null), 2), A = k[0], j = k[1], M = O$((0, v.useState)(null), 2), N = M[0], P = M[1], F = jue(), ee = Q5(), I = KD(), L = I?.width > 0 ? I.width : b, te = I?.height > 0 ? I.height : o, ne = (0, v.useCallback)((e) => {
 		F(e), typeof t == "function" && t(e), e != null && (j(e), P(e), w.current = e);
 	}, [
 		F,
 		t,
 		j,
 		P
-	]), L = (0, v.useCallback)((e) => {
+	]), re = (0, v.useCallback)((e) => {
 		if (E && "pointerType" in e.nativeEvent && e.nativeEvent.pointerType === "touch") {
 			var t, n = e.currentTarget;
 			(t = D.current) == null || t.abort();
@@ -57964,14 +57980,14 @@ var Yue = /*#__PURE__*/ (0, v.forwardRef)((e, t) => {
 		}));
 	}, [T, h]), me = Jue(x);
 	return /*#__PURE__*/ v.createElement(TG.Provider, { value: A }, /*#__PURE__*/ v.createElement(Ex.Provider, { value: N }, /*#__PURE__*/ v.createElement(me, {
-		width: te ?? y?.width ?? (ee == null || (n = ee.chart) == null ? void 0 : n.width),
-		height: ne ?? y?.height ?? (ee == null || (r = ee.chart) == null ? void 0 : r.height),
+		width: L ?? y?.width ?? (ee == null || (n = ee.chart) == null ? void 0 : n.width),
+		height: te ?? y?.height ?? (ee == null || (r = ee.chart) == null ? void 0 : r.height),
 		className: j8("recharts-wrapper", a),
 		style: E$(E$(E$(E$({
 			position: "relative",
 			cursor: "default"
-		}, ee?.chart), te == null ? {} : { width: te }), ne == null ? {} : { height: ne }), y),
-		onClick: L,
+		}, ee?.chart), L == null ? {} : { width: L }), te == null ? {} : { height: te }), y),
+		onClick: re,
 		onContextMenu: le,
 		onDoubleClick: ue,
 		onFocus: R,
@@ -57985,7 +58001,7 @@ var Yue = /*#__PURE__*/ (0, v.forwardRef)((e, t) => {
 		onTouchEnd: B,
 		onTouchMove: pe,
 		onTouchStart: fe,
-		ref: re
+		ref: ne
 	}, /*#__PURE__*/ v.createElement(Hue, null), i)));
 }), Xue = [
 	"width",
@@ -58454,7 +58470,7 @@ function Dde(e, t) {
 	return typeof e == "function" ? e(t).fill : e?.fill;
 }
 var G$ = U((e) => {
-	let t = H("BarChart", Tde, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, data: c, withLegend: l, legendProps: u, series: d, onMouseLeave: f, dataKey: p, withTooltip: m, withXAxis: h, withYAxis: g, gridAxis: _, tickLine: y, xAxisProps: b, yAxisProps: x, unit: S, tooltipAnimationDuration: C, strokeDasharray: w, gridProps: T, tooltipProps: E, referenceLines: D, referenceAreas: O, referenceDots: k, fillOpacity: A, barChartProps: j, type: M, orientation: N, dir: P, valueFormatter: F, children: ee, barProps: I, xAxisLabel: te, yAxisLabel: ne, withBarValueLabel: re, valueLabelProps: L, withRightYAxis: ie, rightYAxisLabel: ae, rightYAxisProps: oe, minBarSize: R, maxBarWidth: se, mod: ce, getBarColor: le, gridColor: ue, textColor: de, attributes: z, accessibilityLayer: fe, withBrush: pe, brushProps: B, ...me } = t, he = Yn(), ge = _ !== "none" && (y === "x" || y === "xy"), _e = _ !== "none" && (y === "y" || y === "xy"), [ve, ye] = (0, v.useState)(null), be = ve !== null, xe = M === "stacked" || M === "percent", Se = M === "percent" ? wde : F, Ce = (e) => {
+	let t = H("BarChart", Tde, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, data: c, withLegend: l, legendProps: u, series: d, onMouseLeave: f, dataKey: p, withTooltip: m, withXAxis: h, withYAxis: g, gridAxis: _, tickLine: y, xAxisProps: b, yAxisProps: x, unit: S, tooltipAnimationDuration: C, strokeDasharray: w, gridProps: T, tooltipProps: E, referenceLines: D, referenceAreas: O, referenceDots: k, fillOpacity: A, barChartProps: j, type: M, orientation: N, dir: P, valueFormatter: F, children: ee, barProps: I, xAxisLabel: L, yAxisLabel: te, withBarValueLabel: ne, valueLabelProps: re, withRightYAxis: ie, rightYAxisLabel: ae, rightYAxisProps: oe, minBarSize: R, maxBarWidth: se, mod: ce, getBarColor: le, gridColor: ue, textColor: de, attributes: z, accessibilityLayer: fe, withBrush: pe, brushProps: B, ...me } = t, he = Yn(), ge = _ !== "none" && (y === "x" || y === "xy"), _e = _ !== "none" && (y === "y" || y === "xy"), [ve, ye] = (0, v.useState)(null), be = ve !== null, xe = M === "stacked" || M === "percent", Se = M === "percent" ? wde : F, Ce = (e) => {
 		ye(null), f?.(e);
 	}, { resolvedClassNames: we, resolvedStyles: Te } = dr({
 		classNames: n,
@@ -58498,12 +58514,12 @@ var G$ = U((e) => {
 					...i
 				}) : /* @__PURE__ */ (0, V.jsx)(oj, { ...o });
 			}
-		}, re && /* @__PURE__ */ (0, V.jsx)(AY, {
+		}, ne && /* @__PURE__ */ (0, V.jsx)(AY, {
 			position: N === "vertical" ? "right" : "top",
 			fontSize: 12,
 			fill: "var(--chart-bar-label-color, var(--mantine-color-dimmed))",
 			formatter: (e) => Se?.(e),
-			...typeof L == "function" ? L(e) : L
+			...typeof re == "function" ? re(e) : re
 		}));
 	}), ke = D?.map(({ color: e, labelPosition: t, ...n }, r) => {
 		let i = un(e, he);
@@ -58580,9 +58596,9 @@ var G$ = U((e) => {
 				layout: N,
 				maxBarSize: se,
 				margin: {
-					bottom: te ? 30 : void 0,
-					left: ne ? 10 : void 0,
-					right: ne ? 5 : void 0
+					bottom: L ? 30 : void 0,
+					left: te ? 10 : void 0,
+					right: te ? 5 : void 0
 				},
 				accessibilityLayer: fe,
 				...j,
@@ -58622,12 +58638,12 @@ var G$ = U((e) => {
 						tickFormatter: N === "vertical" ? Se : void 0,
 						...De("axis"),
 						...b,
-						children: [te && /* @__PURE__ */ (0, V.jsx)(lY, {
+						children: [L && /* @__PURE__ */ (0, V.jsx)(lY, {
 							position: "insideBottom",
 							offset: -20,
 							fontSize: 12,
 							...De("axisLabel"),
-							children: te
+							children: L
 						}), b?.children]
 					}),
 					/* @__PURE__ */ (0, V.jsxs)(GQ, {
@@ -58640,14 +58656,14 @@ var G$ = U((e) => {
 						hide: !g,
 						...Me,
 						...x,
-						children: [ne && /* @__PURE__ */ (0, V.jsx)(lY, {
+						children: [te && /* @__PURE__ */ (0, V.jsx)(lY, {
 							position: "insideLeft",
 							angle: -90,
 							textAnchor: "middle",
 							fontSize: 12,
 							offset: -5,
 							...De("axisLabel"),
-							children: ne
+							children: te
 						}), x?.children]
 					}),
 					/* @__PURE__ */ (0, V.jsxs)(GQ, {
@@ -58763,7 +58779,7 @@ var K$ = {
 		children: Ade(e, Number(s), Number(o), c, t)
 	})
 }), J$ = U((e) => {
-	let t = H("DonutChart", kde, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, data: c, withTooltip: l, withLegend: u, legendProps: d, tooltipAnimationDuration: f, tooltipProps: p, pieProps: m, paddingAngle: h, withLabels: g, withLabelsLine: _, size: y, thickness: b, strokeWidth: x, startAngle: S, endAngle: C, tooltipDataSource: w, chartLabel: T, children: E, pieChartProps: D, valueFormatter: O, strokeColor: k, labelsType: A, attributes: j, cellProps: M, accessibilityLayer: N, ...P } = t, F = Yn(), [ee, I] = (0, v.useState)(null), te = Er({
+	let t = H("DonutChart", kde, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, data: c, withTooltip: l, withLegend: u, legendProps: d, tooltipAnimationDuration: f, tooltipProps: p, pieProps: m, paddingAngle: h, withLabels: g, withLabelsLine: _, size: y, thickness: b, strokeWidth: x, startAngle: S, endAngle: C, tooltipDataSource: w, chartLabel: T, children: E, pieChartProps: D, valueFormatter: O, strokeColor: k, labelsType: A, attributes: j, cellProps: M, accessibilityLayer: N, ...P } = t, F = Yn(), [ee, I] = (0, v.useState)(null), L = Er({
 		name: "DonutChart",
 		classes: K$,
 		props: t,
@@ -58775,11 +58791,11 @@ var K$ = {
 		attributes: j,
 		vars: s,
 		varsResolver: q$
-	}), { resolvedClassNames: ne, resolvedStyles: re } = dr({
+	}), { resolvedClassNames: te, resolvedStyles: ne } = dr({
 		classNames: n,
 		styles: a,
 		props: t
-	}), L = Ode({
+	}), re = Ode({
 		data: c,
 		theme: F,
 		strokeWidth: x,
@@ -58788,7 +58804,7 @@ var K$ = {
 	});
 	return /* @__PURE__ */ (0, V.jsx)(W, {
 		size: y,
-		...te("root"),
+		...L("root"),
 		...P,
 		children: /* @__PURE__ */ (0, V.jsx)(JD, { children: /* @__PURE__ */ (0, V.jsxs)(xde, {
 			accessibilityLayer: N,
@@ -58800,7 +58816,7 @@ var K$ = {
 					valueFormatter: O
 				}),
 				/* @__PURE__ */ (0, V.jsx)(WX, {
-					data: L,
+					data: re,
 					innerRadius: y / 2 - b,
 					outerRadius: y / 2,
 					dataKey: "value",
@@ -58820,7 +58836,7 @@ var K$ = {
 					y: "50%",
 					textAnchor: "middle",
 					dominantBaseline: "middle",
-					...te("label"),
+					...L("label"),
 					children: T
 				}),
 				l && /* @__PURE__ */ (0, V.jsx)(lK, {
@@ -58828,8 +58844,8 @@ var K$ = {
 					isAnimationActive: !1,
 					content: ({ payload: e }) => /* @__PURE__ */ (0, V.jsx)(w8, {
 						payload: c,
-						classNames: ne,
-						styles: re,
+						classNames: te,
+						styles: ne,
 						type: "radial",
 						segmentId: w === "segment" ? e?.[0]?.payload?.__segmentIndex : void 0,
 						valueFormatter: O,
@@ -58847,8 +58863,8 @@ var K$ = {
 						})),
 						onHighlight: (e) => I(typeof e == "number" ? e : null),
 						legendPosition: V$(d, "bottom"),
-						classNames: ne,
-						styles: re,
+						classNames: te,
+						styles: ne,
 						centered: !0,
 						attributes: j
 					}),
@@ -59004,16 +59020,16 @@ function Fde(e) {
 }
 // src/pos/views/CajaView.jsx
 function Ide({ orders: e, shiftOpen: t }) {
-	let { syncNow: n, notify: r, triggerCue: i } = h2(), [a, o] = (0, v.useState)(null), [s, c] = (0, v.useState)(null), [l, u] = (0, v.useState)("Efectivo"), [d, f] = (0, v.useState)(!1), [p, m] = (0, v.useState)(!1);
+	let { syncNow: n, refreshAfterWrite: r, notify: i, triggerCue: a } = h2(), [o, s] = (0, v.useState)(null), [c, l] = (0, v.useState)(null), [u, d] = (0, v.useState)("Efectivo"), [f, p] = (0, v.useState)(!1), [m, h] = (0, v.useState)(!1);
 	if (!e.length) return null;
-	let h = e.reduce((e, t) => e + (Number(t.total) || 0), 0), g = async (e, t, a) => {
-		f(!0);
+	let g = e.reduce((e, t) => e + (Number(t.total) || 0), 0), _ = async (e, t, n) => {
+		p(!0);
 		try {
-			await Gv.reviewOrder(e.id, t), await n({ force: !0 }), i("action-success"), r(a, e.code, "teal"), o(null), c(null);
+			await Gv.reviewOrder(e.id, t), r(), a("action-success"), i(n, e.code, "teal"), s(null), l(null);
 		} catch (e) {
-			i("error"), r("No se pudo guardar la revisión", e.message, "red");
+			a("error"), i("No se pudo guardar la revisión", e.message, "red");
 		} finally {
-			f(!1);
+			p(!1);
 		}
 	};
 	return /* @__PURE__ */ (0, V.jsxs)(Wm, {
@@ -59027,11 +59043,11 @@ function Ide({ orders: e, shiftOpen: t }) {
 				gap: "sm",
 				role: "button",
 				tabIndex: 0,
-				"aria-expanded": p,
+				"aria-expanded": m,
 				style: { cursor: "pointer" },
-				onClick: () => m((e) => !e),
+				onClick: () => h((e) => !e),
 				onKeyDown: (e) => {
-					(e.key === "Enter" || e.key === " ") && (e.preventDefault(), m((e) => !e));
+					(e.key === "Enter" || e.key === " ") && (e.preventDefault(), h((e) => !e));
 				},
 				children: [/* @__PURE__ */ (0, V.jsxs)(G, {
 					gap: "xs",
@@ -59054,7 +59070,7 @@ function Ide({ orders: e, shiftOpen: t }) {
 						}), /* @__PURE__ */ (0, V.jsxs)(K, {
 							size: "xs",
 							c: "dimmed",
-							children: [L4(h), " · no suman en la caja de hoy"]
+							children: [L4(g), " · no suman en la caja de hoy"]
 						})]
 					})]
 				}), /* @__PURE__ */ (0, V.jsx)(q, {
@@ -59064,16 +59080,16 @@ function Ide({ orders: e, shiftOpen: t }) {
 					rightSection: /* @__PURE__ */ (0, V.jsx)(N2, {
 						size: 14,
 						style: {
-							transform: p ? "rotate(180deg)" : "none",
+							transform: m ? "rotate(180deg)" : "none",
 							transition: "transform 150ms"
 						}
 					}),
 					tabIndex: -1,
-					children: p ? "Ocultar" : "Ver"
+					children: m ? "Ocultar" : "Ver"
 				})]
 			}),
 			/* @__PURE__ */ (0, V.jsxs)(yi, {
-				in: p,
+				in: m,
 				children: [
 					/* @__PURE__ */ (0, V.jsx)(K, {
 						size: "sm",
@@ -59139,13 +59155,13 @@ function Ide({ orders: e, shiftOpen: t }) {
 											disabled: !t,
 											title: t ? void 0 : "Abre la caja de hoy para registrar el cobro",
 											onClick: () => {
-												u("Efectivo"), o(e);
+												d("Efectivo"), s(e);
 											},
 											children: "Cobrar"
 										}), /* @__PURE__ */ (0, V.jsx)(q, {
 											size: "xs",
 											variant: "default",
-											onClick: () => c(e),
+											onClick: () => l(e),
 											children: "No se cobró"
 										})]
 									})
@@ -59162,9 +59178,9 @@ function Ide({ orders: e, shiftOpen: t }) {
 				]
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: !!a,
-				onClose: () => o(null),
-				title: `Cobro tardío · ${a?.code || ""}`,
+				opened: !!o,
+				onClose: () => s(null),
+				title: `Cobro tardío · ${o?.code || ""}`,
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 					gap: "md",
@@ -59173,7 +59189,7 @@ function Ide({ orders: e, shiftOpen: t }) {
 							size: "sm",
 							children: [
 								"Se registra ",
-								L4(a?.total),
+								L4(o?.total),
 								" en la caja de ",
 								/* @__PURE__ */ (0, V.jsx)("strong", { children: "hoy" }),
 								" y se emite el ticket de consumo."
@@ -59181,23 +59197,23 @@ function Ide({ orders: e, shiftOpen: t }) {
 						}),
 						/* @__PURE__ */ (0, V.jsx)(V1, {
 							fullWidth: !0,
-							value: l,
-							onChange: u,
-							data: s2(a)
+							value: u,
+							onChange: d,
+							data: s2(o)
 						}),
 						/* @__PURE__ */ (0, V.jsxs)(G, {
 							justify: "flex-end",
 							children: [/* @__PURE__ */ (0, V.jsx)(q, {
 								variant: "default",
-								onClick: () => o(null),
-								disabled: d,
+								onClick: () => s(null),
+								disabled: f,
 								children: "Volver"
 							}), /* @__PURE__ */ (0, V.jsx)(q, {
 								color: "teal",
-								loading: d,
-								onClick: () => g(a, {
+								loading: f,
+								onClick: () => _(o, {
 									resolution: "pay",
-									paymentMethod: l
+									paymentMethod: u
 								}, "Cobro registrado"),
 								children: "Registrar cobro"
 							})]
@@ -59206,9 +59222,9 @@ function Ide({ orders: e, shiftOpen: t }) {
 				})
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: !!s,
-				onClose: () => c(null),
-				title: `Confirmar anulación · ${s?.code || ""}`,
+				opened: !!c,
+				onClose: () => l(null),
+				title: `Confirmar anulación · ${c?.code || ""}`,
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 					gap: "md",
@@ -59216,21 +59232,21 @@ function Ide({ orders: e, shiftOpen: t }) {
 						size: "sm",
 						children: [
 							"El pedido de ",
-							/* @__PURE__ */ (0, V.jsx)("strong", { children: s?.customer }),
+							/* @__PURE__ */ (0, V.jsx)("strong", { children: c?.customer }),
 							" queda anulado y sale de esta lista.",
-							s?.approvedAt ? " Los insumos ya se descontaron al aprobarlo." : ""
+							c?.approvedAt ? " Los insumos ya se descontaron al aprobarlo." : ""
 						]
 					}), /* @__PURE__ */ (0, V.jsxs)(G, {
 						justify: "flex-end",
 						children: [/* @__PURE__ */ (0, V.jsx)(q, {
 							variant: "default",
-							onClick: () => c(null),
-							disabled: d,
+							onClick: () => l(null),
+							disabled: f,
 							children: "Volver"
 						}), /* @__PURE__ */ (0, V.jsx)(q, {
 							color: "red",
-							loading: d,
-							onClick: () => g(s, { resolution: "void" }, "Anulación confirmada"),
+							loading: f,
+							onClick: () => _(c, { resolution: "void" }, "Anulación confirmada"),
 							children: "Confirmar anulación"
 						})]
 					})]
@@ -59240,107 +59256,107 @@ function Ide({ orders: e, shiftOpen: t }) {
 	});
 }
 function Lde() {
-	let { state: e, activeShift: t, lastClosedShift: n, businessStatus: r, syncNow: i, setPrintOrder: a, notify: o, triggerCue: s } = h2(), c = In("dark", { getInitialValueInEffect: !0 }) === "dark", [l, u] = (0, v.useState)("actual"), [d, f] = (0, v.useState)(() => Number(t?.opening ?? e.caja?.opening ?? 150));
+	let { state: e, activeShift: t, lastClosedShift: n, businessStatus: r, syncNow: i, refreshAfterWrite: a, setPrintOrder: o, notify: s, triggerCue: c } = h2(), l = In("dark", { getInitialValueInEffect: !0 }) === "dark", [u, d] = (0, v.useState)("actual"), [f, p] = (0, v.useState)(() => Number(t?.opening ?? e.caja?.opening ?? 150));
 	(0, v.useEffect)(() => {
-		f(Number(t?.opening ?? e.caja?.opening ?? 150));
+		p(Number(t?.opening ?? e.caja?.opening ?? 150));
 	}, [t?.opening, e.caja?.opening]);
-	let [p, m] = (0, v.useState)(!1), [h, g] = (0, v.useState)(""), [_, y] = (0, v.useState)(0), [b, x] = (0, v.useState)(!1), [S, C] = (0, v.useState)(""), [w, T] = (0, v.useState)(""), [E, D] = (0, v.useState)(""), [O, k] = (0, v.useState)("day"), [A, j] = (0, v.useState)(() => r.businessDate || ""), [M, N] = (0, v.useState)(null), [P, F] = (0, v.useState)(!1), [ee, I] = (0, v.useState)(!1);
+	let [m, h] = (0, v.useState)(!1), [g, _] = (0, v.useState)(""), [y, b] = (0, v.useState)(0), [x, S] = (0, v.useState)(!1), [C, w] = (0, v.useState)(""), [T, E] = (0, v.useState)(""), [D, O] = (0, v.useState)(""), [k, A] = (0, v.useState)("day"), [j, M] = (0, v.useState)(() => r.businessDate || ""), [N, P] = (0, v.useState)(null), [F, ee] = (0, v.useState)(!1), [I, L] = (0, v.useState)(!1);
 	(0, v.useEffect)(() => {
-		!A && r.businessDate && j(r.businessDate);
-	}, [r.businessDate, A]);
-	let te = (0, v.useCallback)(async (e = O, t = A) => {
-		F(!0);
+		!j && r.businessDate && M(r.businessDate);
+	}, [r.businessDate, j]);
+	let te = (0, v.useCallback)(async (e = k, t = j) => {
+		ee(!0);
 		try {
 			let n = await Gv.getReport({
 				period: e,
 				date: t
 			});
-			n && N(n);
+			n && P(n);
 		} catch (e) {
-			o("Error al cargar reporte", e.message, "red");
+			s("Error al cargar reporte", e.message, "red");
 		} finally {
-			F(!1);
+			ee(!1);
 		}
 	}, [
-		O,
-		A,
-		o
+		k,
+		j,
+		s
 	]);
 	(0, v.useEffect)(() => {
-		l === "reportes" && !M && !P && te(O, A);
+		u === "reportes" && !N && !F && te(k, j);
 	}, [
-		l,
-		M,
-		P,
+		u,
+		N,
+		F,
 		te,
-		O,
-		A
+		k,
+		j
 	]);
-	let ne = t?.movements || e.caja?.movements || [], re = 0, L = 0, ie = 0;
+	let ne = t?.movements || e.caja?.movements || [], re = 0, ie = 0, ae = 0;
 	ne.forEach((e) => {
-		e.type === "EGRESO" ? ie += Math.abs(e.amount) : e.type === "VENTA" && (e.method === "Efectivo" ? re += e.amount : L += e.amount);
+		e.type === "EGRESO" ? ae += Math.abs(e.amount) : e.type === "VENTA" && (e.method === "Efectivo" ? re += e.amount : ie += e.amount);
 	});
-	let ae = Number(t?.opening ?? e.caja?.opening ?? 0), oe = ae + re - ie, R = !t && n && n.businessDate === r.businessDate, se = async () => {
-		I(!0);
+	let oe = Number(t?.opening ?? e.caja?.opening ?? 0), R = oe + re - ae, se = !t && n && n.businessDate === r.businessDate, ce = async () => {
+		L(!0);
 		try {
-			await Gv.openShift(Number(d) || 0), await i({ force: !0 }), s("action-success"), o("Caja actualizada", t ? "Dinero inicial actualizado." : "Caja abierta para hoy.", "teal");
+			await Gv.openShift(Number(f) || 0), a(), c("action-success"), s("Caja actualizada", t ? "Dinero inicial actualizado." : "Caja abierta para hoy.", "teal");
 		} catch (e) {
-			s("error"), o("Error en caja", e.message, "red");
+			c("error"), s("Error en caja", e.message, "red");
 		} finally {
-			I(!1);
+			L(!1);
 		}
-	}, ce = async () => {
-		I(!0);
+	}, le = async () => {
+		L(!0);
 		try {
-			await Gv.reopenShift(), await i({ force: !0 }), s("action-success"), o("Caja reabierta", "La caja de hoy vuelve a estar abierta.", "teal");
+			await Gv.reopenShift(), a(), c("action-success"), s("Caja reabierta", "La caja de hoy vuelve a estar abierta.", "teal");
 		} catch (e) {
-			s("error"), o("Error", e.message, "red");
+			c("error"), s("Error", e.message, "red");
 		} finally {
-			I(!1);
+			L(!1);
 		}
-	}, le = r.cartaMode || "auto", ue = !!r.acceptingOrders, de = async (e) => {
-		I(!0);
+	}, ue = r.cartaMode || "auto", de = !!r.acceptingOrders, z = async (e) => {
+		L(!0);
 		try {
-			await Gv.setCartaMode(e), await i({ force: !0 }), s("action-success"), o("Carta digital", e === "open" ? "Carta abierta: los clientes ya pueden pedir." : e === "closed" ? "Carta cerrada: no entran pedidos de clientes." : "La carta vuelve a su horario automático.", "brandGold");
+			await Gv.setCartaMode(e), a(), c("action-success"), s("Carta digital", e === "open" ? "Carta abierta: los clientes ya pueden pedir." : e === "closed" ? "Carta cerrada: no entran pedidos de clientes." : "La carta vuelve a su horario automático.", "brandGold");
 		} catch (e) {
-			s("error"), o("Error", e.message, "red");
+			c("error"), s("Error", e.message, "red");
 		} finally {
-			I(!1);
-		}
-	}, z = async (e) => {
-		e.preventDefault(), I(!0);
-		try {
-			await Gv.addExpense({
-				desc: h.trim(),
-				amount: Number(_) || 0
-			}), await i({ force: !0 }), s("action-success"), o("Gasto registrado", `Se descontó ${L4(Number(_) || 0)} de caja.`, "teal"), m(!1), g(""), y(0);
-		} catch (e) {
-			s("error"), o("No se pudo registrar", e.message, "red");
-		} finally {
-			I(!1);
+			L(!1);
 		}
 	}, fe = async (e) => {
-		e.preventDefault(), I(!0);
+		e.preventDefault(), L(!0);
+		try {
+			await Gv.addExpense({
+				desc: g.trim(),
+				amount: Number(y) || 0
+			}), a(), c("action-success"), s("Gasto registrado", `Se descontó ${L4(Number(y) || 0)} de caja.`, "teal"), h(!1), _(""), b(0);
+		} catch (e) {
+			c("error"), s("No se pudo registrar", e.message, "red");
+		} finally {
+			L(!1);
+		}
+	}, pe = async (e) => {
+		e.preventDefault(), L(!0);
 		try {
 			await Gv.closeShift({
-				countedCash: S === "" ? null : Number(S),
-				notes: w.trim()
-			}), await i({ force: !0 }), s("action-success"), o("Caja cerrada", "Se guardó el corte del día.", "teal"), x(!1), C(""), T(""), N(null);
+				countedCash: C === "" ? null : Number(C),
+				notes: T.trim()
+			}), a(), c("action-success"), s("Caja cerrada", "Se guardó el corte del día.", "teal"), S(!1), w(""), E(""), P(null);
 		} catch (e) {
-			s("error"), o("Error al cerrar caja", e.message, "red");
+			c("error"), s("Error al cerrar caja", e.message, "red");
 		} finally {
-			I(!1);
+			L(!1);
 		}
-	}, pe = (0, v.useMemo)(() => {
-		let t = E.trim().toLocaleLowerCase("es");
+	}, B = (0, v.useMemo)(() => {
+		let t = D.trim().toLocaleLowerCase("es");
 		return (e.boletas || []).filter((e) => !t || [
 			e.boletaNum,
 			e.code,
 			e.customer,
 			e.paymentMethod
 		].some((e) => String(e || "").toLocaleLowerCase("es").includes(t)));
-	}, [e.boletas, E]), B = (t) => {
-		let n = (e.orders || []).find((e) => e.id === t.orderId) || M?.orders?.find((e) => e.id === t.orderId) || {
+	}, [e.boletas, D]), me = (t) => {
+		let n = (e.orders || []).find((e) => e.id === t.orderId) || N?.orders?.find((e) => e.id === t.orderId) || {
 			id: t.orderId,
 			code: t.code,
 			boletaNum: t.boletaNum,
@@ -59353,10 +59369,10 @@ function Lde() {
 			table: "Mesa",
 			items: []
 		};
-		a(n);
-	}, me = () => {
-		if (!M) return;
-		let { range: e, shifts: t = [], months: n = [] } = M, r = (e.period === "year" ? [[
+		o(n);
+	}, he = () => {
+		if (!N) return;
+		let { range: e, shifts: t = [], months: n = [] } = N, r = (e.period === "year" ? [[
 			"Mes",
 			"Jornadas",
 			"Efectivo",
@@ -59386,22 +59402,22 @@ function Lde() {
 			(e.cashSales || 0) + (e.digitalSales || 0)
 		])]).map((e) => e.map((e) => `"${String(e ?? "").replaceAll("\"", "\"\"")}"`).join(",")).join("\n"), i = document.createElement("a");
 		i.href = URL.createObjectURL(new Blob([r], { type: "text/csv;charset=utf-8;" })), i.download = `reporte-${e.period}-${e.startDate}.csv`, i.click();
-	}, he = (0, v.useMemo)(() => M ? Fde(M) : null, [M]), ge = (0, v.useMemo)(() => (he?.methodSlices || []).map((e) => ({
+	}, ge = (0, v.useMemo)(() => N ? Fde(N) : null, [N]), _e = (0, v.useMemo)(() => (ge?.methodSlices || []).map((e) => ({
 		name: e.label,
 		value: e.amount,
 		color: e.key === "Efectivo" ? "teal.6" : e.key === "Yape" ? "grape.6" : e.key === "Plin" ? "cyan.6" : e.key === "Rappi" ? "pink.6" : "orange.6"
-	})), [he]), _e = (0, v.useMemo)(() => (he?.channelSlices || []).map((e) => ({
+	})), [ge]), ve = (0, v.useMemo)(() => (ge?.channelSlices || []).map((e) => ({
 		name: `${e.label} (${e.count})`,
 		value: e.amount,
-		color: e.key === "MESA" ? c ? "brandGold.4" : "brandGold.6" : e.key === "DELIVERY" ? "teal.6" : e.key === "RAPPI" ? "pink.6" : "orange.6"
-	})), [he, c]), ve = (0, v.useMemo)(() => he ? O === "day" ? he.hourlyBars.map((e) => ({
+		color: e.key === "MESA" ? l ? "brandGold.4" : "brandGold.6" : e.key === "DELIVERY" ? "teal.6" : e.key === "RAPPI" ? "pink.6" : "orange.6"
+	})), [ge, l]), ye = (0, v.useMemo)(() => ge ? k === "day" ? ge.hourlyBars.map((e) => ({
 		Hora: e.label,
 		Ventas: e.total
-	})) : he.timelineBars.map((e) => ({
+	})) : ge.timelineBars.map((e) => ({
 		Periodo: e.label,
 		Ventas: e.sales,
 		Gastos: e.expenses
-	})) : [], [he, O]);
+	})) : [], [ge, k]);
 	return /* @__PURE__ */ (0, V.jsxs)(n0, {
 		gap: "md",
 		children: [
@@ -59424,8 +59440,8 @@ function Lde() {
 				] })
 			}),
 			/* @__PURE__ */ (0, V.jsxs)(P0, {
-				value: l,
-				onChange: (e) => e && u(e),
+				value: u,
+				onChange: (e) => e && d(e),
 				children: [
 					/* @__PURE__ */ (0, V.jsxs)(P0.List, {
 						className: "pos-scroll-tabs",
@@ -59440,7 +59456,7 @@ function Lde() {
 								leftSection: /* @__PURE__ */ (0, V.jsx)(i4, { size: 16 }),
 								children: [
 									"Tickets de consumo (",
-									pe.length,
+									B.length,
 									")"
 								]
 							}),
@@ -59470,22 +59486,22 @@ function Lde() {
 											style: { flex: "1 1 280px" },
 											children: [
 												/* @__PURE__ */ (0, V.jsx)(km, {
-													color: t ? "teal" : r.open ? R ? "gray" : "orange" : "red",
+													color: t ? "teal" : r.open ? se ? "gray" : "orange" : "red",
 													variant: "light",
 													mb: 6,
-													children: t ? `Caja abierta · ${t.businessDate}` : r.open ? R ? "Caja cerrada hoy" : "Caja cerrada" : r.isSunday ? "Domingo · No laborable" : "Carta pausada hoy"
+													children: t ? `Caja abierta · ${t.businessDate}` : r.open ? se ? "Caja cerrada hoy" : "Caja cerrada" : r.isSunday ? "Domingo · No laborable" : "Carta pausada hoy"
 												}),
 												/* @__PURE__ */ (0, V.jsx)(V0, {
 													order: 4,
-													children: t ? "Turno en curso (Caja abierta)" : R ? `Cierre guardado (${n.businessDate})` : `La caja de hoy aún no está abierta (${r.businessDate || "Hoy"})`
+													children: t ? "Turno en curso (Caja abierta)" : se ? `Cierre guardado (${n.businessDate})` : `La caja de hoy aún no está abierta (${r.businessDate || "Hoy"})`
 												}),
 												/* @__PURE__ */ (0, V.jsx)(K, {
 													size: "xs",
 													c: "dimmed",
 													mt: 4,
-													children: t ? `Empezaste con ${L4(t.opening)} · Debe haber en caja: ${L4(t.expectedCash)} · Corte automático a las 00:00 hrs` : R ? `Debía haber: ${L4(n.expectedCash)}${n.countedCash == null ? "" : ` · Contado: ${L4(n.countedCash)}`}` : r.open ? "Cuenta el efectivo para vuelto, escríbelo en la casilla y pulsa Abrir caja." : "Hoy figura como día cerrado. Si igual vas a atender, escribe el dinero inicial y pulsa Abrir caja."
+													children: t ? `Empezaste con ${L4(t.opening)} · Debe haber en caja: ${L4(t.expectedCash)} · Corte automático a las 00:00 hrs` : se ? `Debía haber: ${L4(n.expectedCash)}${n.countedCash == null ? "" : ` · Contado: ${L4(n.countedCash)}`}` : r.open ? "Cuenta el efectivo para vuelto, escríbelo en la casilla y pulsa Abrir caja." : "Hoy figura como día cerrado. Si igual vas a atender, escribe el dinero inicial y pulsa Abrir caja."
 												}),
-												!R && n && /* @__PURE__ */ (0, V.jsxs)(K, {
+												!se && n && /* @__PURE__ */ (0, V.jsxs)(K, {
 													size: "12px",
 													c: "dimmed",
 													mt: 4,
@@ -59504,7 +59520,7 @@ function Lde() {
 											wrap: "wrap",
 											className: "pos-shift-actions",
 											children: [
-												(t || !R) && /* @__PURE__ */ (0, V.jsxs)(G, {
+												(t || !se) && /* @__PURE__ */ (0, V.jsxs)(G, {
 													align: "flex-end",
 													gap: "xs",
 													wrap: "wrap",
@@ -59519,30 +59535,30 @@ function Lde() {
 															base: "100%",
 															xs: 175
 														},
-														value: d,
-														onChange: (e) => f(e)
+														value: f,
+														onChange: (e) => p(e)
 													}), /* @__PURE__ */ (0, V.jsx)(q, {
 														id: "btn-open-shift",
 														color: t ? "gray" : "teal",
 														variant: t ? "default" : "filled",
 														h: 36,
-														loading: ee,
-														onClick: se,
+														loading: I,
+														onClick: ce,
 														children: t ? "Guardar monto" : "Abrir caja"
 													})]
 												}),
 												t && /* @__PURE__ */ (0, V.jsx)(q, {
 													color: "orange",
 													h: 36,
-													onClick: () => x(!0),
+													onClick: () => S(!0),
 													children: "Cerrar caja y contar dinero"
 												}),
-												R && /* @__PURE__ */ (0, V.jsx)(q, {
+												se && /* @__PURE__ */ (0, V.jsx)(q, {
 													id: "btn-reopen-shift",
 													color: "teal",
 													h: 36,
-													loading: ee,
-													onClick: ce,
+													loading: I,
+													onClick: le,
 													children: "Reabrir Caja"
 												}),
 												/* @__PURE__ */ (0, V.jsxs)(W, {
@@ -59558,10 +59574,10 @@ function Lde() {
 															/* @__PURE__ */ (0, V.jsx)(K, {
 																span: !0,
 																inherit: !0,
-																c: ue ? "teal.7" : "red.7",
-																children: ue ? "abierta" : "cerrada"
+																c: de ? "teal.7" : "red.7",
+																children: de ? "abierta" : "cerrada"
 															}),
-															le === "auto" ? " · horario automático" : " · a mano, solo hoy"
+															ue === "auto" ? " · horario automático" : " · a mano, solo hoy"
 														]
 													}), /* @__PURE__ */ (0, V.jsxs)(G, {
 														gap: "xs",
@@ -59569,17 +59585,17 @@ function Lde() {
 														children: [/* @__PURE__ */ (0, V.jsx)(q, {
 															id: "btn-carta-toggle",
 															variant: "filled",
-															color: ue ? "red" : "teal",
+															color: de ? "red" : "teal",
 															size: "sm",
-															loading: ee,
-															onClick: () => de(ue ? "closed" : "open"),
-															children: ue ? "Cerrar carta" : "Abrir carta"
-														}), le !== "auto" && /* @__PURE__ */ (0, V.jsx)(q, {
+															loading: I,
+															onClick: () => z(de ? "closed" : "open"),
+															children: de ? "Cerrar carta" : "Abrir carta"
+														}), ue !== "auto" && /* @__PURE__ */ (0, V.jsx)(q, {
 															id: "btn-carta-auto",
 															variant: "default",
 															size: "sm",
-															loading: ee,
-															onClick: () => de("auto"),
+															loading: I,
+															onClick: () => z("auto"),
 															children: "Volver al horario"
 														})]
 													})]
@@ -59600,7 +59616,7 @@ function Lde() {
 									children: [
 										/* @__PURE__ */ (0, V.jsx)(_6, {
 											label: "Dinero inicial",
-											value: L4(ae),
+											value: L4(oe),
 											hint: "Con lo que abriste hoy",
 											icon: V2,
 											iconColor: "gray"
@@ -59616,7 +59632,7 @@ function Lde() {
 										}),
 										/* @__PURE__ */ (0, V.jsx)(_6, {
 											label: "Digital y Rappi",
-											value: L4(L),
+											value: L4(ie),
 											hint: "Yape, Plin, Tarjeta y Rappi",
 											icon: Xee,
 											iconColor: "gray"
@@ -59660,7 +59676,7 @@ function Lde() {
 													fw: 800,
 													lh: 1.08,
 													className: "pos-num pos-cash-expected-value",
-													children: L4(oe)
+													children: L4(R)
 												}),
 												/* @__PURE__ */ (0, V.jsx)(K, {
 													size: "xs",
@@ -59700,7 +59716,7 @@ function Lde() {
 											color: "red",
 											variant: "light",
 											leftSection: /* @__PURE__ */ (0, V.jsx)(X2, { size: 16 }),
-											onClick: () => m(!0),
+											onClick: () => h(!0),
 											children: "Registrar gasto / salida"
 										})]
 									}), ne.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
@@ -59825,21 +59841,21 @@ function Lde() {
 								})] }), (e.boletas || []).length > 0 && /* @__PURE__ */ (0, V.jsx)(F0, {
 									leftSection: /* @__PURE__ */ (0, V.jsx)(o4, { size: 16 }),
 									placeholder: "Buscar ticket, código o cliente...",
-									value: E,
-									onChange: (e) => D(e.currentTarget.value),
+									value: D,
+									onChange: (e) => O(e.currentTarget.value),
 									w: {
 										base: "100%",
 										sm: 260
 									}
 								})]
-							}), pe.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
+							}), B.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
 								icon: i4,
 								title: "Sin tickets de consumo",
 								description: "Aún no se emitieron tickets en este turno o no coinciden con la búsqueda."
 							}) : /* @__PURE__ */ (0, V.jsx)(n0, {
 								gap: "xs",
 								className: "pos-well",
-								children: pe.map((e) => /* @__PURE__ */ (0, V.jsx)(Gc, {
+								children: B.map((e) => /* @__PURE__ */ (0, V.jsx)(Gc, {
 									p: "sm",
 									withBorder: !0,
 									className: "pos-order-item-card",
@@ -59896,7 +59912,7 @@ function Lde() {
 												size: "sm",
 												variant: "default",
 												leftSection: /* @__PURE__ */ (0, V.jsx)(n4, { size: 15 }),
-												onClick: () => B(e),
+												onClick: () => me(e),
 												children: "Imprimir"
 											})]
 										})]
@@ -59921,15 +59937,15 @@ function Lde() {
 								}), /* @__PURE__ */ (0, V.jsx)(K, {
 									size: "xs",
 									c: "dimmed",
-									children: M ? `${M.range.startDate}${M.range.endDate === M.range.startDate ? "" : ` al ${M.range.endDate}`}` : "Consulta historial y analítica del negocio."
+									children: N ? `${N.range.startDate}${N.range.endDate === N.range.startDate ? "" : ` al ${N.range.endDate}`}` : "Consulta historial y analítica del negocio."
 								})] }), /* @__PURE__ */ (0, V.jsxs)(G, {
 									gap: "xs",
 									wrap: "wrap",
 									children: [
 										/* @__PURE__ */ (0, V.jsx)(V1, {
-											value: O,
+											value: k,
 											onChange: (e) => {
-												k(e), te(e, A);
+												A(e), te(e, j);
 											},
 											data: [
 												{
@@ -59952,22 +59968,22 @@ function Lde() {
 										}),
 										/* @__PURE__ */ (0, V.jsx)(F0, {
 											type: "date",
-											value: A,
+											value: j,
 											onChange: (e) => {
 												let t = e.currentTarget.value;
-												j(t), te(O, t);
+												M(t), te(k, t);
 											}
 										}),
 										/* @__PURE__ */ (0, V.jsx)(q, {
 											variant: "default",
 											leftSection: /* @__PURE__ */ (0, V.jsx)(W2, { size: 16 }),
-											onClick: me,
-											disabled: !M,
+											onClick: he,
+											disabled: !N,
 											children: "Exportar CSV"
 										})
 									]
 								})]
-							}) }), M && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
+							}) }), N && /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
 								/* @__PURE__ */ (0, V.jsxs)(Q1, {
 									cols: {
 										base: 2,
@@ -59978,34 +59994,34 @@ function Lde() {
 									children: [
 										/* @__PURE__ */ (0, V.jsx)(_6, {
 											label: "Ventas totales",
-											value: L4(M.summary.totalSales),
+											value: L4(N.summary.totalSales),
 											tone: "accent"
 										}),
 										/* @__PURE__ */ (0, V.jsx)(_6, {
 											label: "Efectivo",
-											value: L4(M.summary.cashSales),
+											value: L4(N.summary.cashSales),
 											valueColor: "teal",
 											tone: "success"
 										}),
 										/* @__PURE__ */ (0, V.jsx)(_6, {
 											label: "Digital",
-											value: L4(M.summary.digitalSales),
+											value: L4(N.summary.digitalSales),
 											valueColor: "brandGold",
 											tone: "accent"
 										}),
 										/* @__PURE__ */ (0, V.jsx)(_6, {
 											label: "Gastos",
-											value: L4(M.summary.expensesTotal),
+											value: L4(N.summary.expensesTotal),
 											valueColor: "red",
 											tone: "error"
 										}),
 										/* @__PURE__ */ (0, V.jsx)(_6, {
 											label: "Flujo neto",
-											value: L4(M.summary.netCashFlow)
+											value: L4(N.summary.netCashFlow)
 										}),
 										/* @__PURE__ */ (0, V.jsx)(_6, {
 											label: "Tickets · Prom.",
-											value: `${M.summary.boletasCount} · ${L4(M.summary.ticketAvg)}`
+											value: `${N.summary.boletasCount} · ${L4(N.summary.ticketAvg)}`
 										})
 									]
 								}),
@@ -60030,23 +60046,23 @@ function Lde() {
 													mb: "md",
 													children: "Distribución entre Efectivo, Yape, Plin, Tarjeta y Rappi"
 												}),
-												ge.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, { title: "Sin cobros en este periodo" }) : /* @__PURE__ */ (0, V.jsxs)(G, {
+												_e.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, { title: "Sin cobros en este periodo" }) : /* @__PURE__ */ (0, V.jsxs)(G, {
 													align: "center",
 													gap: "lg",
 													wrap: "wrap",
 													children: [/* @__PURE__ */ (0, V.jsx)(J$, {
-														data: ge,
+														data: _e,
 														size: 160,
 														thickness: 24,
 														withTooltip: !0,
-														chartLabel: L4(he.methodTotal)
+														chartLabel: L4(ge.methodTotal)
 													}), /* @__PURE__ */ (0, V.jsx)(n0, {
 														gap: 6,
 														style: {
 															flex: 1,
 															minWidth: 160
 														},
-														children: he.methodSlices.map((e) => /* @__PURE__ */ (0, V.jsxs)(G, {
+														children: ge.methodSlices.map((e) => /* @__PURE__ */ (0, V.jsxs)(G, {
 															justify: "space-between",
 															children: [/* @__PURE__ */ (0, V.jsx)(K, {
 																size: "sm",
@@ -60083,23 +60099,23 @@ function Lde() {
 													mb: "md",
 													children: "Canales: En mesa, Delivery y Para llevar"
 												}),
-												_e.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, { title: "Sin pedidos válidos en este periodo" }) : /* @__PURE__ */ (0, V.jsxs)(G, {
+												ve.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, { title: "Sin pedidos válidos en este periodo" }) : /* @__PURE__ */ (0, V.jsxs)(G, {
 													align: "center",
 													gap: "lg",
 													wrap: "wrap",
 													children: [/* @__PURE__ */ (0, V.jsx)(J$, {
-														data: _e,
+														data: ve,
 														size: 160,
 														thickness: 24,
 														withTooltip: !0,
-														chartLabel: L4(he.channelTotal)
+														chartLabel: L4(ge.channelTotal)
 													}), /* @__PURE__ */ (0, V.jsx)(n0, {
 														gap: 6,
 														style: {
 															flex: 1,
 															minWidth: 160
 														},
-														children: he.channelSlices.map((e) => /* @__PURE__ */ (0, V.jsxs)(G, {
+														children: ge.channelSlices.map((e) => /* @__PURE__ */ (0, V.jsxs)(G, {
 															justify: "space-between",
 															children: [/* @__PURE__ */ (0, V.jsxs)(K, {
 																size: "sm",
@@ -60133,21 +60149,21 @@ function Lde() {
 												/* @__PURE__ */ (0, V.jsx)(V0, {
 													order: 5,
 													mb: 2,
-													children: O === "day" ? "Histograma por hora (Hoy)" : "Histograma: Ventas vs Gastos"
+													children: k === "day" ? "Histograma por hora (Hoy)" : "Histograma: Ventas vs Gastos"
 												}),
 												/* @__PURE__ */ (0, V.jsx)(K, {
 													size: "xs",
 													c: "dimmed",
 													mb: "md",
-													children: O === "day" ? "Horas con mayor volumen de pedidos" : "Comparación entre ingresos por ventas y salidas de caja"
+													children: k === "day" ? "Horas con mayor volumen de pedidos" : "Comparación entre ingresos por ventas y salidas de caja"
 												}),
-												ve.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, { title: "Sin movimientos para graficar" }) : /* @__PURE__ */ (0, V.jsx)(G$, {
+												ye.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, { title: "Sin movimientos para graficar" }) : /* @__PURE__ */ (0, V.jsx)(G$, {
 													h: 220,
-													data: ve,
-													dataKey: O === "day" ? "Hora" : "Periodo",
-													series: O === "day" ? [{
+													data: ye,
+													dataKey: k === "day" ? "Hora" : "Periodo",
+													series: k === "day" ? [{
 														name: "Ventas",
-														color: c ? "brandGold.4" : "brandGold.6"
+														color: l ? "brandGold.4" : "brandGold.6"
 													}] : [{
 														name: "Ventas",
 														color: "teal.6"
@@ -60155,7 +60171,7 @@ function Lde() {
 														name: "Gastos",
 														color: "red.6"
 													}],
-													withLegend: O !== "day",
+													withLegend: k !== "day",
 													tickLine: "y"
 												})
 											]
@@ -60174,10 +60190,10 @@ function Lde() {
 													mb: "md",
 													children: "Platos y bebidas con mayor demanda en el periodo"
 												}),
-												he.topProducts.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, { title: "Sin productos vendidos aún" }) : /* @__PURE__ */ (0, V.jsx)(n0, {
+												ge.topProducts.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, { title: "Sin productos vendidos aún" }) : /* @__PURE__ */ (0, V.jsx)(n0, {
 													gap: "sm",
-													children: he.topProducts.map((e, t) => {
-														let n = Math.max(1, ...he.topProducts.map((e) => e.qty));
+													children: ge.topProducts.map((e, t) => {
+														let n = Math.max(1, ...ge.topProducts.map((e) => e.qty));
 														return /* @__PURE__ */ (0, V.jsxs)(W, { children: [/* @__PURE__ */ (0, V.jsxs)(G, {
 															justify: "space-between",
 															mb: 4,
@@ -60223,14 +60239,14 @@ function Lde() {
 											children: [/* @__PURE__ */ (0, V.jsxs)(V0, {
 												order: 5,
 												mb: "sm",
-												children: ["Detalle de ", O === "year" ? "meses" : "jornadas"]
+												children: ["Detalle de ", k === "year" ? "meses" : "jornadas"]
 											}), /* @__PURE__ */ (0, V.jsx)(J.ScrollContainer, {
 												minWidth: 480,
 												children: /* @__PURE__ */ (0, V.jsxs)(J, {
 													highlightOnHover: !0,
 													children: [/* @__PURE__ */ (0, V.jsx)(J.Thead, { children: /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
-														/* @__PURE__ */ (0, V.jsx)(J.Th, { children: O === "year" ? "Mes" : "Fecha" }),
-														/* @__PURE__ */ (0, V.jsx)(J.Th, { children: O === "year" ? "Días" : "Estado" }),
+														/* @__PURE__ */ (0, V.jsx)(J.Th, { children: k === "year" ? "Mes" : "Fecha" }),
+														/* @__PURE__ */ (0, V.jsx)(J.Th, { children: k === "year" ? "Días" : "Estado" }),
 														/* @__PURE__ */ (0, V.jsx)(J.Th, {
 															ta: "right",
 															children: "Efectivo"
@@ -60247,7 +60263,7 @@ function Lde() {
 															ta: "right",
 															children: "Total"
 														})
-													] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: (O === "year" ? M.months || [] : M.shifts || []).map((e) => /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
+													] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: (k === "year" ? N.months || [] : N.shifts || []).map((e) => /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
 														/* @__PURE__ */ (0, V.jsx)(J.Td, {
 															className: "pos-mono",
 															fw: 700,
@@ -60296,7 +60312,7 @@ function Lde() {
 												mb: "sm",
 												children: [
 													"Boletas del periodo (",
-													M.boletas?.length || 0,
+													N.boletas?.length || 0,
 													")"
 												]
 											}), /* @__PURE__ */ (0, V.jsx)(n0, {
@@ -60304,7 +60320,7 @@ function Lde() {
 												mah: 320,
 												className: "pos-well",
 												style: { overflowY: "auto" },
-												children: (M.boletas || []).map((e) => /* @__PURE__ */ (0, V.jsx)(Gc, {
+												children: (N.boletas || []).map((e) => /* @__PURE__ */ (0, V.jsx)(Gc, {
 													p: "xs",
 													className: "pos-order-item-card",
 													"data-tone": "accent",
@@ -60351,7 +60367,7 @@ function Lde() {
 															}), /* @__PURE__ */ (0, V.jsx)(q, {
 																size: "xs",
 																variant: "default",
-																onClick: () => B(e),
+																onClick: () => me(e),
 																children: "Ver"
 															})]
 														})]
@@ -60367,12 +60383,12 @@ function Lde() {
 				]
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: p,
-				onClose: () => m(!1),
+				opened: m,
+				onClose: () => h(!1),
 				title: "Registrar gasto o salida de caja",
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
-					onSubmit: z,
+					onSubmit: fe,
 					children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 						gap: "sm",
 						children: [
@@ -60380,8 +60396,8 @@ function Lde() {
 								label: "¿En qué se gastó?",
 								required: !0,
 								placeholder: "Ej. Compra de hielo, pasaje delivery",
-								value: h,
-								onChange: (e) => g(e.currentTarget.value)
+								value: g,
+								onChange: (e) => _(e.currentTarget.value)
 							}),
 							/* @__PURE__ */ (0, V.jsx)(c1, {
 								label: "Monto retirado (S/)",
@@ -60389,20 +60405,20 @@ function Lde() {
 								min: .5,
 								max: 1e5,
 								decimalScale: 2,
-								value: _,
-								onChange: (e) => y(e)
+								value: y,
+								onChange: (e) => b(e)
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
 								mt: "xs",
 								children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
-									onClick: () => m(!1),
+									onClick: () => h(!1),
 									children: "Cancelar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									type: "submit",
 									color: "red",
-									loading: ee,
+									loading: I,
 									children: "Registrar salida"
 								})]
 							})
@@ -60411,12 +60427,12 @@ function Lde() {
 				})
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: b,
-				onClose: () => x(!1),
+				opened: x,
+				onClose: () => S(!1),
 				title: "Cerrar caja y contar dinero",
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
-					onSubmit: fe,
+					onSubmit: pe,
 					children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 						gap: "sm",
 						children: [
@@ -60431,7 +60447,7 @@ function Lde() {
 								}), /* @__PURE__ */ (0, V.jsx)(V0, {
 									order: 3,
 									className: "pos-num",
-									children: L4(oe)
+									children: L4(R)
 								})]
 							}),
 							/* @__PURE__ */ (0, V.jsx)(c1, {
@@ -60440,26 +60456,26 @@ function Lde() {
 								min: 0,
 								max: 1e6,
 								decimalScale: 2,
-								value: S,
-								onChange: C
+								value: C,
+								onChange: w
 							}),
 							/* @__PURE__ */ (0, V.jsx)(F0, {
 								label: "Observación de cierre (opcional)",
 								placeholder: "Ej. Todo conforme",
-								value: w,
-								onChange: (e) => T(e.currentTarget.value)
+								value: T,
+								onChange: (e) => E(e.currentTarget.value)
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
 								mt: "xs",
 								children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
-									onClick: () => x(!1),
+									onClick: () => S(!1),
 									children: "Cancelar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									type: "submit",
 									color: "orange",
-									loading: ee,
+									loading: I,
 									children: "Confirmar cierre de caja"
 								})]
 							})
@@ -60482,31 +60498,31 @@ var Rde = [
 	"lt"
 ];
 function zde() {
-	let { state: e, catalog: t, syncNow: n, notify: r, triggerCue: i } = h2(), [a, o] = (0, v.useState)(""), [s, c] = (0, v.useState)("ALL"), [l, u] = (0, v.useState)("ALL"), [d, f] = (0, v.useState)("active"), [p, m] = (0, v.useState)(!1), [h, g] = (0, v.useState)(!1), [_, y] = (0, v.useState)({
+	let { state: e, catalog: t, syncNow: n, refreshAfterWrite: r, notify: i, triggerCue: a } = h2(), [o, s] = (0, v.useState)(""), [c, l] = (0, v.useState)("ALL"), [u, d] = (0, v.useState)("ALL"), [f, p] = (0, v.useState)("active"), [m, h] = (0, v.useState)(!1), [g, _] = (0, v.useState)(!1), [y, b] = (0, v.useState)({
 		id: "",
 		name: "",
 		station: "COCINA",
 		unit: "und",
 		minStock: 10,
 		cost: 0
-	}), [b, x] = (0, v.useState)(!1), [S, C] = (0, v.useState)({
+	}), [x, S] = (0, v.useState)(!1), [C, w] = (0, v.useState)({
 		ingredientId: "",
 		type: "ENTRADA",
 		quantity: 1,
 		reason: ""
-	}), [w, T] = (0, v.useState)(!1), [E, D] = (0, v.useState)(""), [O, k] = (0, v.useState)(""), [A, j] = (0, v.useState)(1), M = e.ingredients || [], N = (0, v.useMemo)(() => M.filter((e) => !e.archivedAt), [M]), P = (0, v.useMemo)(() => e3(M, {
-		search: a,
-		station: s,
-		status: l,
-		lifecycle: d
+	}), [T, E] = (0, v.useState)(!1), [D, O] = (0, v.useState)(""), [k, A] = (0, v.useState)(""), [j, M] = (0, v.useState)(1), N = e.ingredients || [], P = (0, v.useMemo)(() => N.filter((e) => !e.archivedAt), [N]), F = (0, v.useMemo)(() => e3(N, {
+		search: o,
+		station: c,
+		status: u,
+		lifecycle: f
 	}), [
-		M,
-		a,
-		s,
-		l,
-		d
-	]), F = N.filter((e) => e.stock <= e.minStock).length, ee = N.reduce((e, t) => e + t.stock * t.cost, 0), I = (e) => {
-		y(e ? {
+		N,
+		o,
+		c,
+		u,
+		f
+	]), ee = P.filter((e) => e.stock <= e.minStock).length, I = P.reduce((e, t) => e + t.stock * t.cost, 0), L = (e) => {
+		b(e ? {
 			id: e.id,
 			name: e.name,
 			station: e.station,
@@ -60520,53 +60536,53 @@ function zde() {
 			unit: "und",
 			minStock: 10,
 			cost: 0
-		}), g(!0);
+		}), _(!0);
 	}, te = async (e) => {
-		e.preventDefault(), m(!0);
+		e.preventDefault(), h(!0);
 		try {
-			await Gv.saveIngredient(_.id || null, {
-				name: _.name.trim(),
-				station: _.station,
-				unit: _.unit,
-				minStock: Number(_.minStock) || 0,
-				cost: Number(_.cost) || 0
-			}), await n({ force: !0 }), i("action-success"), r("Inventario", _.id ? "Insumo actualizado." : "Insumo registrado.", "teal"), g(!1);
+			await Gv.saveIngredient(y.id || null, {
+				name: y.name.trim(),
+				station: y.station,
+				unit: y.unit,
+				minStock: Number(y.minStock) || 0,
+				cost: Number(y.cost) || 0
+			}), r(), a("action-success"), i("Inventario", y.id ? "Insumo actualizado." : "Insumo registrado.", "teal"), _(!1);
 		} catch (e) {
-			i("error"), r("Error en insumo", e.message, "red");
+			a("error"), i("Error en insumo", e.message, "red");
 		} finally {
-			m(!1);
+			h(!1);
 		}
 	}, ne = async (e) => {
-		e.preventDefault(), m(!0);
+		e.preventDefault(), h(!0);
 		try {
 			await Gv.adjustStock({
-				ingredientId: S.ingredientId,
-				type: S.type,
-				quantity: Number(S.quantity),
-				reason: S.reason.trim()
-			}), await n({ force: !0 }), i("action-success"), r("Stock ajustado", "Movimiento guardado en Kardex.", "teal"), x(!1);
+				ingredientId: C.ingredientId,
+				type: C.type,
+				quantity: Number(C.quantity),
+				reason: C.reason.trim()
+			}), r(), a("action-success"), i("Stock ajustado", "Movimiento guardado en Kardex.", "teal"), S(!1);
 		} catch (e) {
-			i("error"), r("Error al ajustar", e.message, "red");
+			a("error"), i("Error al ajustar", e.message, "red");
 		} finally {
-			m(!1);
+			h(!1);
 		}
 	}, re = () => {
-		let e = t.find((e) => !e.retired), n = N[0];
-		D(e?.id || ""), k(n?.id || ""), j(1), T(!0);
-	}, L = async (e) => {
-		e.preventDefault(), m(!0);
+		let e = t.find((e) => !e.retired), n = P[0];
+		O(e?.id || ""), A(n?.id || ""), M(1), E(!0);
+	}, ie = async (e) => {
+		e.preventDefault(), h(!0);
 		try {
 			await Gv.saveRecipeRow({
-				productId: E,
-				ingredientId: O,
-				quantity: Number(A)
-			}), await n({ force: !0 }), i("action-success"), r("Receta guardada", "El descuento de ingrediente se actualizó.", "teal");
+				productId: D,
+				ingredientId: k,
+				quantity: Number(j)
+			}), r(), a("action-success"), i("Receta guardada", "El descuento de ingrediente se actualizó.", "teal");
 		} catch (e) {
-			i("error"), r("Error en receta", e.message, "red");
+			a("error"), i("Error en receta", e.message, "red");
 		} finally {
-			m(!1);
+			h(!1);
 		}
-	}, ie = t.find((e) => e.id === E), ae = e.recipeQuantities?.[E] || {};
+	}, ae = t.find((e) => e.id === D), oe = e.recipeQuantities?.[D] || {};
 	return /* @__PURE__ */ (0, V.jsxs)(n0, {
 		gap: "md",
 		children: [
@@ -60586,28 +60602,28 @@ function zde() {
 						variant: "default",
 						size: "sm",
 						leftSection: /* @__PURE__ */ (0, V.jsx)($2, { size: 16 }),
-						onClick: () => I(null),
+						onClick: () => L(null),
 						children: "Nuevo insumo"
 					}),
 					/* @__PURE__ */ (0, V.jsx)(q, {
 						variant: "default",
 						size: "sm",
 						leftSection: /* @__PURE__ */ (0, V.jsx)(L2, { size: 16 }),
-						disabled: N.length === 0,
+						disabled: P.length === 0,
 						onClick: re,
 						children: "Recetas por plato"
 					}),
 					/* @__PURE__ */ (0, V.jsx)(q, {
 						size: "sm",
 						leftSection: /* @__PURE__ */ (0, V.jsx)(y2, { size: 16 }),
-						disabled: N.length === 0,
+						disabled: P.length === 0,
 						onClick: () => {
-							C({
-								ingredientId: N[0]?.id || "",
+							w({
+								ingredientId: P[0]?.id || "",
 								type: "ENTRADA",
 								quantity: 1,
 								reason: ""
-							}), x(!0);
+							}), S(!0);
 						},
 						children: "Ajustar stock"
 					})
@@ -60626,7 +60642,7 @@ function zde() {
 						},
 						children: /* @__PURE__ */ (0, V.jsx)(_6, {
 							label: "Insumos registrados",
-							value: N.length,
+							value: P.length,
 							hint: "Activos en almacén",
 							icon: $2,
 							iconColor: "gray"
@@ -60639,12 +60655,12 @@ function zde() {
 						},
 						children: /* @__PURE__ */ (0, V.jsx)(_6, {
 							label: "Stock bajo / falta",
-							value: F,
-							valueColor: F > 0 ? "orange" : "teal",
-							hint: F > 0 ? "Requieren reposición" : "Todo en nivel óptimo",
+							value: ee,
+							valueColor: ee > 0 ? "orange" : "teal",
+							hint: ee > 0 ? "Requieren reposición" : "Todo en nivel óptimo",
 							icon: x2,
-							iconColor: F > 0 ? "orange" : "teal",
-							tone: F > 0 ? "warning" : "success"
+							iconColor: ee > 0 ? "orange" : "teal",
+							tone: ee > 0 ? "warning" : "success"
 						})
 					}),
 					/* @__PURE__ */ (0, V.jsx)(Wh.Col, {
@@ -60654,12 +60670,12 @@ function zde() {
 						},
 						children: /* @__PURE__ */ (0, V.jsx)(_6, {
 							label: "Valor total del almacén",
-							value: L4(ee),
-							valueColor: ee < 0 ? "red" : "teal",
-							hint: ee < 0 ? "Regularizar stock negativo" : "Valorizado a costo unitario",
+							value: L4(I),
+							valueColor: I < 0 ? "red" : "teal",
+							hint: I < 0 ? "Regularizar stock negativo" : "Valorizado a costo unitario",
 							icon: V2,
-							iconColor: ee < 0 ? "red" : "teal",
-							tone: ee < 0 ? "error" : "success"
+							iconColor: I < 0 ? "red" : "teal",
+							tone: I < 0 ? "error" : "success"
 						})
 					})
 				]
@@ -60671,8 +60687,8 @@ function zde() {
 					/* @__PURE__ */ (0, V.jsx)(F0, {
 						leftSection: /* @__PURE__ */ (0, V.jsx)(o4, { size: 16 }),
 						placeholder: "Buscar insumo o código...",
-						value: a,
-						onChange: (e) => o(e.currentTarget.value),
+						value: o,
+						onChange: (e) => s(e.currentTarget.value),
 						w: {
 							base: "100%",
 							sm: 220
@@ -60684,8 +60700,8 @@ function zde() {
 							xs: "48%",
 							sm: 165
 						},
-						value: s,
-						onChange: (e) => c(e || "ALL"),
+						value: c,
+						onChange: (e) => l(e || "ALL"),
 						data: [
 							{
 								label: "Todas estaciones",
@@ -60707,8 +60723,8 @@ function zde() {
 							xs: "48%",
 							sm: 160
 						},
-						value: l,
-						onChange: (e) => u(e || "ALL"),
+						value: u,
+						onChange: (e) => d(e || "ALL"),
 						data: [
 							{
 								label: "Todos estados",
@@ -60734,8 +60750,8 @@ function zde() {
 							xs: "100%",
 							sm: 145
 						},
-						value: d,
-						onChange: (e) => f(e || "active"),
+						value: f,
+						onChange: (e) => p(e || "active"),
 						data: [
 							{
 								label: "Activos",
@@ -60755,7 +60771,7 @@ function zde() {
 			}) }),
 			/* @__PURE__ */ (0, V.jsx)(Wm, {
 				p: "md",
-				children: P.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
+				children: F.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
 					icon: $2,
 					title: "Sin insumos para mostrar",
 					description: "No hay insumos que coincidan con el filtro aplicado."
@@ -60763,8 +60779,8 @@ function zde() {
 					hiddenFrom: "sm",
 					gap: "xs",
 					className: "pos-well",
-					children: P.map((e) => {
-						let t = $4(e), i = t.tone === "error" ? "red" : t.tone === "warning" ? "orange" : "teal", a = e.archivedAt ? "neutral" : t.tone === "error" ? "error" : t.tone === "warning" ? "warning" : "success";
+					children: F.map((e) => {
+						let t = $4(e), n = t.tone === "error" ? "red" : t.tone === "warning" ? "orange" : "teal", a = e.archivedAt ? "neutral" : t.tone === "error" ? "error" : t.tone === "warning" ? "warning" : "success";
 						return /* @__PURE__ */ (0, V.jsxs)(Gc, {
 							p: "sm",
 							withBorder: !0,
@@ -60808,7 +60824,7 @@ function zde() {
 										children: [/* @__PURE__ */ (0, V.jsxs)(K, {
 											size: "md",
 											fw: 800,
-											c: e.stock <= e.minStock ? i : void 0,
+											c: e.stock <= e.minStock ? n : void 0,
 											className: "pos-num",
 											children: [
 												e.stock,
@@ -60838,7 +60854,7 @@ function zde() {
 										size: "sm",
 										children: "Archivado"
 									}) : /* @__PURE__ */ (0, V.jsx)(km, {
-										color: i,
+										color: n,
 										variant: "light",
 										size: "sm",
 										children: t.label
@@ -60848,14 +60864,14 @@ function zde() {
 											size: "xs",
 											variant: "default",
 											onClick: async () => {
-												await Gv.restoreIngredient(e.id), await n({ force: !0 });
+												await Gv.restoreIngredient(e.id), r();
 											},
 											children: "Restaurar"
 										}) : /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(q, {
 											size: "xs",
 											variant: "default",
 											leftSection: /* @__PURE__ */ (0, V.jsx)(e4, { size: 14 }),
-											onClick: () => I(e),
+											onClick: () => L(e),
 											children: "Editar"
 										}), /* @__PURE__ */ (0, V.jsx)(q, {
 											size: "xs",
@@ -60863,9 +60879,9 @@ function zde() {
 											color: "red",
 											onClick: async () => {
 												try {
-													await Gv.archiveIngredient(e.id), await n({ force: !0 });
+													await Gv.archiveIngredient(e.id), r();
 												} catch (e) {
-													r("No se puede archivar", e.message, "red");
+													i("No se puede archivar", e.message, "red");
 												}
 											},
 											children: "Archivar"
@@ -60905,8 +60921,8 @@ function zde() {
 									ta: "right",
 									children: "Acciones"
 								})
-							] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: P.map((e) => {
-								let t = $4(e), i = t.tone === "error" ? "red" : t.tone === "warning" ? "orange" : "teal";
+							] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: F.map((e) => {
+								let t = $4(e), n = t.tone === "error" ? "red" : t.tone === "warning" ? "orange" : "teal";
 								return /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
 									/* @__PURE__ */ (0, V.jsx)(J.Td, {
 										className: "pos-mono",
@@ -60924,7 +60940,7 @@ function zde() {
 									/* @__PURE__ */ (0, V.jsxs)(J.Td, {
 										ta: "right",
 										fw: 700,
-										c: e.stock <= e.minStock ? i : void 0,
+										c: e.stock <= e.minStock ? n : void 0,
 										className: "pos-num",
 										children: [
 											e.stock,
@@ -60953,7 +60969,7 @@ function zde() {
 											color: "gray",
 											children: "Archivado"
 										}) : /* @__PURE__ */ (0, V.jsx)(km, {
-											color: i,
+											color: n,
 											variant: "light",
 											children: t.label
 										})
@@ -60967,14 +60983,14 @@ function zde() {
 												size: "xs",
 												variant: "default",
 												onClick: async () => {
-													await Gv.restoreIngredient(e.id), await n({ force: !0 });
+													await Gv.restoreIngredient(e.id), r();
 												},
 												children: "Restaurar"
 											}) : /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(q, {
 												size: "xs",
 												variant: "default",
 												leftSection: /* @__PURE__ */ (0, V.jsx)(e4, { size: 14 }),
-												onClick: () => I(e),
+												onClick: () => L(e),
 												children: "Editar"
 											}), /* @__PURE__ */ (0, V.jsx)(q, {
 												size: "xs",
@@ -60982,9 +60998,9 @@ function zde() {
 												color: "red",
 												onClick: async () => {
 													try {
-														await Gv.archiveIngredient(e.id), await n({ force: !0 });
+														await Gv.archiveIngredient(e.id), r();
 													} catch (e) {
-														r("No se puede archivar", e.message, "red");
+														i("No se puede archivar", e.message, "red");
 													}
 												},
 												children: "Archivar"
@@ -60998,9 +61014,9 @@ function zde() {
 				})] })
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: h,
-				onClose: () => g(!1),
-				title: _.id ? "Editar insumo" : "Nuevo insumo",
+				opened: g,
+				onClose: () => _(!1),
+				title: y.id ? "Editar insumo" : "Nuevo insumo",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
 					onSubmit: te,
 					children: /* @__PURE__ */ (0, V.jsxs)(n0, {
@@ -61009,10 +61025,10 @@ function zde() {
 							/* @__PURE__ */ (0, V.jsx)(F0, {
 								label: "Nombre del insumo",
 								required: !0,
-								value: _.name,
+								value: y.name,
 								onChange: (e) => {
 									let t = e.currentTarget.value;
-									y((e) => ({
+									b((e) => ({
 										...e,
 										name: t
 									}));
@@ -61021,8 +61037,8 @@ function zde() {
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								grow: !0,
 								children: [/* @__PURE__ */ (0, V.jsx)(V1, {
-									value: _.station,
-									onChange: (e) => y((t) => ({
+									value: y.station,
+									onChange: (e) => b((t) => ({
 										...t,
 										station: e
 									})),
@@ -61036,8 +61052,8 @@ function zde() {
 								}), /* @__PURE__ */ (0, V.jsx)(U1, {
 									label: "Unidad",
 									data: Rde,
-									value: _.unit,
-									onChange: (e) => e && y((t) => ({
+									value: y.unit,
+									onChange: (e) => e && b((t) => ({
 										...t,
 										unit: e
 									})),
@@ -61050,8 +61066,8 @@ function zde() {
 									label: "Stock mínimo",
 									min: 0,
 									decimalScale: 2,
-									value: _.minStock,
-									onChange: (e) => y((t) => ({
+									value: y.minStock,
+									onChange: (e) => b((t) => ({
 										...t,
 										minStock: e
 									}))
@@ -61059,8 +61075,8 @@ function zde() {
 									label: "Costo unitario (S/)",
 									min: 0,
 									decimalScale: 2,
-									value: _.cost,
-									onChange: (e) => y((t) => ({
+									value: y.cost,
+									onChange: (e) => b((t) => ({
 										...t,
 										cost: e
 									}))
@@ -61071,11 +61087,11 @@ function zde() {
 								mt: "xs",
 								children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
-									onClick: () => g(!1),
+									onClick: () => _(!1),
 									children: "Cancelar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									type: "submit",
-									loading: p,
+									loading: m,
 									children: "Guardar"
 								})]
 							})
@@ -61084,8 +61100,8 @@ function zde() {
 				})
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: b,
-				onClose: () => x(!1),
+				opened: x,
+				onClose: () => S(!1),
 				title: "Ajustar stock manual",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
 					onSubmit: ne,
@@ -61094,12 +61110,12 @@ function zde() {
 						children: [
 							/* @__PURE__ */ (0, V.jsx)(U1, {
 								label: "Insumo",
-								data: N.map((e) => ({
+								data: P.map((e) => ({
 									value: e.id,
 									label: `${e.name} (${e.stock} ${e.unit})`
 								})),
-								value: S.ingredientId,
-								onChange: (e) => e && C((t) => ({
+								value: C.ingredientId,
+								onChange: (e) => e && w((t) => ({
 									...t,
 									ingredientId: e
 								})),
@@ -61126,8 +61142,8 @@ function zde() {
 										value: "CONTEO"
 									}
 								],
-								value: S.type,
-								onChange: (e) => e && C((t) => ({
+								value: C.type,
+								onChange: (e) => e && w((t) => ({
 									...t,
 									type: e
 								})),
@@ -61137,8 +61153,8 @@ function zde() {
 								label: "Cantidad",
 								min: 0,
 								decimalScale: 3,
-								value: S.quantity,
-								onChange: (e) => C((t) => ({
+								value: C.quantity,
+								onChange: (e) => w((t) => ({
 									...t,
 									quantity: e
 								}))
@@ -61147,10 +61163,10 @@ function zde() {
 								label: "Motivo",
 								required: !0,
 								placeholder: "Ej. Inventario semanal",
-								value: S.reason,
+								value: C.reason,
 								onChange: (e) => {
 									let t = e.currentTarget.value;
-									C((e) => ({
+									w((e) => ({
 										...e,
 										reason: t
 									}));
@@ -61161,11 +61177,11 @@ function zde() {
 								mt: "xs",
 								children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
-									onClick: () => x(!1),
+									onClick: () => S(!1),
 									children: "Cancelar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									type: "submit",
-									loading: p,
+									loading: m,
 									children: "Aplicar ajuste"
 								})]
 							})
@@ -61174,11 +61190,11 @@ function zde() {
 				})
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: w,
-				onClose: () => T(!1),
+				opened: T,
+				onClose: () => E(!1),
 				title: "Recetas por plato",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
-					onSubmit: L,
+					onSubmit: ie,
 					children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 						gap: "sm",
 						children: [
@@ -61188,12 +61204,12 @@ function zde() {
 									value: e.id,
 									label: e.name
 								})),
-								value: E,
-								onChange: (e) => e && D(e),
+								value: D,
+								onChange: (e) => e && O(e),
 								searchable: !0,
 								allowDeselect: !1
 							}),
-							ie && /* @__PURE__ */ (0, V.jsxs)(Gc, {
+							ae && /* @__PURE__ */ (0, V.jsxs)(Gc, {
 								p: "xs",
 								className: "pos-surface-subtle",
 								withBorder: !0,
@@ -61203,11 +61219,11 @@ function zde() {
 									mb: 4,
 									children: [
 										"Insumos actuales de ",
-										ie.name,
+										ae.name,
 										":"
 									]
-								}), (ie.recipe || []).map((e) => {
-									let t = M.find((t) => t.id === e.id), n = ae[e.id] ?? e.qty;
+								}), (ae.recipe || []).map((e) => {
+									let t = N.find((t) => t.id === e.id), n = oe[e.id] ?? e.qty;
 									return /* @__PURE__ */ (0, V.jsxs)(K, {
 										size: "xs",
 										children: [
@@ -61223,12 +61239,12 @@ function zde() {
 							}),
 							/* @__PURE__ */ (0, V.jsx)(U1, {
 								label: "Insumo a modificar / agregar",
-								data: N.map((e) => ({
+								data: P.map((e) => ({
 									value: e.id,
 									label: `${e.name} (${e.unit})`
 								})),
-								value: O,
-								onChange: (e) => e && k(e),
+								value: k,
+								onChange: (e) => e && A(e),
 								searchable: !0,
 								allowDeselect: !1
 							}),
@@ -61236,19 +61252,19 @@ function zde() {
 								label: "Cantidad por plato (0 para quitar)",
 								min: 0,
 								decimalScale: 3,
-								value: A,
-								onChange: (e) => j(e)
+								value: j,
+								onChange: (e) => M(e)
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
 								mt: "xs",
 								children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
-									onClick: () => T(!1),
+									onClick: () => E(!1),
 									children: "Cerrar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									type: "submit",
-									loading: p,
+									loading: m,
 									leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 16 }),
 									children: "Guardar receta"
 								})]
@@ -61265,18 +61281,18 @@ function Y$(e, t) {
 	return e == null ? "—" : t ? `${e} ${t}` : String(e);
 }
 function Bde() {
-	let { state: e, syncNow: t, notify: n, triggerCue: r } = h2(), [i, a] = (0, v.useState)(""), [o, s] = (0, v.useState)("ALL"), [c, l] = (0, v.useState)("ALL"), [u, d] = (0, v.useState)(""), [f, p] = (0, v.useState)(null), [m, h] = (0, v.useState)(""), [g, _] = (0, v.useState)(!1), y = (0, v.useMemo)(() => r3(e.kardex || [], e.ingredients || [], {
-		search: i,
-		station: o,
-		type: c,
-		date: u
+	let { state: e, syncNow: t, refreshAfterWrite: n, notify: r, triggerCue: i } = h2(), [a, o] = (0, v.useState)(""), [s, c] = (0, v.useState)("ALL"), [l, u] = (0, v.useState)("ALL"), [d, f] = (0, v.useState)(""), [p, m] = (0, v.useState)(null), [h, g] = (0, v.useState)(""), [_, y] = (0, v.useState)(!1), b = (0, v.useMemo)(() => r3(e.kardex || [], e.ingredients || [], {
+		search: a,
+		station: s,
+		type: l,
+		date: d
 	}).map((t) => n3(t, e.ingredients || [])), [
 		e.kardex,
 		e.ingredients,
-		i,
-		o,
-		c,
-		u
+		a,
+		s,
+		l,
+		d
 	]);
 	return /* @__PURE__ */ (0, V.jsxs)(n0, {
 		gap: "md",
@@ -61290,7 +61306,7 @@ function Bde() {
 					variant: "default",
 					size: "sm",
 					leftSection: /* @__PURE__ */ (0, V.jsx)(W2, { size: 16 }),
-					disabled: y.length === 0,
+					disabled: b.length === 0,
 					onClick: () => {
 						let e = [[
 							"Fecha",
@@ -61302,7 +61318,7 @@ function Bde() {
 							"Stock Ant",
 							"Cambio",
 							"Stock Final"
-						], ...y.map((e) => [
+						], ...b.map((e) => [
 							e.date,
 							e.item,
 							e.unit,
@@ -61325,8 +61341,8 @@ function Bde() {
 					/* @__PURE__ */ (0, V.jsx)(F0, {
 						leftSection: /* @__PURE__ */ (0, V.jsx)(o4, { size: 16 }),
 						placeholder: "Código, pedido o insumo...",
-						value: i,
-						onChange: (e) => a(e.currentTarget.value),
+						value: a,
+						onChange: (e) => o(e.currentTarget.value),
 						w: {
 							base: "100%",
 							sm: 230
@@ -61338,8 +61354,8 @@ function Bde() {
 							xs: "48%",
 							sm: 165
 						},
-						value: o,
-						onChange: (e) => s(e || "ALL"),
+						value: s,
+						onChange: (e) => c(e || "ALL"),
 						data: [
 							{
 								label: "Todas estaciones",
@@ -61361,8 +61377,8 @@ function Bde() {
 							xs: "48%",
 							sm: 155
 						},
-						value: c,
-						onChange: (e) => l(e || "ALL"),
+						value: l,
+						onChange: (e) => u(e || "ALL"),
 						data: [
 							{
 								label: "Todos los tipos",
@@ -61384,8 +61400,8 @@ function Bde() {
 					}),
 					/* @__PURE__ */ (0, V.jsx)(F0, {
 						type: "date",
-						value: u,
-						onChange: (e) => d(e.currentTarget.value),
+						value: d,
+						onChange: (e) => f(e.currentTarget.value),
 						w: {
 							base: "100%",
 							sm: 165
@@ -61403,11 +61419,11 @@ function Bde() {
 						order: 4,
 						children: [
 							"Movimientos (",
-							y.length,
+							b.length,
 							")"
 						]
 					})
-				}), y.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
+				}), b.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
 					icon: q2,
 					title: "No hay movimientos en Kardex",
 					description: "Los ingresos, salidas de pedidos y ajustes aparecerán aquí."
@@ -61415,7 +61431,7 @@ function Bde() {
 					hiddenFrom: "sm",
 					gap: "xs",
 					className: "pos-well",
-					children: y.map((e) => {
+					children: b.map((e) => {
 						let t = e.type === "ENTRADA" ? "teal" : e.type === "CORRECCION" ? "orange" : "red", n = e.type === "ENTRADA" ? "success" : e.type === "CORRECCION" ? "warning" : "error";
 						return /* @__PURE__ */ (0, V.jsxs)(Gc, {
 							p: "sm",
@@ -61506,7 +61522,7 @@ function Bde() {
 										size: "xs",
 										variant: "default",
 										leftSection: /* @__PURE__ */ (0, V.jsx)(a4, { size: 14 }),
-										onClick: () => p(e),
+										onClick: () => m(e),
 										children: "Corregir"
 									})
 								})
@@ -61541,7 +61557,7 @@ function Bde() {
 									ta: "right",
 									children: "Acción"
 								})
-							] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: y.map((e) => /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
+							] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: b.map((e) => /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
 								/* @__PURE__ */ (0, V.jsx)(J.Td, {
 									fz: "xs",
 									c: "dimmed",
@@ -61606,7 +61622,7 @@ function Bde() {
 										size: "xs",
 										variant: "default",
 										leftSection: /* @__PURE__ */ (0, V.jsx)(a4, { size: 14 }),
-										onClick: () => p(e),
+										onClick: () => m(e),
 										children: "Corregir"
 									})
 								})
@@ -61616,20 +61632,20 @@ function Bde() {
 				})] })]
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: !!f,
-				onClose: () => p(null),
+				opened: !!p,
+				onClose: () => m(null),
 				title: "Corregir movimiento en Kardex",
 				size: "sm",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
 					onSubmit: async (e) => {
-						if (e.preventDefault(), f) {
-							_(!0);
+						if (e.preventDefault(), p) {
+							y(!0);
 							try {
-								await Gv.correctKardex(f.id, m.trim() || "Corrección operativa"), await t({ force: !0 }), r("action-success"), n("Kardex corregido", "Se generó el contra-movimiento correspondiente.", "teal"), p(null), h("");
+								await Gv.correctKardex(p.id, h.trim() || "Corrección operativa"), n(), i("action-success"), r("Kardex corregido", "Se generó el contra-movimiento correspondiente.", "teal"), m(null), g("");
 							} catch (e) {
-								r("error"), n("Error al corregir", e.message, "red");
+								i("error"), r("Error al corregir", e.message, "red");
 							} finally {
-								_(!1);
+								y(!1);
 							}
 						}
 					},
@@ -61640,9 +61656,9 @@ function Bde() {
 								size: "sm",
 								children: [
 									"Se revertirá el movimiento de ",
-									/* @__PURE__ */ (0, V.jsx)("strong", { children: f?.item }),
+									/* @__PURE__ */ (0, V.jsx)("strong", { children: p?.item }),
 									" (",
-									f?.qty,
+									p?.qty,
 									") creando un registro de corrección inmutable."
 								]
 							}),
@@ -61650,19 +61666,19 @@ function Bde() {
 								label: "Motivo de corrección",
 								required: !0,
 								placeholder: "Ej. Error de digitación",
-								value: m,
-								onChange: (e) => h(e.currentTarget.value)
+								value: h,
+								onChange: (e) => g(e.currentTarget.value)
 							}),
 							/* @__PURE__ */ (0, V.jsxs)(G, {
 								justify: "flex-end",
 								children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
-									onClick: () => p(null),
+									onClick: () => m(null),
 									children: "Cancelar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									type: "submit",
 									color: "orange",
-									loading: g,
+									loading: _,
 									children: "Revertir movimiento"
 								})]
 							})
@@ -61675,20 +61691,20 @@ function Bde() {
 }
 // src/pos/views/SuppliersView.jsx
 function Vde() {
-	let { state: e, syncNow: t, notify: n, triggerCue: r } = h2(), [i, a] = (0, v.useState)("directory"), [o, s] = (0, v.useState)("active"), [c, l] = (0, v.useState)(!1), [u, d] = (0, v.useState)(!1), [f, p] = (0, v.useState)({
+	let { state: e, syncNow: t, refreshAfterWrite: n, notify: r, triggerCue: i } = h2(), [a, o] = (0, v.useState)("directory"), [s, c] = (0, v.useState)("active"), [l, u] = (0, v.useState)(!1), [d, f] = (0, v.useState)(!1), [p, m] = (0, v.useState)({
 		id: "",
 		name: "",
 		ruc: "",
 		category: "Insumos",
 		contact: ""
-	}), [m, h] = (0, v.useState)(!1), [g, _] = (0, v.useState)({
+	}), [h, g] = (0, v.useState)(!1), [_, y] = (0, v.useState)({
 		supplier: "",
 		ingredientId: "",
 		doc: "",
 		quantity: 1,
 		total: 0
-	}), y = (0, v.useMemo)(() => (e.suppliers || []).filter((e) => o === "ALL" ? !0 : o === "archived" ? !!e.archivedAt : !e.archivedAt), [e.suppliers, o]), b = (e.suppliers || []).filter((e) => !e.archivedAt), x = (e.ingredients || []).filter((e) => !e.archivedAt), S = (e) => {
-		p(e ? {
+	}), b = (0, v.useMemo)(() => (e.suppliers || []).filter((e) => s === "ALL" ? !0 : s === "archived" ? !!e.archivedAt : !e.archivedAt), [e.suppliers, s]), x = (e.suppliers || []).filter((e) => !e.archivedAt), S = (e.ingredients || []).filter((e) => !e.archivedAt), C = (e) => {
+		m(e ? {
 			id: e.id,
 			name: e.name,
 			ruc: e.ruc,
@@ -61700,7 +61716,7 @@ function Vde() {
 			ruc: "",
 			category: "Insumos",
 			contact: ""
-		}), d(!0);
+		}), f(!0);
 	};
 	return /* @__PURE__ */ (0, V.jsxs)(n0, {
 		gap: "md",
@@ -61714,20 +61730,20 @@ function Vde() {
 					variant: "default",
 					size: "sm",
 					leftSection: /* @__PURE__ */ (0, V.jsx)(m4, { size: 16 }),
-					onClick: () => S(null),
+					onClick: () => C(null),
 					children: "Nuevo proveedor"
 				}), /* @__PURE__ */ (0, V.jsx)(q, {
 					size: "sm",
 					leftSection: /* @__PURE__ */ (0, V.jsx)(c4, { size: 16 }),
-					disabled: x.length === 0,
+					disabled: S.length === 0,
 					onClick: () => {
-						_({
-							supplier: b[0]?.name || "Proveedor directo",
-							ingredientId: x[0]?.id || "",
+						y({
+							supplier: x[0]?.name || "Proveedor directo",
+							ingredientId: S[0]?.id || "",
 							doc: "",
 							quantity: 1,
 							total: 0
-						}), h(!0);
+						}), g(!0);
 					},
 					children: "Registrar compra"
 				})] })
@@ -61738,22 +61754,22 @@ function Vde() {
 				wrap: "wrap",
 				gap: "xs",
 				children: [/* @__PURE__ */ (0, V.jsx)(V1, {
-					value: i,
-					onChange: a,
+					value: a,
+					onChange: o,
 					data: [{
-						label: `Directorio (${y.length})`,
+						label: `Directorio (${b.length})`,
 						value: "directory"
 					}, {
 						label: `Compras (${(e.purchases || []).length})`,
 						value: "purchases"
 					}]
-				}), i === "directory" && /* @__PURE__ */ (0, V.jsx)(U1, {
+				}), a === "directory" && /* @__PURE__ */ (0, V.jsx)(U1, {
 					w: {
 						base: "100%",
 						sm: 165
 					},
-					value: o,
-					onChange: (e) => s(e || "active"),
+					value: s,
+					onChange: (e) => c(e || "active"),
 					data: [
 						{
 							label: "Activos",
@@ -61772,7 +61788,7 @@ function Vde() {
 			}) }),
 			/* @__PURE__ */ (0, V.jsx)(Wm, {
 				p: "md",
-				children: i === "directory" ? y.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
+				children: a === "directory" ? b.length === 0 ? /* @__PURE__ */ (0, V.jsx)(b6, {
 					icon: f4,
 					title: "Sin proveedores en esta vista",
 					description: "Registra tus proveedores habituales para agilizar las compras de mercadería."
@@ -61780,7 +61796,7 @@ function Vde() {
 					hiddenFrom: "sm",
 					gap: "xs",
 					className: "pos-well",
-					children: y.map((e) => /* @__PURE__ */ (0, V.jsxs)(Gc, {
+					children: b.map((e) => /* @__PURE__ */ (0, V.jsxs)(Gc, {
 						p: "sm",
 						withBorder: !0,
 						className: "pos-order-item-card",
@@ -61825,20 +61841,20 @@ function Vde() {
 									size: "xs",
 									variant: "default",
 									onClick: async () => {
-										await Gv.restoreSupplier(e.id), await t({ force: !0 });
+										await Gv.restoreSupplier(e.id), n();
 									},
 									children: "Restaurar"
 								}) : /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									size: "xs",
 									variant: "default",
-									onClick: () => S(e),
+									onClick: () => C(e),
 									children: "Editar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									size: "xs",
 									variant: "subtle",
 									color: "red",
 									onClick: async () => {
-										await Gv.archiveSupplier(e.id), await t({ force: !0 });
+										await Gv.archiveSupplier(e.id), n();
 									},
 									children: "Archivar"
 								})] })
@@ -61859,7 +61875,7 @@ function Vde() {
 									ta: "right",
 									children: "Acciones"
 								})
-							] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: y.map((e) => /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
+							] }) }), /* @__PURE__ */ (0, V.jsx)(J.Tbody, { children: b.map((e) => /* @__PURE__ */ (0, V.jsxs)(J.Tr, { children: [
 								/* @__PURE__ */ (0, V.jsxs)(J.Td, { children: [/* @__PURE__ */ (0, V.jsx)(K, {
 									fw: 700,
 									size: "sm",
@@ -61885,20 +61901,20 @@ function Vde() {
 											size: "xs",
 											variant: "default",
 											onClick: async () => {
-												await Gv.restoreSupplier(e.id), await t({ force: !0 });
+												await Gv.restoreSupplier(e.id), n();
 											},
 											children: "Restaurar"
 										}) : /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(q, {
 											size: "xs",
 											variant: "default",
-											onClick: () => S(e),
+											onClick: () => C(e),
 											children: "Editar"
 										}), /* @__PURE__ */ (0, V.jsx)(q, {
 											size: "xs",
 											variant: "subtle",
 											color: "red",
 											onClick: async () => {
-												await Gv.archiveSupplier(e.id), await t({ force: !0 });
+												await Gv.archiveSupplier(e.id), n();
 											},
 											children: "Archivar"
 										})] })
@@ -61992,23 +62008,23 @@ function Vde() {
 				})] })
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: u,
-				onClose: () => d(!1),
-				title: f.id ? "Editar proveedor" : "Nuevo proveedor",
+				opened: d,
+				onClose: () => f(!1),
+				title: p.id ? "Editar proveedor" : "Nuevo proveedor",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
 					onSubmit: async (e) => {
-						e.preventDefault(), l(!0);
+						e.preventDefault(), u(!0);
 						try {
-							await Gv.saveSupplier(f.id || null, {
-								name: f.name.trim(),
-								ruc: f.ruc.trim(),
-								category: f.category.trim(),
-								contact: f.contact.trim()
-							}), await t({ force: !0 }), r("action-success"), n("Proveedores", f.id ? "Proveedor actualizado." : "Proveedor registrado.", "teal"), d(!1);
+							await Gv.saveSupplier(p.id || null, {
+								name: p.name.trim(),
+								ruc: p.ruc.trim(),
+								category: p.category.trim(),
+								contact: p.contact.trim()
+							}), n(), i("action-success"), r("Proveedores", p.id ? "Proveedor actualizado." : "Proveedor registrado.", "teal"), f(!1);
 						} catch (e) {
-							r("error"), n("Error", e.message, "red");
+							i("error"), r("Error", e.message, "red");
 						} finally {
-							l(!1);
+							u(!1);
 						}
 					},
 					children: /* @__PURE__ */ (0, V.jsxs)(n0, {
@@ -62017,10 +62033,10 @@ function Vde() {
 							/* @__PURE__ */ (0, V.jsx)(F0, {
 								label: "Nombre o razón social",
 								required: !0,
-								value: f.name,
+								value: p.name,
 								onChange: (e) => {
 									let t = e.currentTarget.value;
-									p((e) => ({
+									m((e) => ({
 										...e,
 										name: t
 									}));
@@ -62031,10 +62047,10 @@ function Vde() {
 								children: [/* @__PURE__ */ (0, V.jsx)(F0, {
 									label: "RUC",
 									placeholder: "Ej. 20123456789",
-									value: f.ruc,
+									value: p.ruc,
 									onChange: (e) => {
 										let t = e.currentTarget.value;
-										p((e) => ({
+										m((e) => ({
 											...e,
 											ruc: t
 										}));
@@ -62042,10 +62058,10 @@ function Vde() {
 								}), /* @__PURE__ */ (0, V.jsx)(F0, {
 									label: "Rubro",
 									placeholder: "Ej. Carnes, Bebidas",
-									value: f.category,
+									value: p.category,
 									onChange: (e) => {
 										let t = e.currentTarget.value;
-										p((e) => ({
+										m((e) => ({
 											...e,
 											category: t
 										}));
@@ -62054,10 +62070,10 @@ function Vde() {
 							}),
 							/* @__PURE__ */ (0, V.jsx)(F0, {
 								label: "Teléfono / contacto",
-								value: f.contact,
+								value: p.contact,
 								onChange: (e) => {
 									let t = e.currentTarget.value;
-									p((e) => ({
+									m((e) => ({
 										...e,
 										contact: t
 									}));
@@ -62068,11 +62084,11 @@ function Vde() {
 								mt: "xs",
 								children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
-									onClick: () => d(!1),
+									onClick: () => f(!1),
 									children: "Cancelar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									type: "submit",
-									loading: c,
+									loading: l,
 									children: "Guardar proveedor"
 								})]
 							})
@@ -62081,24 +62097,24 @@ function Vde() {
 				})
 			}),
 			/* @__PURE__ */ (0, V.jsx)(e_, {
-				opened: m,
-				onClose: () => h(!1),
+				opened: h,
+				onClose: () => g(!1),
 				title: "Registrar compra de mercadería",
 				children: /* @__PURE__ */ (0, V.jsx)("form", {
 					onSubmit: async (e) => {
-						e.preventDefault(), l(!0);
+						e.preventDefault(), u(!0);
 						try {
 							await Gv.recordPurchase({
-								supplier: g.supplier || "Proveedor directo",
-								ingredientId: g.ingredientId,
-								doc: g.doc.trim(),
-								quantity: Number(g.quantity),
-								total: Number(g.total)
-							}), await t({ force: !0 }), r("action-success"), n("Compra registrada", "El stock subió automáticamente en Inventario y Kardex.", "teal"), h(!1);
+								supplier: _.supplier || "Proveedor directo",
+								ingredientId: _.ingredientId,
+								doc: _.doc.trim(),
+								quantity: Number(_.quantity),
+								total: Number(_.total)
+							}), n(), i("action-success"), r("Compra registrada", "El stock subió automáticamente en Inventario y Kardex.", "teal"), g(!1);
 						} catch (e) {
-							r("error"), n("Error al registrar compra", e.message, "red");
+							i("error"), r("Error al registrar compra", e.message, "red");
 						} finally {
-							l(!1);
+							u(!1);
 						}
 					},
 					children: /* @__PURE__ */ (0, V.jsxs)(n0, {
@@ -62106,9 +62122,9 @@ function Vde() {
 						children: [
 							/* @__PURE__ */ (0, V.jsx)(U1, {
 								label: "Proveedor",
-								data: ["Proveedor directo", ...b.map((e) => e.name)],
-								value: g.supplier,
-								onChange: (e) => e && _((t) => ({
+								data: ["Proveedor directo", ...x.map((e) => e.name)],
+								value: _.supplier,
+								onChange: (e) => e && y((t) => ({
 									...t,
 									supplier: e
 								})),
@@ -62116,12 +62132,12 @@ function Vde() {
 							}),
 							/* @__PURE__ */ (0, V.jsx)(U1, {
 								label: "Insumo comprado",
-								data: x.map((e) => ({
+								data: S.map((e) => ({
 									value: e.id,
 									label: `${e.name} (${e.unit})`
 								})),
-								value: g.ingredientId,
-								onChange: (e) => e && _((t) => ({
+								value: _.ingredientId,
+								onChange: (e) => e && y((t) => ({
 									...t,
 									ingredientId: e
 								})),
@@ -62132,10 +62148,10 @@ function Vde() {
 								label: "N° factura o boleta",
 								required: !0,
 								placeholder: "Ej. F001-123",
-								value: g.doc,
+								value: _.doc,
 								onChange: (e) => {
 									let t = e.currentTarget.value;
-									_((e) => ({
+									y((e) => ({
 										...e,
 										doc: t
 									}));
@@ -62147,8 +62163,8 @@ function Vde() {
 									label: "Cantidad ingresada",
 									min: .1,
 									decimalScale: 2,
-									value: g.quantity,
-									onChange: (e) => _((t) => ({
+									value: _.quantity,
+									onChange: (e) => y((t) => ({
 										...t,
 										quantity: e
 									}))
@@ -62156,8 +62172,8 @@ function Vde() {
 									label: "Total pagado (S/)",
 									min: 0,
 									decimalScale: 2,
-									value: g.total,
-									onChange: (e) => _((t) => ({
+									value: _.total,
+									onChange: (e) => y((t) => ({
 										...t,
 										total: e
 									}))
@@ -62168,11 +62184,11 @@ function Vde() {
 								mt: "xs",
 								children: [/* @__PURE__ */ (0, V.jsx)(q, {
 									variant: "default",
-									onClick: () => h(!1),
+									onClick: () => g(!1),
 									children: "Cancelar"
 								}), /* @__PURE__ */ (0, V.jsx)(q, {
 									type: "submit",
-									loading: c,
+									loading: l,
 									leftSection: /* @__PURE__ */ (0, V.jsx)(t4, { size: 16 }),
 									children: "Registrar compra"
 								})]
@@ -62709,16 +62725,16 @@ function Ude() {
 }
 // src/pos/views/SettingsAndRolesView.jsx
 function Wde() {
-	let { staffArea: e, soundEnabled: t, toggleSound: n, bixolonConfig: r, updateBixolon: i, notify: a, triggerCue: o, kitchenScreen: s, syncNow: c } = h2(), l = e === "admin", [u, d] = (0, v.useState)(!1), f = async (e) => {
-		d(!0);
+	let { staffArea: e, soundEnabled: t, toggleSound: n, bixolonConfig: r, updateBixolon: i, notify: a, triggerCue: o, kitchenScreen: s, syncNow: c, refreshAfterWrite: l } = h2(), u = e === "admin", [d, f] = (0, v.useState)(!1), p = async (e) => {
+		f(!0);
 		try {
-			await Gv.updateSettings({ kitchenScreen: e }), await c({ force: !0 }), o("action-success"), a(e ? "Pantalla de cocina activa" : "Modo simple activo", e ? "Los pedidos vuelven a pasar por Cocina." : "Nuevo pedido → Cobrar. La comanda se imprime sola. Caja e inventario siguen igual.", "teal");
+			await Gv.updateSettings({ kitchenScreen: e }), l(), o("action-success"), a(e ? "Pantalla de cocina activa" : "Modo simple activo", e ? "Los pedidos vuelven a pasar por Cocina." : "Nuevo pedido → Cobrar. La comanda se imprime sola. Caja e inventario siguen igual.", "teal");
 		} catch (e) {
 			o("error"), a("No se pudo guardar", e.message, "red");
 		} finally {
-			d(!1);
+			f(!1);
 		}
-	}, [p, m] = (0, v.useState)(r.name), [h, g] = (0, v.useState)(r.secure), [_, y] = (0, v.useState)(""), [b, x] = (0, v.useState)(!1);
+	}, [m, h] = (0, v.useState)(r.name), [g, _] = (0, v.useState)(r.secure), [y, b] = (0, v.useState)(""), [x, S] = (0, v.useState)(!1);
 	return /* @__PURE__ */ (0, V.jsxs)(n0, {
 		gap: "md",
 		children: [/* @__PURE__ */ (0, V.jsx)(g6, {
@@ -62774,7 +62790,7 @@ function Wde() {
 						})
 					})]
 				}),
-				l && /* @__PURE__ */ (0, V.jsxs)(Wm, {
+				u && /* @__PURE__ */ (0, V.jsxs)(Wm, {
 					p: "md",
 					className: "pos-kpi-card",
 					children: [
@@ -62805,13 +62821,13 @@ function Wde() {
 								label: "Modo simple (sin cocina)",
 								description: "Para todos los equipos. Apágalo para volver a usar la pantalla de Cocina. Caja, tickets e inventario funcionan igual.",
 								checked: !s,
-								disabled: u,
-								onChange: (e) => f(!e.currentTarget.checked)
+								disabled: d,
+								onChange: (e) => p(!e.currentTarget.checked)
 							})
 						})
 					]
 				}),
-				l && /* @__PURE__ */ (0, V.jsxs)(Wm, {
+				u && /* @__PURE__ */ (0, V.jsxs)(Wm, {
 					p: "md",
 					className: "pos-kpi-card",
 					children: [/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -62829,23 +62845,23 @@ function Wde() {
 					}), /* @__PURE__ */ (0, V.jsx)("form", {
 						onSubmit: (e) => {
 							e.preventDefault(), i({
-								name: p.trim() || "Printer1",
-								secure: h
-							}), a("Impresora guardada", `Configuración BIXOLON (${p.trim() || "Printer1"}) actualizada.`, "teal");
+								name: m.trim() || "Printer1",
+								secure: g
+							}), a("Impresora guardada", `Configuración BIXOLON (${m.trim() || "Printer1"}) actualizada.`, "teal");
 						},
 						children: /* @__PURE__ */ (0, V.jsxs)(n0, {
 							gap: "sm",
 							children: [
 								/* @__PURE__ */ (0, V.jsx)(F0, {
 									label: "Nombre lógico en WebPrintSDK",
-									value: p,
-									onChange: (e) => m(e.currentTarget.value),
+									value: m,
+									onChange: (e) => h(e.currentTarget.value),
 									placeholder: "Printer1"
 								}),
 								/* @__PURE__ */ (0, V.jsx)(l0, {
 									label: "Usar conexión local segura (HTTPS)",
-									checked: h,
-									onChange: (e) => g(e.currentTarget.checked)
+									checked: g,
+									onChange: (e) => _(e.currentTarget.checked)
 								}),
 								/* @__PURE__ */ (0, V.jsx)(uh, {}),
 								/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -62861,8 +62877,8 @@ function Wde() {
 										onClick: async () => {
 											try {
 												await qee({
-													name: p.trim() || "Printer1",
-													secure: h
+													name: m.trim() || "Printer1",
+													secure: g
 												}, "THE BURGERS BROTHER\nPrueba de impresion POS\n\n\n"), o("action-success"), a("Impresión enviada", "Se envió ticket de prueba a BIXOLON.", "teal");
 											} catch (e) {
 												o("error"), a("Error BIXOLON", e.message, "red");
@@ -62875,7 +62891,7 @@ function Wde() {
 						})
 					})]
 				}),
-				l && /* @__PURE__ */ (0, V.jsxs)(Wm, {
+				u && /* @__PURE__ */ (0, V.jsxs)(Wm, {
 					p: "md",
 					className: "pos-kpi-card",
 					children: [/* @__PURE__ */ (0, V.jsxs)(G, {
@@ -62892,13 +62908,13 @@ function Wde() {
 						})]
 					}), /* @__PURE__ */ (0, V.jsx)("form", {
 						onSubmit: async (e) => {
-							e.preventDefault(), x(!0);
+							e.preventDefault(), S(!0);
 							try {
-								await Gv.updateChefPassword(_), o("action-success"), a("Clave actualizada", "Se cambió la clave de acceso para Cocina y Barra.", "teal"), y("");
+								await Gv.updateChefPassword(y), o("action-success"), a("Clave actualizada", "Se cambió la clave de acceso para Cocina y Barra.", "teal"), b("");
 							} catch (e) {
 								o("error"), a("Error al actualizar clave", e.message, "red");
 							} finally {
-								x(!1);
+								S(!1);
 							}
 						},
 						children: /* @__PURE__ */ (0, V.jsxs)(n0, {
@@ -62908,11 +62924,11 @@ function Wde() {
 								required: !0,
 								minLength: 4,
 								placeholder: "Mínimo 4 caracteres",
-								value: _,
-								onChange: (e) => y(e.currentTarget.value)
+								value: y,
+								onChange: (e) => b(e.currentTarget.value)
 							}), /* @__PURE__ */ (0, V.jsx)(q, {
 								type: "submit",
-								loading: b,
+								loading: x,
 								w: "fit-content",
 								children: "Actualizar clave"
 							})]
