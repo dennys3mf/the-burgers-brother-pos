@@ -33489,7 +33489,7 @@ function X6({ onOpenDeliveryVerify: e, onOpenCollect: t, onOpenCollectFinish: n,
 										"aria-label": "Productos del pedido",
 										children: (i.items || []).map((e, t) => {
 											let n = (e.extras || []).map((e) => e.name || e), r = [
-												e.flavors?.length ? e.flavors.join(", ") : "",
+												e.flavors?.length ? ey(e.flavors) : "",
 												n.length ? `+ ${n.join(", ")}` : "",
 												f && e.station && e.station !== "SERVICIO" ? e.station === "BARRA" ? "Barra" : "Cocina" : ""
 											].filter(Boolean);
