@@ -132,6 +132,10 @@ export function PosProvider({ children }) {
   const areaRef = useRef(null);
   const seenPendingRef = useRef(new Set());
   const firstSyncRef = useRef(true);
+  // Every read gets a number. A read that started before the newest applied change (another read
+  // or a write's own result) is dropped when it lands, so an old poll never undoes a fresh change.
+  const syncSeqRef = useRef(0);
+  const appliedSeqRef = useRef(0);
 
   const activeNavId = useMemo(() => resolveActiveNavId(routeState), [routeState]);
 
@@ -201,12 +205,15 @@ export function PosProvider({ children }) {
       try {
         let currentArea = areaRef.current;
         if (force) etagRef.current = '';
+        const seq = ++syncSeqRef.current;
         let res = currentArea === 'chef'
           ? await posApi.getKitchen(etagRef.current)
           : await posApi.getState(etagRef.current);
 
         if (!res) return false;
         if (res.notModified) return true;
+        if (seq < appliedSeqRef.current) return true;
+        appliedSeqRef.current = seq;
 
         const nextEtag = res.headers?.get('ETag');
         if (nextEtag) etagRef.current = nextEtag;
@@ -257,6 +264,30 @@ export function PosProvider({ children }) {
       }
     },
     [triggerCue]
+  );
+
+  /**
+   * After a write (cobrar, aprobar, terminar…): show the order the server returned right away and
+   * reload the rest in the background, instead of making the button wait for a full reload.
+   * Returns the reload promise for the rare caller that needs to wait for it.
+   */
+  const refreshAfterWrite = useCallback(
+    (savedOrder = null) => {
+      // Reads already in flight started before this write: drop them when they land.
+      appliedSeqRef.current = ++syncSeqRef.current;
+      if (savedOrder?.id && areaRef.current !== 'chef') {
+        setPosState(prev => {
+          const orders = prev.orders || [];
+          const index = orders.findIndex(o => o.id === savedOrder.id);
+          if (index === -1) return prev;
+          const next = orders.slice();
+          next[index] = { ...orders[index], ...savedOrder };
+          return { ...prev, orders: next };
+        });
+      }
+      return syncNow({ force: true });
+    },
+    [syncNow]
   );
 
   // Sync on hash changes
@@ -366,11 +397,11 @@ export function PosProvider({ children }) {
       if (!ticketNeedsCharge(order)) return null;
       const method = isRappiOrder(order) ? 'Rappi' : 'Efectivo';
       const res = await posApi.payOrder(order.id, { paymentMethod: method, finish: true });
-      await syncNow({ force: true });
+      refreshAfterWrite(res?.order);
       notify('Pedido cobrado', `Se imprimió el ticket: ${order.code} quedó cobrado con ${method}.`, 'teal');
       return res?.order || null;
     },
-    [ticketNeedsCharge, syncNow, notify]
+    [ticketNeedsCharge, refreshAfterWrite, notify]
   );
 
   const value = {
@@ -402,6 +433,7 @@ export function PosProvider({ children }) {
     printOrder,
     setPrintOrder,
     syncNow,
+    refreshAfterWrite,
     syncNotice,
     notify,
   };

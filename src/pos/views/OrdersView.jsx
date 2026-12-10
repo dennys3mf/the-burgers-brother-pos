@@ -123,7 +123,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     selectedOrderId,
     setSelectedOrderId,
     setPrintOrder,
-    syncNow,
+    syncNow, refreshAfterWrite,
     notify,
     triggerCue,
     kitchenScreen,
@@ -184,7 +184,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     setDeleting(true);
     try {
       const res = await posApi.deleteOrders([...selectedIds], deleteReason.trim());
-      await syncNow({ force: true });
+      refreshAfterWrite();
       if (viewingHistory) await loadHistory(viewDate);
       triggerCue('action-success');
       const count = res?.deleted?.length || 0;
@@ -257,7 +257,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     setBusyAction(true);
     try {
       const res = await posApi.approveOrder(order.id, { verifiedPayment: false });
-      await syncNow({ force: true });
+      refreshAfterWrite(res?.order);
       triggerCue('action-success');
       notify('Pedido aprobado', `${order.code} pasó a preparación.`, 'teal');
       if (res?.order) setPrintOrder({ ...res.order, printKind: 'comanda' });
@@ -275,7 +275,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     setBusyAction(true);
     try {
       const res = await posApi.approveOrder(order.id, { verifiedPayment: false });
-      await syncNow({ force: true });
+      refreshAfterWrite(res?.order);
       triggerCue('action-success');
       const approved = res?.order || order;
       autoPrint(approved, 'comanda');
@@ -294,7 +294,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     setBusyAction(true);
     try {
       const res = await posApi.finishOrder(order.id);
-      await syncNow({ force: true });
+      refreshAfterWrite(res?.order);
       triggerCue('action-success');
       const delivered = res?.order?.status === 'ENTREGADO';
       notify(
@@ -316,7 +316,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     setBusyAction(true);
     try {
       const res = await posApi.deliverOrder(order.id);
-      await syncNow({ force: true });
+      refreshAfterWrite(res?.order);
       triggerCue('action-success');
       notify('Pedido despachado', `${order.code} entregado (${res?.order?.boletaNum || 'Boleta emitida'}).`, 'teal');
       if (res?.order) setPrintOrder({ ...res.order, printKind: 'boleta' });
@@ -332,11 +332,11 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     if (!cancelConfirmOrder) return;
     setBusyAction(true);
     try {
-      await posApi.cancelOrder(
+      const res = await posApi.cancelOrder(
         cancelConfirmOrder.id,
         cancelAfterApproval ? { wasPrepared: cancelWasPrepared === 'si' } : {}
       );
-      await syncNow({ force: true });
+      refreshAfterWrite(res?.order);
       triggerCue('action-success');
       notify('Pedido cancelado', `${cancelConfirmOrder.code} fue cancelado.`, 'gray');
       setCancelConfirmOrder(null);
@@ -352,8 +352,8 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
     if (!unpayConfirmOrder) return;
     setBusyAction(true);
     try {
-      await posApi.unpayOrder(unpayConfirmOrder.id);
-      await syncNow({ force: true });
+      const res = await posApi.unpayOrder(unpayConfirmOrder.id);
+      refreshAfterWrite(res?.order);
       triggerCue('action-success');
       notify('Cobro anulado', `${orderTitleText(unpayConfirmOrder)} vuelve a Por cobrar.`, 'gray');
       setUnpayConfirmOrder(null);

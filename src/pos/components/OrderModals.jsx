@@ -168,7 +168,7 @@ export function PrintOrderModal() {
 
 
 export function PaymentConfirmModal({ mode, order, onClose }) {
-  const { syncNow, notify, triggerCue, setPrintOrder, kitchenScreen, autoPrint } = usePos();
+  const { syncNow, refreshAfterWrite, notify, triggerCue, setPrintOrder, kitchenScreen, autoPrint } = usePos();
   const [method, setMethod] = useState('Efectivo');
   const [received, setReceived] = useState('');
   const [digitalConfirmed, setDigitalConfirmed] = useState(false);
@@ -212,7 +212,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
             ...(isCash ? { cashReceived: fromCents(receivedCents).toFixed(2) } : {}),
             ...(finishOnPay ? { finish: true } : {}),
           });
-      await syncNow({ force: true });
+      refreshAfterWrite(res?.order);
       triggerCue('payment-success');
       if (isDeliveryVerify) {
         notify('Pago confirmado', `${order.code} pasó a En preparación (${method}).`, 'teal');
@@ -429,7 +429,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
 }
 
 export function EditOrderModal({ order, onClose }) {
-  const { catalog, syncNow, notify, triggerCue } = usePos();
+  const { catalog, syncNow, refreshAfterWrite, notify, triggerCue } = usePos();
   const [items, setItems] = useState([]);
   const [addedItems, setAddedItems] = useState([]);
   const [addProductId, setAddProductId] = useState('');
@@ -493,7 +493,7 @@ export function EditOrderModal({ order, onClose }) {
     }
     setSaving(true);
     try {
-      await posApi.editOrder(order.id, {
+      const res = await posApi.editOrder(order.id, {
         takeaway,
         tapers,
         note,
@@ -506,7 +506,7 @@ export function EditOrderModal({ order, onClose }) {
         })),
         ...(addedItems.length && !isPaid ? { addedItems } : {}),
       });
-      await syncNow({ force: true });
+      refreshAfterWrite(res?.order);
       triggerCue('action-success');
       notify('Comanda actualizada', `Se guardaron los cambios en ${order.code}.`, 'teal');
       onClose();

@@ -371,9 +371,12 @@ export async function ensureInitialized(db, now = new Date()) {
  * `open` is the business day (staff can still work after hours); `acceptingOrders` adds the hours.
  */
 export async function getBusinessStatus(db, now = new Date()) {
-  const day = await getBusinessDayStatus(db, now);
+  // Both reads only need today's date: fetch them together (one round trip instead of two).
+  const [day, cartaMode] = await Promise.all([
+    getBusinessDayStatus(db, now),
+    readCartaMode(db, limaClock(now).businessDate)
+  ]);
   const withinHours = isWithinBusinessHours(now);
-  const cartaMode = await readCartaMode(db, day.businessDate);
   // Opening the carta by hand also opens a closed day (e.g. a Sunday) so the staff can work.
   const status = cartaMode === 'open' && !day.open
     ? { ...day, open: true, closedManual: false, reason: 'MANUAL_OPEN', message: '' }
@@ -455,25 +458,26 @@ async function getBusinessDayStatus(db, now) {
 }
 
 export async function computeShiftStats(db, shift) {
-  const cashRow = await db.prepare(
-    `SELECT
-       COALESCE(SUM(CASE WHEN type = 'VENTA' AND method = 'Efectivo' THEN amount ELSE 0 END), 0) AS cash_sales,
-       COALESCE(SUM(CASE WHEN type = 'VENTA' AND method != 'Efectivo' THEN amount ELSE 0 END), 0) AS digital_sales,
-       COALESCE(SUM(CASE WHEN type = 'EGRESO' THEN ABS(amount) ELSE 0 END), 0) AS expenses_total
-     FROM cash_movements
-     WHERE shift_id = ? OR (shift_id IS NULL AND business_date = ?)`
-  ).bind(shift.id, shift.business_date).first();
-
-  const orderRow = await db.prepare(
-    `SELECT COUNT(*) AS cnt FROM pos_orders
-     WHERE (shift_id = ? OR (shift_id IS NULL AND business_date = ?))
-       AND status NOT IN ('CANCELADO', 'RECHAZADO')`
-  ).bind(shift.id, shift.business_date).first();
-
-  const boletaRow = await db.prepare(
-    `SELECT COUNT(*) AS cnt FROM pos_boletas
-     WHERE shift_id = ? OR (shift_id IS NULL AND business_date = ?)`
-  ).bind(shift.id, shift.business_date).first();
+  // Three independent reads: run them together so they cost one round trip to D1, not three.
+  const [cashRow, orderRow, boletaRow] = await Promise.all([
+    db.prepare(
+      `SELECT
+         COALESCE(SUM(CASE WHEN type = 'VENTA' AND method = 'Efectivo' THEN amount ELSE 0 END), 0) AS cash_sales,
+         COALESCE(SUM(CASE WHEN type = 'VENTA' AND method != 'Efectivo' THEN amount ELSE 0 END), 0) AS digital_sales,
+         COALESCE(SUM(CASE WHEN type = 'EGRESO' THEN ABS(amount) ELSE 0 END), 0) AS expenses_total
+       FROM cash_movements
+       WHERE shift_id = ? OR (shift_id IS NULL AND business_date = ?)`
+    ).bind(shift.id, shift.business_date).first(),
+    db.prepare(
+      `SELECT COUNT(*) AS cnt FROM pos_orders
+       WHERE (shift_id = ? OR (shift_id IS NULL AND business_date = ?))
+         AND status NOT IN ('CANCELADO', 'RECHAZADO')`
+    ).bind(shift.id, shift.business_date).first(),
+    db.prepare(
+      `SELECT COUNT(*) AS cnt FROM pos_boletas
+       WHERE shift_id = ? OR (shift_id IS NULL AND business_date = ?)`
+    ).bind(shift.id, shift.business_date).first()
+  ]);
 
   const opening = roundMoney(shift.opening_amount);
   const cashSales = roundMoney(cashRow?.cash_sales);
@@ -524,6 +528,39 @@ const CARRY_REPAIR_COUNTER = 'carry_repair_v1';
  * so each day's Pedidos and Caja only hold that day's sales. Closed registers get their stored totals
  * recomputed. Runs once (pos_counters flag); nothing carries over any more, so it never has more to do.
  */
+/**
+ * One read that tells each request which upkeep it needs before doing its work. Before, every
+ * request ran these checks one after another (4 round trips to D1); now it is one, and the
+ * upkeep itself (ensureInitialized, reconcileOpenShifts, repairCarriedOrders) only runs when
+ * this read says it has something to do. Those functions keep their own checks.
+ * The same read brings the state revision and the chef credential so callers can reuse them.
+ */
+export async function loadRequestPreflight(db, businessDate) {
+  const row = await db.prepare(
+    `SELECT
+       (SELECT val FROM pos_counters WHERE name = 'migrated_v2') AS migrated,
+       (SELECT val FROM pos_counters WHERE name = ?) AS carry_repaired,
+       EXISTS (
+         SELECT 1 FROM pos_orders
+         WHERE status IN ('POR_APROBAR', 'EN_COCINA', 'LISTO_CHEF')
+           AND (business_date < ? OR business_date IS NULL)
+       ) AS expired_orders,
+       EXISTS (SELECT 1 FROM cash_shifts WHERE status = 'OPEN' AND business_date < ?) AS expired_shifts,
+       (SELECT revision FROM pos_state WHERE id = 1) AS revision,
+       (SELECT updated_at FROM pos_state WHERE id = 1) AS updated_at,
+       (SELECT salt FROM pos_chef_access WHERE id = 1) AS chef_salt,
+       (SELECT digest FROM pos_chef_access WHERE id = 1) AS chef_digest`
+  ).bind(CARRY_REPAIR_COUNTER, businessDate, businessDate).first();
+  return {
+    migrated: Number(row?.migrated) === 1,
+    carryRepaired: Number(row?.carry_repaired) >= 1,
+    needsReconcile: Boolean(row?.expired_orders) || Boolean(row?.expired_shifts),
+    revision: row?.revision || null,
+    updatedAt: row?.updated_at || null,
+    chefCredential: row?.chef_salt && row?.chef_digest ? { salt: row.chef_salt, digest: row.chef_digest } : null
+  };
+}
+
 export async function repairCarriedOrders(db) {
   const flag = await db.prepare('SELECT val FROM pos_counters WHERE name = ?').bind(CARRY_REPAIR_COUNTER).first();
   if (Number(flag?.val) >= 1) return [];
@@ -707,7 +744,14 @@ export async function buildOrderDeductions(db, items, { orderId, code, action = 
   // revision, so a lost compare-and-swap cannot leave stock or Kardex changes behind.
   const guard = guardRevision ? ` AND EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)` : '';
   const guardArgs = guardRevision ? [guardRevision] : [];
-  const [recipeOverrides, catalog] = await Promise.all([getActiveRecipeOverrides(db), loadCatalogProducts(db)]);
+  // All four reads at once (one round trip to D1). The stock and Kardex reads are only used
+  // when the order consumes something, but reading them up front is cheaper than waiting twice.
+  const [recipeOverrides, catalog, { results: ingRows }, counterRow] = await Promise.all([
+    getActiveRecipeOverrides(db),
+    loadCatalogProducts(db),
+    db.prepare('SELECT * FROM ingredients').all(),
+    db.prepare("SELECT val FROM pos_counters WHERE name = 'kardex'").first()
+  ]);
   const menuById = new Map(catalog.map(product => [product.id, product]));
   const usage = new Map();
   const addUsage = (id, qty) => usage.set(id, (usage.get(id) || 0) + qty);
@@ -723,9 +767,7 @@ export async function buildOrderDeductions(db, items, { orderId, code, action = 
   }
 
   if (!usage.size) return [];
-  const { results: ingRows } = await db.prepare('SELECT * FROM ingredients').all();
   const ingMap = new Map(ingRows.map(row => [row.id, row]));
-  const counterRow = await db.prepare("SELECT val FROM pos_counters WHERE name = 'kardex'").first();
   let nextKardex = Number(counterRow?.val) || 0;
   const statements = [];
 
@@ -870,9 +912,14 @@ export async function loadKitchenOrders(db, now = new Date()) {
 
 export async function loadStateSnapshot(db, now = new Date()) {
   const clock = limaClock(now);
-  const businessStatus = await getBusinessStatus(db, now);
+  // Every read runs in one parallel round: D1 lives far from the shop, so each sequential
+  // query adds a full network round trip. Today's register is found by date inside SQL
+  // (business_date is unique in cash_shifts) instead of waiting for its row first.
+  const todayShiftId = '(SELECT id FROM cash_shifts WHERE business_date = ?)';
+  const todayShiftFilter = `shift_id = ${todayShiftId} OR (shift_id IS NULL AND business_date = ?)`;
 
   const [
+    businessStatus,
     { results: orderRows },
     { results: ingRows },
     { results: supRows },
@@ -882,8 +929,13 @@ export async function loadStateSnapshot(db, now = new Date()) {
     todayShiftRow,
     lastClosedRow,
     recipeQuantities,
-    { results: reviewRows }
+    { results: reviewRows },
+    { results: movRows },
+    { results: bolRows },
+    cashRow,
+    orderCountRow
   ] = await Promise.all([
+    getBusinessStatus(db, now),
     db.prepare(
       `SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders
        WHERE business_date = ?
@@ -920,7 +972,25 @@ export async function loadStateSnapshot(db, now = new Date()) {
        WHERE review_status = 'PENDIENTE'
        ORDER BY business_date DESC, sort_order DESC
        LIMIT 50`
-    ).all()
+    ).all(),
+    db.prepare(`SELECT * FROM cash_movements WHERE ${todayShiftFilter} ORDER BY rowid DESC`)
+      .bind(clock.businessDate, clock.businessDate).all(),
+    db.prepare(`SELECT * FROM pos_boletas WHERE ${todayShiftFilter} ORDER BY rowid DESC`)
+      .bind(clock.businessDate, clock.businessDate).all(),
+    // Same totals as computeShiftStats, read in this round.
+    db.prepare(
+      `SELECT
+         COALESCE(SUM(CASE WHEN type = 'VENTA' AND method = 'Efectivo' THEN amount ELSE 0 END), 0) AS cash_sales,
+         COALESCE(SUM(CASE WHEN type = 'VENTA' AND method != 'Efectivo' THEN amount ELSE 0 END), 0) AS digital_sales,
+         COALESCE(SUM(CASE WHEN type = 'EGRESO' THEN ABS(amount) ELSE 0 END), 0) AS expenses_total
+       FROM cash_movements
+       WHERE ${todayShiftFilter}`
+    ).bind(clock.businessDate, clock.businessDate).first(),
+    db.prepare(
+      `SELECT COUNT(*) AS cnt FROM pos_orders
+       WHERE (${todayShiftFilter})
+         AND status NOT IN ('CANCELADO', 'RECHAZADO')`
+    ).bind(clock.businessDate, clock.businessDate).first()
   ]);
 
   let shiftMovements = [];
@@ -928,13 +998,6 @@ export async function loadStateSnapshot(db, now = new Date()) {
   let shiftData = null;
 
   if (todayShiftRow) {
-    const [{ results: movRows }, { results: bolRows }, liveStats] = await Promise.all([
-      db.prepare('SELECT * FROM cash_movements WHERE shift_id = ? OR (shift_id IS NULL AND business_date = ?) ORDER BY rowid DESC')
-        .bind(todayShiftRow.id, clock.businessDate).all(),
-      db.prepare('SELECT * FROM pos_boletas WHERE shift_id = ? OR (shift_id IS NULL AND business_date = ?) ORDER BY rowid DESC')
-        .bind(todayShiftRow.id, clock.businessDate).all(),
-      computeShiftStats(db, todayShiftRow)
-    ]);
     shiftMovements = movRows.map(m => ({
       id: m.id, time: m.time, desc: m.desc, method: m.method, amount: roundMoney(m.amount), type: m.type
     }));
@@ -947,6 +1010,19 @@ export async function loadStateSnapshot(db, now = new Date()) {
       total: roundMoney(b.total),
       date: b.date_label
     }));
+    const opening = roundMoney(todayShiftRow.opening_amount);
+    const cashSales = roundMoney(cashRow?.cash_sales);
+    const digitalSales = roundMoney(cashRow?.digital_sales);
+    const expensesTotal = roundMoney(cashRow?.expenses_total);
+    const liveStats = {
+      opening,
+      cashSales,
+      digitalSales,
+      expensesTotal,
+      expectedCash: roundMoney(opening + cashSales - expensesTotal),
+      ordersCount: Number(orderCountRow?.cnt) || 0,
+      boletasCount: bolRows.length
+    };
     shiftData = {
       ...dbRowToShift(todayShiftRow),
       ...(todayShiftRow.status === 'OPEN' ? liveStats : {})

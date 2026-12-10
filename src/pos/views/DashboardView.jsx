@@ -47,7 +47,7 @@ import { orderSimpleStatus } from '../../../public/pos/order-board.js';
 import { EmptyState, KpiStatCard, ModuleHeader, NoteCallout, TONE_COLOR } from '../components/PosUi.jsx';
 
 export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectFinish }) {
-  const { state, staffArea, activeShift, businessStatus, nowMs, navigate, setSelectedOrderId, syncNow, notify, triggerCue, kitchenScreen } =
+  const { state, staffArea, activeShift, businessStatus, nowMs, navigate, setSelectedOrderId, syncNow, refreshAfterWrite, notify, triggerCue, kitchenScreen } =
     usePos();
   const isAdmin = staffArea === 'admin';
   // Modo simple (sin cocina): no kitchen counters or states, only what is left to charge.
@@ -64,7 +64,7 @@ export function DashboardView({ onOpenDeliveryVerify, onOpenCollect, onOpenColle
     setDeliveringId(order.id);
     try {
       await posApi.deliverOrder(order.id);
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Pedido entregado', `${order.code} salió de la lista de activos.`, 'teal');
     } catch (err) {

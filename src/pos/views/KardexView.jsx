@@ -13,7 +13,7 @@ function fmtStock(value, unit) {
 }
 
 export function KardexView() {
-  const { state, syncNow, notify, triggerCue } = usePos();
+  const { state, syncNow, refreshAfterWrite, notify, triggerCue } = usePos();
   const [search, setSearch] = useState('');
   const [station, setStation] = useState('ALL');
   const [type, setType] = useState('ALL');
@@ -49,7 +49,7 @@ export function KardexView() {
     setBusy(true);
     try {
       await posApi.correctKardex(corrTarget.id, corrReason.trim() || 'Corrección operativa');
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Kardex corregido', 'Se generó el contra-movimiento correspondiente.', 'teal');
       setCorrTarget(null);

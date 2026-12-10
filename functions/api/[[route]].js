@@ -18,6 +18,7 @@ import {
   getBusinessStatus,
   loadKitchenOrders,
   loadStateSnapshot,
+  loadRequestPreflight,
   nextTbbOrderNumber,
   orderToDbValues,
   padNum,
@@ -65,12 +66,14 @@ async function passwordDigest(password, salt) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function signedRole(request, secret, db) {
+async function signedRole(request, secret, db, knownChefCredential) {
   if (!secret) return null;
   const cookie = (request.headers.get('Cookie') || '').split(/;\s*/).find(value => value.startsWith(sessionName + '='));
   const [role, expires, token] = (cookie?.split('=')[1] || '').split('.');
   if (!['admin', 'chef'].includes(role) || !/^\d{10}$/.test(expires) || Number(expires) <= Date.now() / 1000 || !token) return null;
-  const credential = role === 'chef' ? await chefCredential(db) : null;
+  const credential = role === 'chef'
+    ? (knownChefCredential !== undefined ? knownChefCredential : await chefCredential(db))
+    : null;
   if (role === 'chef' && !credential) return null;
   const signed = await signature(secret, [role, expires, credential?.digest || ''].join('.'));
   return equal(token, signed) ? role : null;
@@ -297,7 +300,13 @@ async function currentRevision(db) {
 
 async function createOrder(db, draft, now = new Date(), menuById = defaultMenuById, options = {}) {
   const clock = limaClock(now);
-  const businessStatus = await getBusinessStatus(db, now);
+  // menuById may be a promise (the caller starts loading the catalog without waiting): the
+  // three reads run together, one round trip to D1 instead of three.
+  const [businessStatus, resolvedMenu, todayShift] = await Promise.all([
+    getBusinessStatus(db, now),
+    menuById,
+    db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(clock.businessDate).first()
+  ]);
   if (!businessStatus.open) {
     return reject(businessStatus.message, 403, { closed: true, businessStatus });
   }
@@ -305,13 +314,13 @@ async function createOrder(db, draft, now = new Date(), menuById = defaultMenuBy
   if (!options.staff && !businessStatus.acceptingOrders) {
     return reject(businessStatus.orderingMessage, 403, { closed: true, businessStatus });
   }
-  const order = orderDraft(draft, clock, menuById, options);
+  const order = orderDraft(draft, clock, resolvedMenu, options);
   const publicCols = 'id, code, channel, table_name, customer, phone, address, note, total, status, items_json, business_date';
   const existing = await db.prepare(`SELECT ${publicCols} FROM pos_orders WHERE id = ?`).bind(order.id).first();
   if (existing) {
     return json({ ok: true, order: publicOrder(existing) }, 201);
   }
-  const shift = await ensureTodayOpenShift(db, clock.businessDate, clock.iso);
+  const shift = todayShift || await ensureTodayOpenShift(db, clock.businessDate, clock.iso);
 
   for (let attempt = 0; attempt < 5; attempt++) {
     if (order.channel === 'DELIVERY') {
@@ -417,12 +426,12 @@ async function saveState(db, body, expected, now = new Date()) {
   return json({ ok: true, revision: next });
 }
 
-async function readStaffETag(db, request, scope, extraKey = '') {
+async function readStaffETag(db, request, scope, extraKey = '', knownRevision = null) {
   const validator = request.headers.get('If-None-Match')?.trim() || '';
   const prefix = '"' + scope + '-';
   const known = (validator.match(/"[^"]*"/g) || []).filter(tag => tag.startsWith(prefix))
     .map(tag => tag.slice(prefix.length, -1));
-  const { revision: rawRev, updatedAt } = await currentRevision(db);
+  const { revision: rawRev, updatedAt } = knownRevision || await currentRevision(db);
   const revision = rawRev || 'empty';
   const tagValue = extraKey && rawRev ? `${revision}-${extraKey}` : revision;
   const headers = { ETag: `${prefix}${tagValue}"`, 'Cache-Control': 'private, no-store' };
@@ -470,10 +479,24 @@ export async function onRequest({ request, env }) {
 
     const now = new Date();
     const clock = limaClock(now);
-    await ensureInitialized(db, now);
+    // One read decides which upkeep this request needs (see loadRequestPreflight).
+    const preflight = await loadRequestPreflight(db, clock.businessDate);
+    let upkeepRan = false;
+    if (!preflight.migrated) {
+      await ensureInitialized(db, now);
+      upkeepRan = true;
+    }
     await ensureCatalogInitialized(db);
-    await reconcileOpenShifts(db, now);
-    await repairCarriedOrders(db);
+    if (preflight.needsReconcile) {
+      await reconcileOpenShifts(db, now);
+      upkeepRan = true;
+    }
+    if (!preflight.carryRepaired) {
+      await repairCarriedOrders(db);
+      upkeepRan = true;
+    }
+    // The revision read above is still current only if no upkeep wrote in between.
+    const knownRevision = upkeepRan ? null : { revision: preflight.revision, updatedAt: preflight.updatedAt };
 
     if (path === '/api/catalog' && method === 'GET' && !url.searchParams.has('all')) {
       const products = await loadCatalogProducts(db, { includeRetired: false });
@@ -486,8 +509,10 @@ export async function onRequest({ request, env }) {
     }
 
     if (path === '/api/orders' && method === 'POST') {
-      const menuById = new Map((await loadCatalogProducts(db, { includeRetired: false })).map(product => [product.id, product]));
-      return await createOrder(db, await input(request, 24000), now, menuById);
+      const draft = await input(request, 24000);
+      const menuById = loadCatalogProducts(db, { includeRetired: false })
+        .then(products => new Map(products.map(product => [product.id, product])));
+      return await createOrder(db, draft, now, menuById);
     }
 
     const trackedId = path.startsWith('/api/orders/') && !path.slice('/api/orders/'.length).includes('/')
@@ -498,11 +523,11 @@ export async function onRequest({ request, env }) {
       return row ? json({ ok: true, status: row.status, total: roundMoney(row.total), businessDate: row.business_date || null }) : reject('Pedido no encontrado.', 404);
     }
 
-    const role = await signedRole(request, env.STAFF_PASSWORD, db);
+    const role = await signedRole(request, env.STAFF_PASSWORD, db, upkeepRan ? undefined : preflight.chefCredential);
     if (!role) return reject('Inicia sesión para continuar.', 401);
 
     if (path === '/api/kitchen' && method === 'GET') {
-      const { rawRev, headers, notModified } = await readStaffETag(db, request, 'kitchen-v1-' + role, clock.businessDate);
+      const { rawRev, headers, notModified } = await readStaffETag(db, request, 'kitchen-v1-' + role, clock.businessDate, knownRevision);
       if (notModified) return new Response(null, { status: 304, headers });
       const orders = await loadKitchenOrders(db, now);
       return json({ ok: true, role, revision: rawRev, serverTimeIso: clock.iso, businessDate: clock.businessDate, orders }, 200, headers);
@@ -560,7 +585,8 @@ export async function onRequest({ request, env }) {
       if (typeof manualTapers !== 'number' || !Number.isInteger(manualTapers) || manualTapers < 0 || manualTapers > 99) {
         return reject('La cantidad de táperes adicionales debe ser un número entero entre 0 y 99.', 400);
       }
-      const menuById = new Map((await loadCatalogProducts(db, { includeRetired: false })).map(product => [product.id, product]));
+      const menuById = loadCatalogProducts(db, { includeRetired: false })
+        .then(products => new Map(products.map(product => [product.id, product])));
       return await createOrder(db, draft, now, menuById, { manualTapers, staff: true });
     }
 
@@ -742,7 +768,7 @@ export async function onRequest({ request, env }) {
     }
 
     if (path === '/api/state' && method === 'GET') {
-      const { rawRev, updatedAt, headers, notModified } = await readStaffETag(db, request, 'state-v1-' + role, clock.businessDate);
+      const { rawRev, updatedAt, headers, notModified } = await readStaffETag(db, request, 'state-v1-' + role, clock.businessDate, knownRevision);
       if (notModified) return new Response(null, { status: 304, headers });
       const snapshot = await loadStateSnapshot(db, now);
       return json({
@@ -1030,17 +1056,29 @@ export async function onRequest({ request, env }) {
       const attempts = expected ? 1 : 3;
       let conflictMessage = 'El pedido cambió en otro equipo. Actualiza el panel.';
       for (let attempt = 0; attempt < attempts; attempt++) {
-        // Read the revision before the order: any later write bumps it and fails the CAS below.
-        const { revision } = await currentRevision(db);
-        const row = await db.prepare(`SELECT *, ${ORDER_DAY_NUMBER_SQL} FROM pos_orders WHERE id = ?`).bind(orderId).first();
+        // The revision, the order and the boleta counter come from ONE statement, so they are a
+        // consistent snapshot: any later write bumps the revision and fails the CAS below.
+        // (Before, these were separate sequential reads, each a round trip to D1.)
+        const row = await db.prepare(
+          `SELECT *, ${ORDER_DAY_NUMBER_SQL},
+                  (SELECT revision FROM pos_state WHERE id = 1) AS state_revision,
+                  (SELECT val FROM pos_counters WHERE name = 'boleta') AS boleta_counter
+           FROM pos_orders WHERE id = ?`
+        ).bind(orderId).first();
         if (!row) return reject('Pedido no encontrado.', 404);
+        const revision = row.state_revision || null;
         const order = dbRowToOrder(row);
         if (expected && revision && expected !== revision) {
           return reject('El estado cambió en otro equipo. Actualiza antes de reintentar.', 409);
         }
+        const nextBoletaVal = (Number(row.boleta_counter) || 0) + 1;
+        const nextBol = { nextVal: nextBoletaVal, boletaNum: `BI-001-${padNum(nextBoletaVal, 5)}` };
 
-        const businessStatus = await getBusinessStatus(db, now);
-        const activeShift = await db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(clock.businessDate).first();
+        // Read after the revision, so a change to either one also fails the CAS.
+        const [businessStatus, activeShift] = await Promise.all([
+          getBusinessStatus(db, now),
+          db.prepare('SELECT * FROM cash_shifts WHERE business_date = ?').bind(clock.businessDate).first()
+        ]);
         const nextRev = crypto.randomUUID();
         const statements = [revisionCasStatement(db, expected || revision, nextRev)];
 
@@ -1065,7 +1103,6 @@ export async function onRequest({ request, env }) {
             if (activeShift && activeShift.status !== 'OPEN') {
               return reject('La caja de hoy ya fue cerrada.', 409);
             }
-            const nextBol = await getNextBoletaNum(db);
             boletaNum = nextBol.boletaNum;
             statements.push(
               db.prepare(`INSERT OR REPLACE INTO pos_counters (name, val) SELECT 'boleta', ? WHERE EXISTS (SELECT 1 FROM pos_state WHERE id = 1 AND revision = ?)`).bind(nextBol.nextVal, nextRev),
@@ -1140,7 +1177,6 @@ export async function onRequest({ request, env }) {
             return reject('Abre o reabre la caja de hoy antes de registrar el cobro.', 409);
           }
           const shift = activeShift;
-          const nextBol = await getNextBoletaNum(db);
           const boletaNum = nextBol.boletaNum;
           const paidLabel = clock.dateTimeLabel;
           // finish: the counter closes the order while charging it (no kitchen screen in use).
@@ -1334,7 +1370,6 @@ export async function onRequest({ request, env }) {
           if (!activeShift || activeShift.status !== 'OPEN') {
             return reject('Abre o reabre la caja de hoy antes de registrar el cobro.', 409);
           }
-          const nextBol = await getNextBoletaNum(db);
           const boletaNum = nextBol.boletaNum;
           // Never approved (only a reported payment): it was delivered, so its recipe leaves stock now.
           const deductions = order.approvedAt ? [] : await buildOrderDeductions(db, order.items, {

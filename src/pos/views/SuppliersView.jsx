@@ -23,7 +23,7 @@ import { money } from '../../../public/pos/views.js';
 import { EmptyState, ModuleHeader, ToolbarCard } from '../components/PosUi.jsx';
 
 export function SuppliersView() {
-  const { state, syncNow, notify, triggerCue } = usePos();
+  const { state, syncNow, refreshAfterWrite, notify, triggerCue } = usePos();
   const [tab, setTab] = useState('directory');
   const [lifecycle, setLifecycle] = useState('active');
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export function SuppliersView() {
         category: supForm.category.trim(),
         contact: supForm.contact.trim(),
       });
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Proveedores', supForm.id ? 'Proveedor actualizado.' : 'Proveedor registrado.', 'teal');
       setSupModal(false);
@@ -83,7 +83,7 @@ export function SuppliersView() {
         quantity: Number(purForm.quantity),
         total: Number(purForm.total),
       });
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Compra registrada', 'El stock subió automáticamente en Inventario y Kardex.', 'teal');
       setPurModal(false);
@@ -187,7 +187,7 @@ export function SuppliersView() {
                           variant="default"
                           onClick={async () => {
                             await posApi.restoreSupplier(s.id);
-                            await syncNow({ force: true });
+                            refreshAfterWrite();
                           }}
                         >
                           Restaurar
@@ -203,7 +203,7 @@ export function SuppliersView() {
                             color="red"
                             onClick={async () => {
                               await posApi.archiveSupplier(s.id);
-                              await syncNow({ force: true });
+                              refreshAfterWrite();
                             }}
                           >
                             Archivar
@@ -251,7 +251,7 @@ export function SuppliersView() {
                                   variant="default"
                                   onClick={async () => {
                                     await posApi.restoreSupplier(s.id);
-                                    await syncNow({ force: true });
+                                    refreshAfterWrite();
                                   }}
                                 >
                                   Restaurar
@@ -267,7 +267,7 @@ export function SuppliersView() {
                                     color="red"
                                     onClick={async () => {
                                       await posApi.archiveSupplier(s.id);
-                                      await syncNow({ force: true });
+                                      refreshAfterWrite();
                                     }}
                                   >
                                     Archivar

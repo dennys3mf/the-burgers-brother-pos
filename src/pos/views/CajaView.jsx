@@ -46,7 +46,7 @@ import { EmptyState, KpiStatCard, ModuleHeader, ToolbarCard } from '../component
 
 
 function PendingReviewCard({ orders, shiftOpen }) {
-  const { syncNow, notify, triggerCue } = usePos();
+  const { syncNow, refreshAfterWrite, notify, triggerCue } = usePos();
   const [payOrder, setPayOrder] = useState(null);
   const [voidOrder, setVoidOrder] = useState(null);
   const [method, setMethod] = useState('Efectivo');
@@ -61,7 +61,7 @@ function PendingReviewCard({ orders, shiftOpen }) {
     setBusy(true);
     try {
       await posApi.reviewOrder(order.id, payload);
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify(successTitle, order.code, 'teal');
       setPayOrder(null);
@@ -218,7 +218,7 @@ function PendingReviewCard({ orders, shiftOpen }) {
 }
 
 export function CajaView() {
-  const { state, activeShift, lastClosedShift, businessStatus, syncNow, setPrintOrder, notify, triggerCue } = usePos();
+  const { state, activeShift, lastClosedShift, businessStatus, syncNow, refreshAfterWrite, setPrintOrder, notify, triggerCue } = usePos();
   const isDark = useComputedColorScheme('dark', { getInitialValueInEffect: true }) === 'dark';
   const [subTab, setSubTab] = useState('actual');
   const [openingInput, setOpeningInput] = useState(() => Number(activeShift?.opening ?? state.caja?.opening ?? 150));
@@ -288,7 +288,7 @@ export function CajaView() {
     setBusy(true);
     try {
       await posApi.openShift(Number(openingInput) || 0);
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Caja actualizada', activeShift ? 'Dinero inicial actualizado.' : 'Caja abierta para hoy.', 'teal');
     } catch (err) {
@@ -303,7 +303,7 @@ export function CajaView() {
     setBusy(true);
     try {
       await posApi.reopenShift();
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Caja reabierta', 'La caja de hoy vuelve a estar abierta.', 'teal');
     } catch (err) {
@@ -321,7 +321,7 @@ export function CajaView() {
     setBusy(true);
     try {
       await posApi.setCartaMode(mode);
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify(
         'Carta digital',
@@ -345,7 +345,7 @@ export function CajaView() {
     setBusy(true);
     try {
       await posApi.addExpense({ desc: expDesc.trim(), amount: Number(expAmount) || 0 });
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Gasto registrado', `Se descontó ${money(Number(expAmount) || 0)} de caja.`, 'teal');
       setExpModal(false);
@@ -367,7 +367,7 @@ export function CajaView() {
         countedCash: countedCash === '' ? null : Number(countedCash),
         notes: closeNotes.trim(),
       });
-      await syncNow({ force: true });
+      refreshAfterWrite();
       triggerCue('action-success');
       notify('Caja cerrada', 'Se guardó el corte del día.', 'teal');
       setCloseModal(false);

@@ -45,7 +45,7 @@ const CHANNEL_COLOR = { MESA: 'brandGold', RECOJO: 'teal', DELIVERY: 'grape', RA
 const categoryLabel = c => (c === 'Todos' ? 'Todos' : CATEGORY_LABELS[c] || c);
 
 export function NewOrderView({ onOpenCollectFinish }) {
-  const { catalog, syncNow, navigate, setSelectedOrderId, notify, triggerCue, kitchenScreen, autoPrint } = usePos();
+  const { catalog, syncNow, refreshAfterWrite, navigate, setSelectedOrderId, notify, triggerCue, kitchenScreen, autoPrint } = usePos();
   // Modo simple (sin cocina): the counter charges right here; Delivery keeps its own flow.
   const simple = !kitchenScreen;
   const [showOtherChannels, setShowOtherChannels] = useState(false);
@@ -256,7 +256,7 @@ export function NewOrderView({ onOpenCollectFinish }) {
         try {
           approved = (await posApi.approveOrder(res.order.id, { verifiedPayment: false }))?.order || null;
         } catch (err) {
-          await syncNow({ force: true });
+          refreshAfterWrite();
           triggerCue('error');
           notify('Pedido guardado sin comanda', `${res.order.code}: ${err.message} Termínalo desde Pedidos.`, 'red');
           setSelectedOrderId(res.order.id);
@@ -264,7 +264,7 @@ export function NewOrderView({ onOpenCollectFinish }) {
           return;
         }
       }
-      await syncNow({ force: true });
+      refreshAfterWrite(approved || res?.order);
       triggerCue('action-success');
       if (approved) {
         autoPrint(approved, 'comanda');
