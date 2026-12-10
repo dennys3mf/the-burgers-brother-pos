@@ -67,6 +67,7 @@ import {
   sortOrders,
 } from '../../../public/pos/order-board.js';
 import { orderStations } from '../../../public/preparation.js';
+import { formatWingFlavors } from '../../../public/catalog.js';
 import { EmptyState, ModuleHeader, TONE_COLOR } from '../components/PosUi.jsx';
 
 // Per-browser display preferences; never sent to the server.
@@ -676,7 +677,7 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
               {(order.items || []).map((it, idx) => {
                 const extras = (it.extras || []).map(e => e.name || e);
                 const detail = [
-                  it.flavors?.length ? it.flavors.join(', ') : '',
+                  it.flavors?.length ? formatWingFlavors(it.flavors) : '',
                   extras.length ? `+ ${extras.join(', ')}` : '',
                   multiStation && it.station && it.station !== 'SERVICIO' ? (it.station === 'BARRA' ? 'Barra' : 'Cocina') : '',
                 ].filter(Boolean);
