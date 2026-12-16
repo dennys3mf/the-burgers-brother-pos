@@ -1320,3 +1320,30 @@ test('«Anular cobro» returns a mistaken charge of today to Por cobrar and remo
   assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: friday, body: { openingAmount: 50 } })).status, 200);
   assert.equal((await call(`/api/orders/${id}/unpay`, { method: 'POST', cookie: friday, body: {} })).status, 409);
 });
+
+test('editing a Mesa order without «Para llevar» keeps the manual tápers', async t => {
+  const { call, signInAdmin } = createSqliteFixture(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T23:00:00.000Z') });
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 0 } })).status, 200);
+
+  const id = crypto.randomUUID();
+  assert.equal((await call('/api/orders', {
+    method: 'POST',
+    body: { id, channel: 'MESA', table: 'Mesa 3', customer: 'Lucía', items: [{ menuId: 'm1', qty: 1 }] },
+  })).status, 201);
+  const before = (await (await call(`/api/orders/${id}`)).json()).total;
+
+  const { revision } = await (await call('/api/state', { cookie: admin })).json();
+  const res = await call(`/api/orders/${id}/edit`, {
+    method: 'POST',
+    cookie: admin,
+    headers: { 'If-Match': revision },
+    body: { items: [{ menuId: 'm1', qty: 1 }], takeaway: false, tapers: 2, note: '' },
+  });
+  assert.equal(res.status, 200);
+  const edited = (await res.json()).order;
+  assert.equal(edited.takeaway, false);
+  assert.equal(edited.items.find(item => item.menuId === 'taper')?.qty, 2);
+  assert.equal(edited.total, before + 2);
+});
