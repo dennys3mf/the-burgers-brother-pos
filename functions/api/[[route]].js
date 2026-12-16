@@ -1419,8 +1419,9 @@ export async function onRequest({ request, env }) {
           }
           const paid = order.paymentStatus === 'PAGADO' || Boolean(order.boletaNum);
           const takeaway = order.channel === 'RECOJO' || (order.channel === 'MESA' && Boolean(body.takeaway));
-          const showTapers = order.channel === 'DELIVERY' || takeaway;
-          const tapers = showTapers ? Number(body.tapers) : 0;
+          // Manual tápers are allowed on any channel (also Mesa without «Para llevar»), as in Nuevo pedido.
+          const currentTapers = order.items.find(i => i.menuId === 'taper')?.qty || 0;
+          const tapers = body.tapers === undefined ? currentTapers : Number(body.tapers);
           if (!Number.isInteger(tapers) || tapers < 0 || tapers > 99) {
             return reject('Cantidad de táperes inválida.', 400);
           }
@@ -1436,7 +1437,6 @@ export async function onRequest({ request, env }) {
 
           const combinedProducts = nextProducts;
           if (!combinedProducts.length) return reject('Conserva al menos un producto en el pedido.', 400);
-          const currentTapers = order.items.find(i => i.menuId === 'taper')?.qty || 0;
           const pricesChanged = addedItems.length > 0 || tapers !== currentTapers ||
             JSON.stringify(currentProductItems.map(i => [i.menuId, i.qty])) !== JSON.stringify(combinedProducts.map(i => [i.menuId, i.qty]));
           if (paid && pricesChanged) return reject('No puedes modificar importes de un pedido ya pagado.', 409);
