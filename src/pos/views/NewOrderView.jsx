@@ -27,7 +27,7 @@ import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
 import { EXTRAS, WING_FLAVORS, formatWingFlavors, normalizeWingFlavors, noteSauces, noteWithSauces, noteWithoutSauces, productHasFries } from '../../../public/catalog.js';
 import { SauceChips } from '../components/SauceChips.jsx';
-import { automaticTaperCount, priceOrder } from '../../../public/order-pricing.js';
+import { packedTaperCount, priceOrder } from '../../../public/order-pricing.js';
 import { money } from '../../../public/pos/views.js';
 import { EmptyState, ModuleHeader, NoteCallout } from '../components/PosUi.jsx';
 import { ProductArt } from '../components/ProductArt.jsx';
@@ -118,14 +118,14 @@ export function NewOrderView({ onOpenCollectFinish }) {
     // Products with fries open their cremas in the comanda right away, so they are not forgotten.
     if (productHasFries(product)) {
       const at = cart.findIndex(
-        row => row.menuId === product.id && !row.extras.length && !row.flavors.length && !row.note
+        row => row.menuId === product.id && !row.extras.length && !row.flavors.length && !row.note && !row.takeaway
       );
       setOpenSauces(at >= 0 ? at : cart.length);
     }
     setCart(prev => {
       // Tapping the same product again adds a unit to its plain line instead of a new identical line.
       const at = prev.findIndex(
-        row => row.menuId === product.id && !row.extras.length && !row.flavors.length && !row.note
+        row => row.menuId === product.id && !row.extras.length && !row.flavors.length && !row.note && !row.takeaway
       );
       if (at >= 0) return prev.map((row, i) => (i === at ? { ...row, qty: row.qty + 1 } : row));
       return [
@@ -183,9 +183,11 @@ export function NewOrderView({ onOpenCollectFinish }) {
   // "Rappi" is a counter pickup (RECOJO) marked for Rappi: the server skips automatic tápers.
   const isRappi = channel === 'RAPPI';
   const apiChannel = isRappi ? 'RECOJO' : channel;
-  // Same rule as the server: automatic tápers only for Delivery, Recoger or Mesa packed to go.
-  const packs = !isRappi && (channel === 'DELIVERY' || channel === 'RECOJO' || (channel === 'MESA' && takeaway));
-  const autoTapers = packs ? automaticTaperCount(cart) : 0;
+  // Same rule as the server: automatic tápers for Delivery, Recoger or Mesa packed to go,
+  // and in a Mesa order only for the dishes marked «Para llevar».
+  const lineTakeaway = channel === 'MESA' && !takeaway;
+  const autoTapers = isRappi ? 0 : packedTaperCount(lineTakeaway ? cart : cart.map(({ takeaway: _t, ...it }) => it), { packAll: !lineTakeaway });
+  const toGoLines = lineTakeaway ? cart.filter(it => it.takeaway).length : 0;
   const totalTapers = autoTapers + Math.max(0, manualTapers);
   const pricing = useMemo(
     () =>
@@ -247,6 +249,7 @@ export function NewOrderView({ onOpenCollectFinish }) {
           note: it.note,
           extras: it.extras.map(ex => ex.id),
           flavors: it.flavors,
+          ...(lineTakeaway && it.takeaway ? { takeaway: true } : {}),
         })),
       };
       const res = await posApi.createAdminOrder(payload);
@@ -344,6 +347,11 @@ export function NewOrderView({ onOpenCollectFinish }) {
                   </Text>
                 )}
               </Box>
+              {lineTakeaway && it.takeaway && (
+                <Badge color="teal" variant="light" size="sm" style={{ flexShrink: 0 }}>
+                  Para llevar
+                </Badge>
+              )}
               <Text size="sm" fw={700} className="pos-num" style={{ whiteSpace: 'nowrap' }}>
                 {money(it.unitPrice * it.qty)}
               </Text>
@@ -383,6 +391,23 @@ export function NewOrderView({ onOpenCollectFinish }) {
               >
                 <IconPlus size={16} />
               </ActionIcon>
+              {lineTakeaway && (
+                // Mesa order: this dish goes packed while the rest is served at the table.
+                <Button
+                  variant={it.takeaway ? 'filled' : 'default'}
+                  color={it.takeaway ? 'teal' : 'gray'}
+                  size="sm"
+                  h={40}
+                  px={10}
+                  ml="auto"
+                  leftSection={<IconShoppingBag size={14} />}
+                  aria-pressed={Boolean(it.takeaway)}
+                  aria-label={`${it.name}: para llevar`}
+                  onClick={() => setCart(prev => prev.map((row, i) => (i === idx ? { ...row, takeaway: !row.takeaway } : row)))}
+                >
+                  Llevar
+                </Button>
+              )}
               {it.fries && (
                 // Free sauces stay one tap away instead of filling every line.
                 <Button
@@ -390,7 +415,7 @@ export function NewOrderView({ onOpenCollectFinish }) {
                   color={noteSauces(it.note).length || openSauces === idx ? 'orange' : 'gray'}
                   size="sm"
                   h={40}
-                  ml="auto"
+                  ml={lineTakeaway ? undefined : 'auto'}
                   px={10}
                   leftSection={openSauces === idx || noteSauces(it.note).length ? null : <IconPlus size={14} />}
                   aria-expanded={openSauces === idx}
@@ -583,12 +608,19 @@ export function NewOrderView({ onOpenCollectFinish }) {
                       checked={takeaway}
                       onChange={e => setTakeaway(e.currentTarget.checked)}
                     />
-                    {takeaway && autoTapers > 0 && (
+                    {(takeaway || toGoLines > 0) && autoTapers > 0 && (
                       <Badge color="teal" variant="filled" size="md" className="pos-num">
                         +{autoTapers} {autoTapers === 1 ? 'táper' : 'táperes'}
                       </Badge>
                     )}
                   </Group>
+                  {!takeaway && cart.length > 0 && (
+                    <Text size="xs" c="dimmed" mt={4}>
+                      {toGoLines > 0
+                        ? `${toGoLines} ${toGoLines === 1 ? 'plato va' : 'platos van'} para llevar, el resto a la mesa.`
+                        : '¿Solo algunos platos? Toca «Llevar» en cada uno.'}
+                    </Text>
+                  )}
                 </Box>
               </Stack>
             )}

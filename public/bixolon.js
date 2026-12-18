@@ -282,7 +282,8 @@ async function sendJob(url, id, functions, isPrint) {
 export function receiptOrigin(order) {
   if (order.channel === 'DELIVERY') return 'Delivery';
   if (order.channel === 'RECOJO') return order.table === 'Rappi' ? 'RAPPI' : 'Recoger';
-  return (order.table || 'Mesa') + (order.takeaway ? ' · Para llevar' : '');
+  const mixed = (order.items || []).some(item => item.takeaway === true);
+  return (order.table || 'Mesa') + (order.takeaway ? ' · Para llevar' : (mixed ? ' + Para llevar' : ''));
 }
 
 // Thermal layout: a document is a list of blocks. Each block is a line of text with a style,
@@ -374,7 +375,8 @@ export function thermalReceiptBlocks(order, issuedAt) {
       ...pairLine(item.qty + ' x ' + item.name, amountText(item.qty * item.unitPrice)),
       ...(item.flavors?.length ? lines('Sabores: ' + formatWingFlavors(item.flavors), {}, 4) : []),
       ...(item.extras?.length ? lines('+ ' + item.extras.map(extra => extra.name || extra).join(', '), {}, 4) : []),
-      ...(item.note ? lines('Nota: ' + item.note, {}, 4) : [])
+      ...(item.note ? lines('Nota: ' + item.note, {}, 4) : []),
+      ...(item.takeaway ? lines('Para llevar', {}, 4) : [])
     ]),
     ...(order.note ? [ruleLine(), ...lines('Nota del pedido: ' + order.note)] : []),
     ruleLine(),
@@ -399,7 +401,20 @@ export function thermalReceiptText(order, issuedAt) {
 function comandaOrigin(order) {
   if (order.channel === 'DELIVERY') return 'DELIVERY';
   if (order.channel === 'RECOJO') return order.table === 'Rappi' ? 'RAPPI' : 'PARA RECOGER';
-  return cleanText(order.table || 'Mesa').toUpperCase() + (order.takeaway ? ' · LLEVAR' : '');
+  const mixed = (order.items || []).some(item => item.takeaway === true);
+  return cleanText(order.table || 'Mesa').toUpperCase() + (order.takeaway ? ' · LLEVAR' : (mixed ? ' + LLEVAR' : ''));
+}
+
+// Inside a station, dishes for the table come first and the dishes to go under their own heading.
+function tableThenTakeaway(items, itemBlocks) {
+  const here = items.filter(item => !item.takeaway);
+  const out = items.filter(item => item.takeaway);
+  if (!out.length) return items.flatMap(itemBlocks);
+  return [
+    ...(here.length ? [...lines('-- PARA LA MESA --', { align: 'center', bold: true }), ...here.flatMap(itemBlocks)] : []),
+    ...lines('** PARA LLEVAR **', { align: 'center', bold: true, invert: true }),
+    ...out.flatMap(itemBlocks)
+  ];
 }
 
 // Kitchen ticket: no logo and no prices per item. Big order code and origin,
@@ -433,9 +448,9 @@ export function thermalComandaBlocks(order) {
       ? stations.flatMap((station, index) => [
           ...(index ? [{ text: '' }] : []),
           ...lines('[ ' + station + ' ]', { ...center, bold: true }),
-          ...items.filter(item => stationOf(item) === station).flatMap(itemBlocks)
+          ...tableThenTakeaway(items.filter(item => stationOf(item) === station), itemBlocks)
         ])
-      : items.flatMap(itemBlocks)),
+      : tableThenTakeaway(items, itemBlocks)),
     ...(order.note ? [ruleLine(), ...lines('NOTA: ' + cleanText(order.note).toUpperCase(), { bold: true, size: 'tall' })] : []),
     ruleLine('='),
     ...pairLine('Total ' + amountText(order.total), order.paymentStatus === 'PAGADO' ? 'PAGADO' : 'POR COBRAR', { bold: true })

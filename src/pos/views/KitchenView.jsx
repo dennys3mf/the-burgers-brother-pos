@@ -194,6 +194,11 @@ export function KitchenView() {
                           <Box style={{ flex: 1, minWidth: 0 }}>
                             <Text size="md" fw={700} lh={1.3}>
                               {it.name}
+                              {it.takeaway && (
+                                <Badge component="span" color="teal" variant="filled" size="md" ml={6}>
+                                  Para llevar
+                                </Badge>
+                              )}
                             </Text>
                             {it.flavors?.length > 0 && (
                               <Text size="sm" c="dimmed" mt={3}>

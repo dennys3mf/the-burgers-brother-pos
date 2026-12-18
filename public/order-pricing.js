@@ -27,6 +27,38 @@ export function automaticTaperCount(items = []) {
   return items.reduce((count, item) => count + (item.station === 'COCINA' && !isOrderCharge(item) ? Number(item.qty) || 0 : 0), 0);
 }
 
+/**
+ * A Mesa order can mix dishes served at the table with dishes packed to go: each line may carry
+ * takeaway: true. Packing the whole order («Empacar para llevar») wins over the per-line marks.
+ * Returns the order-level takeaway and the items with clean marks: when every product line goes
+ * out, the whole order is to go and the marks are dropped; outside Mesa there are no marks.
+ */
+export function normalizeTakeawayLines(items = [], { channel, takeaway = false } = {}) {
+  const strip = item => {
+    if (!item || !('takeaway' in item)) return item;
+    const { takeaway: _drop, ...rest } = item;
+    return rest;
+  };
+  if (channel !== 'MESA') return { takeaway: channel === 'RECOJO', items: items.map(strip) };
+  const products = items.filter(item => !isOrderCharge(item));
+  const allOut = Boolean(takeaway) || (products.length > 0 && products.every(item => item.takeaway === true));
+  if (allOut) return { takeaway: true, items: items.map(strip) };
+  return {
+    takeaway: false,
+    items: items.map(item => (item.takeaway === true && !isOrderCharge(item) ? { ...strip(item), takeaway: true } : strip(item)))
+  };
+}
+
+/** True when a Mesa order has some lines to go and some at the table. */
+export function hasMixedTakeaway(order) {
+  return order?.channel === 'MESA' && !order.takeaway && (order.items || []).some(item => item.takeaway === true);
+}
+
+/** Automatic tápers: every kitchen unit when the whole order is packed, else only the lines marked to go. */
+export function packedTaperCount(items = [], { packAll = false } = {}) {
+  return automaticTaperCount(packAll ? items : items.filter(item => item.takeaway === true));
+}
+
 export function priceOrder(items, { tapers = 0, channel, paymentMethod }) {
   const cents = items.reduce((sum, item) => sum + Math.round(item.unitPrice * 100) * item.qty, 0);
   const packaging = tapers * TAPER_PRICE * 100;

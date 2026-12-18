@@ -896,14 +896,15 @@ export async function loadKitchenOrders(db, now = new Date()) {
         ? []
         : o.items
           .filter(item => item.menuId !== 'delivery-card-fee')
-          .map(({ name, qty, station, menuId, flavors, extras, note }) => ({
+          .map(({ name, qty, station, menuId, flavors, extras, note, takeaway }) => ({
             name,
             qty,
             station,
             menuId,
             flavors: flavors || [],
             extras: (extras || []).map(({ name: extraName }) => ({ name: extraName })),
-            note
+            note,
+            ...(takeaway === true ? { takeaway: true } : {})
           }))
     };
     return sanitized;

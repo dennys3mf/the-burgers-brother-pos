@@ -34,6 +34,7 @@ export function receiptPdf(Pdf, order, issuedAt) {
     if (item.flavors?.length) add('Sabores: ' + formatWingFlavors(item.flavors), { size: 8 });
     if (item.extras?.length) add('+ ' + item.extras.map(extra => extra.name || extra).join(', '), { size: 8 });
     if (item.note) add('Nota: ' + item.note, { size: 8 });
+    if (item.takeaway) add('Para llevar', { size: 8 });
   }
   if (order.note) {
     rule();

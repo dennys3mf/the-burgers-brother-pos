@@ -46,7 +46,8 @@ export function orderOriginText(order) {
   if (!order) return '-';
   if (order.channel === 'DELIVERY') return 'Delivery';
   if (order.channel === 'RECOJO') return order.table === 'Rappi' ? 'Rappi' : 'Para llevar (Recoger)';
-  return `${order.table || 'Mesa'}${order.takeaway ? ' · Para llevar' : ''}`;
+  const mixed = (order.items || []).some(item => item.takeaway === true);
+  return `${order.table || 'Mesa'}${order.takeaway ? ' · Para llevar' : (mixed ? ' + Para llevar' : '')}`;
 }
 
 /**

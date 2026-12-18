@@ -75,3 +75,19 @@ test('PDF button downloads the document of the selected tab', async () => {
   assert.match(printing, /mode === 'comanda'\) \{\s*blob = comandaPdf\(Pdf, thermalComandaBlocks\(order\)\)/);
   assert.match(modals, /downloadOrderPdf\(printOrder, tab\)/);
 });
+
+test('comanda splits table dishes from the dishes «Para llevar» of a Mesa order', () => {
+  const order = {
+    code: 'BB-MIX', dayNumber: 7, channel: 'MESA', table: 'Mesa 2', takeaway: false, total: 40,
+    items: [
+      { menuId: 'm1', name: 'Clásica', qty: 1, station: 'COCINA', unitPrice: 15 },
+      { menuId: 'm1', name: 'Clásica', qty: 1, station: 'COCINA', unitPrice: 15, takeaway: true },
+      { menuId: 'taper', name: 'Táper', qty: 1, station: 'SERVICIO', unitPrice: 1 }
+    ]
+  };
+  const text = thermalComandaText(order);
+  assert.match(text, /MESA 2 \+ LLEVAR/);
+  assert.ok(text.indexOf('PARA LA MESA') < text.indexOf('PARA LLEVAR **'));
+  assert.ok(text.indexOf('** PARA LLEVAR **') < text.lastIndexOf('1x Clásica'));
+  assert.match(thermalReceiptText(order), /Mesa 2 \+ Para llevar/);
+});

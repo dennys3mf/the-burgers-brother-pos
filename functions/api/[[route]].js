@@ -1,6 +1,6 @@
 import { STATIONS, orderStations, stationReady } from '../../public/preparation.js';
 import { MENU, EXTRAS, normalizeWingFlavors } from '../../public/catalog.js';
-import { automaticTaperCount, paymentMethodsFor, priceOrder, RAPPI_TABLE } from '../../public/order-pricing.js';
+import { normalizeTakeawayLines, packedTaperCount, paymentMethodsFor, priceOrder, RAPPI_TABLE } from '../../public/order-pricing.js';
 import { limaClock } from '../business-calendar.js';
 import { cashChange, fromCents, parseCents, toCents } from '../../public/money.js';
 import { ensureCatalogInitialized, findCatalogProduct, loadCatalogProducts } from '../catalog-store.js';
@@ -175,7 +175,9 @@ function validateOrderItems(rawItems, { allowEmpty = false, menuById = defaultMe
       unitPrice: product.price + extras.reduce((sum, extra) => sum + extra.price, 0),
       extras,
       flavors,
-      note: clean(item.note, 240)
+      note: clean(item.note, 240),
+      // Mesa orders may send some dishes to go; normalizeTakeawayLines drops the mark elsewhere.
+      ...(item.takeaway === true ? { takeaway: true } : {})
     };
   });
 }
@@ -211,7 +213,6 @@ function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0
   }
   const delivery = draft.channel === 'DELIVERY';
   const recojo = draft.channel === 'RECOJO';
-  const takeaway = recojo || (draft.channel === 'MESA' && draft.takeaway === true);
   // Only Admin can register a Rappi order (from the counter); the public menu never sets it.
   const rappi = staff && recojo && draft.partner === 'RAPPI';
   if (draft.channel === 'MESA' && !/^Mesa [1-6]$/.test(draft.table)) {
@@ -236,8 +237,12 @@ function orderDraft(draft, clock, menuById = defaultMenuById, { manualTapers = 0
     ? (hasExplicitMethod ? draft.paymentMethod : 'Por confirmar')
     : 'Por cobrar';
 
-  const items = validateOrderItems(draft.items, { menuById });
-  const automaticTapers = (delivery || takeaway) && !rappi ? automaticTaperCount(items) : 0;
+  const { takeaway, items } = normalizeTakeawayLines(validateOrderItems(draft.items, { menuById }), {
+    channel: draft.channel,
+    takeaway: draft.channel === 'MESA' && draft.takeaway === true
+  });
+  // Whole order packed (Delivery, Recoger, Mesa «Empacar para llevar») or only the Mesa lines marked to go.
+  const automaticTapers = rappi ? 0 : packedTaperCount(items, { packAll: delivery || takeaway });
   const tapers = automaticTapers + manualTapers;
   const num = draft.id.replace(/-/g, '').slice(0, 12).toUpperCase();
   return {
@@ -1418,7 +1423,6 @@ export async function onRequest({ request, env }) {
             return reject('Este pedido ya fue finalizado.', 409);
           }
           const paid = order.paymentStatus === 'PAGADO' || Boolean(order.boletaNum);
-          const takeaway = order.channel === 'RECOJO' || (order.channel === 'MESA' && Boolean(body.takeaway));
           // Manual tápers are allowed on any channel (also Mesa without «Para llevar»), as in Nuevo pedido.
           const currentTapers = order.items.find(i => i.menuId === 'taper')?.qty || 0;
           const tapers = body.tapers === undefined ? currentTapers : Number(body.tapers);
@@ -1430,7 +1434,11 @@ export async function onRequest({ request, env }) {
           const catalog = await loadCatalogProducts(db);
           const menuById = new Map(catalog.map(product => [product.id, product]));
           const activeMenuById = new Map(catalog.filter(product => !product.retired).map(product => [product.id, product]));
-          const nextProducts = Array.isArray(body.items) ? validateOrderItems(body.items, { menuById }) : currentProductItems;
+          // The whole-order mark and the per-line «Para llevar» marks of a Mesa order are normalized together.
+          const { takeaway, items: nextProducts } = normalizeTakeawayLines(
+            Array.isArray(body.items) ? validateOrderItems(body.items, { menuById }) : currentProductItems,
+            { channel: order.channel, takeaway: order.channel === 'MESA' && Boolean(body.takeaway) }
+          );
           const addedItems = Array.isArray(body.addedItems) && body.addedItems.length && !paid
             ? validateOrderItems(body.addedItems, { menuById: activeMenuById })
             : [];
@@ -1441,9 +1449,20 @@ export async function onRequest({ request, env }) {
             JSON.stringify(currentProductItems.map(i => [i.menuId, i.qty])) !== JSON.stringify(combinedProducts.map(i => [i.menuId, i.qty]));
           if (paid && pricesChanged) return reject('No puedes modificar importes de un pedido ya pagado.', 409);
 
+          // Same lines and amounts: keep the saved prices and only carry over the «Para llevar» marks.
           const priced = pricesChanged
             ? priceOrder(combinedProducts, { tapers, channel: order.channel, paymentMethod: order.paymentMethod })
-            : { items: order.items, total: order.total, fee: order.fee || 0 };
+            : {
+                items: [
+                  ...currentProductItems.map((item, index) => {
+                    const { takeaway: _old, ...rest } = item;
+                    return combinedProducts[index]?.takeaway ? { ...rest, takeaway: true } : rest;
+                  }),
+                  ...order.items.filter(item => item.menuId === 'taper' || item.menuId === 'delivery-card-fee')
+                ],
+                total: order.total,
+                fee: order.fee || 0
+              };
 
           let nextStatus = order.status;
           let nextCompletedAt = order.completedAt;
