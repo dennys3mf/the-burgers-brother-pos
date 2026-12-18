@@ -18,7 +18,7 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { IconCheck, IconDownload, IconMinus, IconPlus, IconPrinter, IconTrash } from '@tabler/icons-react';
+import { IconCheck, IconDownload, IconMinus, IconPlus, IconPrinter, IconShoppingBag, IconTrash } from '@tabler/icons-react';
 import { usePos } from '../store/PosContext.jsx';
 import { posApi } from '../services/api.js';
 import {
@@ -291,6 +291,7 @@ export function PaymentConfirmModal({ mode, order, onClose }) {
                       {it.qty}× {it.name}
                       {it.flavors?.length ? ` (${formatWingFlavors(it.flavors)})` : ''}
                       {it.extras?.length ? ` + ${it.extras.map(e => e.name || e).join(', ')}` : ''}
+                      {it.takeaway ? ' · Para llevar' : ''}
                     </Text>
                     <Text size="sm" className="pos-num" style={{ flexShrink: 0 }}>
                       {formatPen(toCents(it.qty * it.unitPrice))}
@@ -463,6 +464,18 @@ export function EditOrderModal({ order, onClose }) {
 
   if (!order) return null;
 
+  // Mesa order not packed as a whole: each dish can still go «Para llevar».
+  const lineTakeaway = order.channel === 'MESA' && !takeaway;
+  const toggleLineTakeaway = idx => {
+    const it = items[idx];
+    if (!it) return;
+    const nextOn = !it.takeaway;
+    setItems(prev => prev.map((row, i) => (i === idx ? { ...row, takeaway: nextOn } : row)));
+    // Kitchen dishes take one táper per unit, as when the order is created; a paid order keeps its amounts.
+    const units = (it.station || catalog.find(p => p.id === it.menuId)?.station) === 'COCINA' ? Number(it.qty) || 0 : 0;
+    if (!isPaid && units) setTapers(t => Math.max(0, Math.min(99, t + (nextOn ? units : -units))));
+  };
+
   const handleQtyDelta = (idx, delta) => {
     setItems(prev => {
       const next = prev.map((it, i) => (i === idx ? { ...it, qty: Math.max(0, (Number(it.qty) || 0) + delta) } : it));
@@ -478,6 +491,7 @@ export function EditOrderModal({ order, onClose }) {
       name: product.name,
       unitPrice: Number(product.price) || 0,
       qty: 1,
+      station: product.station,
       extras: [],
       flavors: [],
       note: '',
@@ -503,6 +517,7 @@ export function EditOrderModal({ order, onClose }) {
           note: it.note || '',
           extras: (it.extras || []).map(e => (typeof e === 'string' ? e : e.id)),
           flavors: it.flavors || [],
+          ...(lineTakeaway && it.takeaway ? { takeaway: true } : {}),
         })),
         ...(addedItems.length && !isPaid ? { addedItems } : {}),
       });
@@ -572,6 +587,19 @@ export function EditOrderModal({ order, onClose }) {
                   />
                 </Box>
                 <Group gap="xs" wrap="nowrap">
+                  {lineTakeaway && (
+                    <Button
+                      size="xs"
+                      variant={it.takeaway ? 'filled' : 'default'}
+                      color={it.takeaway ? 'teal' : 'gray'}
+                      leftSection={<IconShoppingBag size={14} />}
+                      aria-pressed={Boolean(it.takeaway)}
+                      aria-label={`${it.name}: para llevar`}
+                      onClick={() => toggleLineTakeaway(idx)}
+                    >
+                      Llevar
+                    </Button>
+                  )}
                   <Text size="sm" fw={600} className="pos-num">
                     {money((Number(it.qty) || 0) * (Number(it.unitPrice) || 0))}
                   </Text>
@@ -615,7 +643,7 @@ export function EditOrderModal({ order, onClose }) {
         <Group grow align="center">
           {order.channel === 'MESA' && (
             <Switch
-              label="Para llevar"
+              label="Todo para llevar"
               checked={takeaway}
               onChange={e => setTakeaway(e.currentTarget.checked)}
               disabled={isPaid}

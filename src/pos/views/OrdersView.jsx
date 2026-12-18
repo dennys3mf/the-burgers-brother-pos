@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActionIcon,
   Anchor,
+  Badge,
   Box,
   Button,
   Card,
@@ -687,6 +688,11 @@ export function OrdersView({ onOpenDeliveryVerify, onOpenCollect, onOpenCollectF
                     <Box style={{ flex: 1, minWidth: 0 }}>
                       <Text size="sm" fw={700} lh={1.3}>
                         {it.name}
+                        {it.takeaway && (
+                          <Badge component="span" color="teal" variant="light" size="sm" ml={6}>
+                            Para llevar
+                          </Badge>
+                        )}
                       </Text>
                       {detail.length > 0 && (
                         <Text size="xs" c="dimmed" lh={1.35}>

@@ -1347,3 +1347,50 @@ test('editing a Mesa order without «Para llevar» keeps the manual tápers', as
   assert.equal(edited.items.find(item => item.menuId === 'taper')?.qty, 2);
   assert.equal(edited.total, before + 2);
 });
+
+test('a Mesa order can send some dishes «Para llevar» and charge tápers only for those', async t => {
+  const { call, signInAdmin } = createSqliteFixture(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-26T23:00:00.000Z') });
+  const admin = await signInAdmin();
+  assert.equal((await call('/api/shifts/open', { method: 'POST', cookie: admin, body: { openingAmount: 0 } })).status, 200);
+
+  const id = crypto.randomUUID();
+  const created = await call('/api/orders', {
+    method: 'POST',
+    body: {
+      id, channel: 'MESA', table: 'Mesa 2', customer: 'Ana',
+      items: [{ menuId: 'm1', qty: 2, takeaway: true }, { menuId: 'm1', qty: 1 }],
+    },
+  });
+  assert.equal(created.status, 201);
+  const staffOrder = async orderId => (await (await call('/api/state', { cookie: admin })).json()).state.orders.find(o => o.id === orderId);
+  const order = await staffOrder(id);
+  assert.equal(order.takeaway, false);
+  assert.equal(order.items[0].takeaway, true);
+  assert.equal(order.items[1].takeaway, undefined);
+  assert.equal(order.items.find(item => item.menuId === 'taper')?.qty, 2);
+
+  // Moving the table dish to go too, without changing amounts, keeps the prices and saves the mark.
+  const { revision } = await (await call('/api/state', { cookie: admin })).json();
+  const res = await call(`/api/orders/${id}/edit`, {
+    method: 'POST',
+    cookie: admin,
+    headers: { 'If-Match': revision },
+    body: { items: [{ menuId: 'm1', qty: 2, takeaway: true }, { menuId: 'm1', qty: 1 }], takeaway: false, tapers: 2, note: '' },
+  });
+  assert.equal(res.status, 200);
+  const kept = (await res.json()).order;
+  assert.equal(kept.total, order.total);
+  assert.equal(kept.items[0].takeaway, true);
+
+  // Every dish to go: the whole order becomes «Para llevar» and the per-line marks are dropped.
+  const allId = crypto.randomUUID();
+  assert.equal((await call('/api/orders', {
+    method: 'POST',
+    body: { id: allId, channel: 'MESA', table: 'Mesa 2', customer: 'Ana', items: [{ menuId: 'm1', qty: 1, takeaway: true }] },
+  })).status, 201);
+  const all = await staffOrder(allId);
+  assert.equal(all.takeaway, true);
+  assert.equal(all.items[0].takeaway, undefined);
+  assert.equal(all.items.find(item => item.menuId === 'taper')?.qty, 1);
+});
